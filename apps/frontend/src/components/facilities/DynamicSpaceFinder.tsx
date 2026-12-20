@@ -1,0 +1,997 @@
+import { useState, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
+import {
+  Search,
+  Clock,
+  Calendar,
+  Users,
+  CheckCircle2,
+  AlertTriangle,
+  QrCode,
+  Sparkles,
+  X,
+  Lock,
+  Unlock,
+  ArrowRight,
+  ShieldCheck,
+  Building,
+  RotateCcw
+} from "lucide-react";
+
+import {
+  CAMPUS_ROOMS,
+  CAMPUS_DAYS,
+  CAMPUS_SLOTS,
+  CAMPUS_BLOCKS,
+  type CampusRoom,
+  type CampusDay,
+  type CampusBlockFilter,
+  type StudyGroupReservation,
+  INITIAL_STUDY_RESERVATIONS,
+  getRoomDaySchedule,
+  getCurrentSlotTelemetry
+} from "../../features/facilities/space-finder-data";
+
+interface Props {
+  mode?: "student" | "teacher" | "public";
+  initialBlock?: CampusBlockFilter;
+  onBookingSuccess?: (reservation: StudyGroupReservation) => void;
+}
+
+export function DynamicSpaceFinder({
+  mode = "student",
+  initialBlock = "All Blocks",
+  onBookingSuccess
+}: Props) {
+  // Current slot telemetry
+  const telemetry = useMemo(() => getCurrentSlotTelemetry(), []);
+
+  // Filter states
+  const [selectedDay, setSelectedDay] = useState<CampusDay>(telemetry.day);
+  const [selectedSlotNumber, setSelectedSlotNumber] = useState<number>(telemetry.slotNumber);
+  const [selectedBlock, setSelectedBlock] = useState<CampusBlockFilter>(initialBlock);
+  const [isRightNowActive, setIsRightNowActive] = useState<boolean>(false);
+  const [showOccupied, setShowOccupied] = useState<boolean>(false);
+  const [showWeeklyOverview, setShowWeeklyOverview] = useState<boolean>(true);
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [minCapacity, setMinCapacity] = useState<number>(0);
+
+  // Active reservations state (in localStorage or initial state)
+  const [reservations, setReservations] = useState<StudyGroupReservation[]>(() => {
+    try {
+      const saved = localStorage.getItem("smart_edu_study_reservations");
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return INITIAL_STUDY_RESERVATIONS;
+  });
+
+  // Modal reservation states
+  const [reserveModalRoom, setReserveModalRoom] = useState<CampusRoom | null>(null);
+  const [reserveDuration, setReserveDuration] = useState<number>(90);
+  const [reserveGroupSize, setReserveGroupSize] = useState<number>(4);
+  const [reservePurpose, setReservePurpose] = useState<string>("");
+  const [reserveAgreed, setReserveAgreed] = useState<boolean>(true);
+
+  // QR Modal inspection state
+  const [activeQrModal, setActiveQrModal] = useState<StudyGroupReservation | null>(null);
+
+  // Countdown timer for pending reservations
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setReservations((prev) =>
+        prev.map((res) => {
+          if (res.status === "AWAITING_CHECK_IN" && res.expiresInSeconds > 0) {
+            return { ...res, expiresInSeconds: res.expiresInSeconds - 1 };
+          }
+          if (res.status === "AWAITING_CHECK_IN" && res.expiresInSeconds <= 0) {
+            return { ...res, status: "EXPIRED" };
+          }
+          return res;
+        })
+      );
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Save reservations to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem("smart_edu_study_reservations", JSON.stringify(reservations));
+    } catch {
+      // ignore
+    }
+  }, [reservations]);
+
+  // Handle "Available Right Now" toggle
+  const toggleAvailableRightNow = () => {
+    if (!isRightNowActive) {
+      const current = getCurrentSlotTelemetry();
+      setSelectedDay(current.day);
+      setSelectedSlotNumber(current.slotNumber);
+      setIsRightNowActive(true);
+    } else {
+      setIsRightNowActive(false);
+    }
+  };
+
+  // Rooms matching day/slot/search/capacity BEFORE applying block tab filter (ensures consistent tab counts)
+  const roomsBeforeBlockFilter = useMemo(() => {
+    return CAMPUS_ROOMS.filter((room) => {
+      // Search query
+      if (searchQuery.trim()) {
+        const query = searchQuery.toLowerCase();
+        const matchesCode = room.code.toLowerCase().includes(query);
+        const matchesName = room.name.toLowerCase().includes(query);
+        const matchesFloor = room.floor.toLowerCase().includes(query);
+        const matchesBlock = room.block.toLowerCase().includes(query);
+        if (!matchesCode && !matchesName && !matchesFloor && !matchesBlock) {
+          return false;
+        }
+      }
+
+      // Min capacity
+      if (minCapacity > 0 && room.capacity < minCapacity) {
+        return false;
+      }
+
+      // Slot availability filter — default to showing only available rooms in the selected slot
+      const daySchedule = getRoomDaySchedule(room, selectedDay);
+      const slot = daySchedule.find((s) => s.slot === selectedSlotNumber);
+
+      if (isRightNowActive || !showOccupied) {
+        return slot ? slot.isFree : true;
+      }
+
+      return true;
+    });
+  }, [
+    searchQuery,
+    minCapacity,
+    selectedDay,
+    selectedSlotNumber,
+    isRightNowActive,
+    showOccupied
+  ]);
+
+  // Filtered rooms calculation
+  const filteredRooms = useMemo(() => {
+    if (selectedBlock === "All Blocks") return roomsBeforeBlockFilter;
+    return roomsBeforeBlockFilter.filter((room) => room.block === selectedBlock);
+  }, [roomsBeforeBlockFilter, selectedBlock]);
+
+  // Group rooms by block for structured view
+  const roomsByBlock = useMemo(() => {
+    const map: Record<string, CampusRoom[]> = {};
+    for (const room of filteredRooms) {
+      if (!map[room.block]) map[room.block] = [];
+      map[room.block]!.push(room);
+    }
+    return map;
+  }, [filteredRooms]);
+
+  // Active slot definition
+  const currentSlotDef = CAMPUS_SLOTS.find((s) => s.number === selectedSlotNumber) || CAMPUS_SLOTS[0]!;
+
+  // Handle creating study group reservation
+  const handleConfirmReservation = () => {
+    if (!reserveModalRoom) return;
+
+    const qrToken = `QR-${reserveModalRoom.code.replace(/[^A-Za-z0-9]/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const now = new Date();
+    const expiryDate = new Date(now.getTime() + 15 * 60 * 1000); // 15 mins check-in window
+
+    const newRes: StudyGroupReservation = {
+      id: `res-${Date.now()}`,
+      roomCode: reserveModalRoom.code,
+      roomName: reserveModalRoom.name,
+      block: reserveModalRoom.block,
+      floor: reserveModalRoom.floor,
+      day: selectedDay,
+      slotNumber: selectedSlotNumber,
+      slotTime: currentSlotDef.timeRange,
+      durationMinutes: reserveDuration,
+      purpose: reservePurpose.trim() || "Collaborative Group Study & Problem Solving",
+      groupSize: reserveGroupSize,
+      reservedAt: now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      expiresAt: expiryDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      expiresInSeconds: 15 * 60,
+      isCheckedIn: false,
+      qrToken,
+      status: "AWAITING_CHECK_IN"
+    };
+
+    setReservations((prev) => [newRes, ...prev]);
+    if (onBookingSuccess) onBookingSuccess(newRes);
+
+    setReserveModalRoom(null);
+    setReservePurpose("");
+    setActiveQrModal(newRes);
+  };
+
+  // Simulate Door QR Scan check-in
+  const handleSimulateCheckIn = (resId: string) => {
+    setReservations((prev) =>
+      prev.map((r) =>
+        r.id === resId
+          ? {
+              ...r,
+              isCheckedIn: true,
+              status: "CONFIRMED_ACTIVE"
+            }
+          : r
+      )
+    );
+    if (activeQrModal && activeQrModal.id === resId) {
+      setActiveQrModal((prev) => (prev ? { ...prev, isCheckedIn: true, status: "CONFIRMED_ACTIVE" } : null));
+    }
+  };
+
+  // Cancel reservation
+  const handleCancelReservation = (resId: string) => {
+    setReservations((prev) => prev.filter((r) => r.id !== resId));
+    if (activeQrModal && activeQrModal.id === resId) {
+      setActiveQrModal(null);
+    }
+  };
+
+  // Format seconds into mm:ss
+  const formatTimer = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  };
+
+  const activeReservationsCount = reservations.filter((r) => r.status === "AWAITING_CHECK_IN" || r.status === "CONFIRMED_ACTIVE").length;
+
+  return (
+    <div className="space-y-6">
+      {/* ================= ACTIVE RESERVATIONS DRAWER / NOTIFICATION ================= */}
+      {activeReservationsCount > 0 && (
+        <div className="rounded-2xl border border-primary/40 bg-gradient-to-r from-primary/10 via-secondary/5 to-transparent p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-on-primary shadow-xs">
+                <QrCode size={22} />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h4 className="font-bold text-sm text-ink">Active Room Reservations</h4>
+                  <span className="rounded-full bg-primary-soft px-2 py-0.5 text-2xs font-extrabold text-primary-ink">
+                    {activeReservationsCount} Active
+                  </span>
+                </div>
+                <p className="text-xs text-muted mt-0.5">
+                  Check in at the door terminal within 15 minutes to prevent auto-release.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {reservations
+                .filter((r) => r.status === "AWAITING_CHECK_IN" || r.status === "CONFIRMED_ACTIVE")
+                .map((res) => (
+                  <button
+                    key={res.id}
+                    onClick={() => setActiveQrModal(res)}
+                    className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold transition border ${
+                      res.status === "CONFIRMED_ACTIVE"
+                        ? "border-success/40 bg-success-soft text-success-ink"
+                        : "border-warning/40 bg-warning-soft text-warning-ink"
+                    }`}
+                  >
+                    <span className="flex h-2 w-2 rounded-full bg-current animate-pulse" />
+                    <span>{res.roomCode}</span>
+                    <span className="text-2xs opacity-80">
+                      {res.status === "CONFIRMED_ACTIVE" ? "✓ Checked In" : `Door Timer: ${formatTimer(res.expiresInSeconds)}`}
+                    </span>
+                    <QrCode size={13} className="ml-0.5 opacity-70" />
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= HEADER CONTROLS BAR ================= */}
+      <div className="rounded-2xl border border-line bg-panel p-5 shadow-2xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="flex h-2.5 w-2.5 rounded-full bg-success animate-pulse" />
+              <h3 className="text-base font-bold text-ink">Dynamic Space Finder & Free Slot Navigator</h3>
+              <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-2xs font-semibold text-success-ink">
+                Live Sensor Sync
+              </span>
+            </div>
+            <p className="text-xs text-muted mt-1">
+              Select day and slot or toggle <strong className="text-ink">Available Right Now</strong> to find empty lecture rooms, labs, and study pods.
+            </p>
+          </div>
+
+          {/* Quick Available Right Now Button */}
+          <button
+            onClick={toggleAvailableRightNow}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition shadow-xs ${
+              isRightNowActive
+                ? "bg-success text-success-fg ring-2 ring-success/50"
+                : "border border-line bg-surface text-ink hover:border-success hover:text-success-ink"
+            }`}
+          >
+            <Sparkles size={15} className={isRightNowActive ? "animate-spin" : ""} />
+            <span>⚡ Available Right Now</span>
+            {isRightNowActive && (
+              <span className="rounded-md bg-success-fg/20 px-1.5 py-0.5 text-2xs font-mono">
+                {telemetry.timeString}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* ================= PRIMARY TIME SLOT SELECTOR ================= */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 pt-2 border-t border-line/60">
+          {/* Day Selector */}
+          <div>
+            <label className="block text-xs font-semibold text-muted mb-1.5 flex items-center gap-1.5">
+              <Calendar size={13} className="text-brand-500" />
+              <span>Select Day</span>
+            </label>
+            <select
+              value={selectedDay}
+              onChange={(e) => {
+                setSelectedDay(e.target.value as CampusDay);
+                setIsRightNowActive(false);
+              }}
+              className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+            >
+              {CAMPUS_DAYS.map((day) => (
+                <option key={day} value={day}>
+                  {day}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Slot Selector */}
+          <div>
+            <label className="block text-xs font-semibold text-muted mb-1.5 flex items-center gap-1.5">
+              <Clock size={13} className="text-brand-500" />
+              <span>Lecture Slot</span>
+            </label>
+            <select
+              value={selectedSlotNumber}
+              onChange={(e) => {
+                setSelectedSlotNumber(Number(e.target.value));
+                setIsRightNowActive(false);
+              }}
+              className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+            >
+              {CAMPUS_SLOTS.map((slot) => (
+                <option key={slot.number} value={slot.number}>
+                  {slot.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Search Query */}
+          <div>
+            <label className="block text-xs font-semibold text-muted mb-1.5 flex items-center gap-1.5">
+              <Search size={13} className="text-brand-500" />
+              <span>Filter Rooms</span>
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Search C-204, Software Lab, 2nd floor..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full rounded-xl border border-line bg-surface px-3 py-2 pl-8 text-xs text-ink placeholder:text-muted focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+              />
+              <Search size={13} className="absolute left-2.5 top-2.5 text-muted" />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-2.5 text-muted hover:text-ink"
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Capacity Filter */}
+          <div>
+            <label className="block text-xs font-semibold text-muted mb-1.5 flex items-center gap-1.5">
+              <Users size={13} className="text-brand-500" />
+              <span>Min Capacity</span>
+            </label>
+            <select
+              value={minCapacity}
+              onChange={(e) => setMinCapacity(Number(e.target.value))}
+              className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+            >
+              <option value={0}>Any Capacity</option>
+              <option value={15}>15+ Seats (Pod / Small)</option>
+              <option value={40}>40+ Seats (Medium Class)</option>
+              <option value={60}>60+ Seats (Large Hall)</option>
+            </select>
+          </div>
+        </div>
+
+        {/* View & Availability Controls */}
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line/60">
+          <button
+            type="button"
+            onClick={() => setShowOccupied((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-2xs font-semibold transition border ${
+              showOccupied
+                ? "border-warning/50 bg-warning-soft text-warning-ink font-bold"
+                : "border-line bg-surface text-muted hover:text-ink"
+            }`}
+          >
+            <Lock size={11} />
+            <span>{showOccupied ? "Total Rooms (All)" : "Available Only"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowWeeklyOverview((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-2xs font-semibold text-brand-600 hover:border-brand-500 transition"
+          >
+            <Calendar size={11} />
+            <span>{showWeeklyOverview ? "Hide Full Week Grid" : "Show Full Week Grid"}</span>
+          </button>
+
+          {(searchQuery || minCapacity > 0 || showOccupied) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setMinCapacity(0);
+                setShowOccupied(false);
+              }}
+              className="ml-auto inline-flex items-center gap-1 text-2xs font-semibold text-muted hover:text-danger-ink transition"
+            >
+              <RotateCcw size={11} />
+              <span>Reset Filters</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* ================= FULL WEEK FREE SLOTS OVERVIEW ================= */}
+      {showWeeklyOverview && (
+        <div className="rounded-2xl border border-line bg-panel p-4 shadow-2xs space-y-3 overflow-x-auto">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h4 className="font-bold text-xs text-ink">Full Week Free Slots Matrix (Monday – Saturday)</h4>
+              <p className="text-2xs text-muted">Click any slot cell to view block-wise available rooms for that day and period.</p>
+            </div>
+          </div>
+
+          <table className="w-full min-w-[600px] border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-line text-left text-2xs uppercase tracking-wider text-muted">
+                <th className="py-2 pr-3 font-bold">Day</th>
+                {CAMPUS_SLOTS.map((slot) => (
+                  <th key={slot.number} className="px-2 py-2 text-center font-bold">
+                    Slot {slot.number}
+                    <span className="block font-mono font-normal text-[10px]">{slot.timeRange.replace(" AM", "").replace(" PM", "")}</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line/50">
+              {CAMPUS_DAYS.map((day) => (
+                <tr key={day}>
+                  <td className="py-2 pr-3 font-bold text-ink">{day}</td>
+                  {CAMPUS_SLOTS.map((slot) => {
+                    const freeCount = CAMPUS_ROOMS.filter((room) => {
+                      const s = getRoomDaySchedule(room, day).find((x) => x.slot === slot.number);
+                      return s ? s.isFree : true;
+                    }).length;
+                    const isSelectedCell = selectedDay === day && selectedSlotNumber === slot.number;
+                    return (
+                      <td key={slot.number} className="p-1.5 text-center">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedDay(day);
+                            setSelectedSlotNumber(slot.number);
+                            setIsRightNowActive(false);
+                          }}
+                          className={`w-full rounded-lg px-2 py-1.5 text-2xs font-bold transition border ${
+                            isSelectedCell
+                              ? "border-primary bg-primary text-on-primary shadow-xs"
+                              : "border-success/35 bg-success-soft text-success-ink hover:border-primary"
+                          }`}
+                        >
+                          {freeCount} Free
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* ================= MULTI-BLOCK NAVIGATION TABS ================= */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-line pb-3">
+        {CAMPUS_BLOCKS.map((block) => {
+          const count =
+            block === "All Blocks"
+              ? roomsBeforeBlockFilter.length
+              : roomsBeforeBlockFilter.filter((r) => r.block === block).length;
+
+          const isSelected = selectedBlock === block;
+
+          return (
+            <button
+              key={block}
+              onClick={() => setSelectedBlock(block)}
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                isSelected
+                  ? "bg-primary text-on-primary shadow-xs font-bold"
+                  : "bg-panel text-muted border border-line hover:border-primary/50 hover:text-ink"
+              }`}
+            >
+              <Building size={13} className={isSelected ? "text-on-primary" : "text-muted"} />
+              <span>{block}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-2xs font-bold ${
+                  isSelected
+                    ? "bg-on-primary/20 text-on-primary"
+                    : "bg-surface text-muted"
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ================= TELEMETRY SUMMARY BANNER ================= */}
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted px-1">
+        <div>
+          Showing availability for <strong className="text-ink">{selectedDay}</strong> ·{" "}
+          <strong className="text-brand-600">{currentSlotDef.label}</strong> ({currentSlotDef.timeRange})
+        </div>
+        <div>
+          Found <strong className="text-ink">{filteredRooms.length}</strong> matching rooms across campus
+        </div>
+      </div>
+
+      {/* ================= ROOMS GRID / BLOCK-WISE ACCORDIONS ================= */}
+      {filteredRooms.length === 0 ? (
+        <div className="rounded-2xl border border-line bg-panel p-12 text-center space-y-3">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-surface text-muted">
+            <Search size={22} />
+          </div>
+          <h4 className="font-bold text-sm text-ink">No Free Rooms Found</h4>
+          <p className="text-xs text-muted max-w-md mx-auto">
+            No rooms match your active filter criteria for {selectedDay} ({currentSlotDef.label}). Try selecting another lecture slot or clearing equipment filters.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setMinCapacity(0);
+              setSearchQuery("");
+              setSelectedBlock("All Blocks");
+            }}
+            className="rounded-xl border border-line bg-surface px-4 py-2 text-xs font-bold text-brand-600 hover:border-brand-500"
+          >
+            Clear All Filters
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-8">
+          {Object.entries(roomsByBlock).map(([blockName, blockRooms]) => (
+            <div key={blockName} className="space-y-4">
+              {/* Block Header */}
+              <div className="flex items-center justify-between border-b border-line pb-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-500/10 text-brand-600">
+                    <Building size={15} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-ink">{blockName}</h3>
+                    <p className="text-2xs text-muted">
+                      {blockRooms.length} rooms listed in this sector
+                    </p>
+                  </div>
+                </div>
+
+                <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-2xs font-bold text-success-ink">
+                  {blockRooms.filter((r) => {
+                    const slot = getRoomDaySchedule(r, selectedDay).find((s) => s.slot === selectedSlotNumber);
+                    return slot?.isFree ?? true;
+                  }).length}{" "}
+                  Available Now
+                </span>
+              </div>
+
+              {/* Rooms Grid */}
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {blockRooms.map((room) => {
+                  const daySchedule = getRoomDaySchedule(room, selectedDay);
+                  const currentSlot = daySchedule.find((s) => s.slot === selectedSlotNumber);
+                  const isSlotFree = currentSlot ? currentSlot.isFree : true;
+
+                  // Check if room has an active study reservation right now
+                  const activeRes = reservations.find(
+                    (r) =>
+                      r.roomCode === room.code &&
+                      r.day === selectedDay &&
+                      r.slotNumber === selectedSlotNumber &&
+                      (r.status === "AWAITING_CHECK_IN" || r.status === "CONFIRMED_ACTIVE")
+                  );
+
+                  return (
+                    <div
+                      key={room.id}
+                      className={`flex flex-col justify-between rounded-2xl border p-5 shadow-2xs transition group hover:shadow-md ${
+                        activeRes
+                          ? "border-warning/60 bg-warning-soft/50"
+                          : isSlotFree
+                          ? "border-line bg-panel hover:border-brand-500/60"
+                          : "border-line/60 bg-panel/60 opacity-85"
+                      }`}
+                    >
+                      <div className="space-y-3.5">
+                        {/* Card Top: Code & Floor & Status */}
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-extrabold text-base text-ink group-hover:text-brand-600 transition">
+                                {room.code}
+                              </h4>
+                              <span className="rounded-md bg-surface border border-line px-2 py-0.5 text-2xs font-semibold text-muted">
+                                {room.floor}
+                              </span>
+                            </div>
+                            <p className="text-xs text-muted mt-0.5 line-clamp-1">{room.name}</p>
+                          </div>
+
+                          {/* Status Badge */}
+                          {activeRes ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2.5 py-1 text-2xs font-extrabold text-warning-ink">
+                              <Lock size={10} />
+                              <span>Reserved</span>
+                            </span>
+                          ) : isSlotFree ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-2xs font-extrabold text-success-ink">
+                              <Unlock size={10} />
+                              <span>Available</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-danger-soft px-2.5 py-1 text-2xs font-semibold text-danger-ink">
+                              <Lock size={10} />
+                              <span>In Class</span>
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Room Telemetry: Compact Capacity & Availability */}
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="rounded-lg border border-line/60 bg-surface/50 px-2.5 py-1.5">
+                            <span className="flex items-center gap-1 text-[10px] font-semibold text-muted uppercase tracking-wide">
+                              <Users size={11} className="text-brand-500" />
+                              <span>Capacity</span>
+                            </span>
+                            <p className="mt-0.5 text-xs font-bold text-ink">
+                              {room.capacity} seats
+                            </p>
+                          </div>
+
+                          <div className="rounded-lg border border-line/60 bg-surface/50 px-2.5 py-1.5">
+                            <span className="flex items-center gap-1 text-[10px] font-semibold text-muted uppercase tracking-wide">
+                              <Clock size={11} className="text-success-ink" />
+                              <span>Availability</span>
+                            </span>
+                            <p
+                              className={`mt-0.5 text-xs font-bold ${
+                                activeRes
+                                  ? "text-warning-ink"
+                                  : isSlotFree
+                                  ? "text-success-ink"
+                                  : "text-danger-ink"
+                              }`}
+                            >
+                              {activeRes ? "Reserved" : isSlotFree ? "Available" : "Occupied"}
+                            </p>
+                          </div>
+                        </div>
+
+                        {!isSlotFree && currentSlot?.bookedBy && (
+                          <div className="text-2xs text-danger-ink flex items-center gap-1">
+                            <AlertTriangle size={11} />
+                            <span className="truncate">Booked: {currentSlot.bookedBy}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Card Action Footer + Inline Reservation Drawer right where user clicked */}
+                      <div className="mt-4 pt-3 border-t border-line/60">
+                        {activeRes ? (
+                          <button
+                            type="button"
+                            onClick={() => setActiveQrModal(activeRes)}
+                            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-warning/40 bg-warning-soft py-2.5 text-xs font-bold text-warning-ink hover:opacity-90 transition"
+                          >
+                            <QrCode size={14} />
+                            <span>View QR Door Pass</span>
+                          </button>
+                        ) : isSlotFree ? (
+                          mode === "public" ? (
+                            <Link
+                              to="/login"
+                              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-on-primary hover:bg-primary-hover transition shadow-xs"
+                            >
+                              <span>Sign In to Reserve</span>
+                              <ArrowRight size={14} />
+                            </Link>
+                          ) : reserveModalRoom?.id === room.id ? (
+                            <div className="space-y-3 rounded-2xl border border-primary/35 bg-surface p-3.5 text-xs">
+                              <div className="flex items-center justify-between gap-2">
+                                <div>
+                                  <p className="font-bold text-ink">
+                                    Reserve {room.code}
+                                  </p>
+                                  <p className="text-[11px] text-muted">
+                                    {selectedDay} · {currentSlotDef.timeRange}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => setReserveModalRoom(null)}
+                                  aria-label={`Close reservation form for ${room.code}`}
+                                  className="rounded-lg p-1 text-muted hover:bg-panel hover:text-ink transition"
+                                >
+                                  <X size={15} />
+                                </button>
+                              </div>
+
+                              <div className="rounded-xl border border-warning/35 bg-warning-soft p-2.5 flex items-start gap-2 text-[11px] text-warning-ink">
+                                <ShieldCheck size={14} className="shrink-0 mt-0.5" />
+                                <span>
+                                  Max 90 minutes. Scan entrance QR within 15 mins to keep room active.
+                                </span>
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-2">
+                                <label className="block text-[11px] font-bold text-ink">
+                                  Duration
+                                  <select
+                                    value={reserveDuration}
+                                    onChange={(e) => setReserveDuration(Number(e.target.value))}
+                                    className="mt-1 w-full rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-ink"
+                                  >
+                                    <option value={30}>30 Minutes</option>
+                                    <option value={45}>45 Minutes</option>
+                                    <option value={60}>60 Minutes</option>
+                                    <option value={90}>90 Minutes</option>
+                                  </select>
+                                </label>
+                                <label className="block text-[11px] font-bold text-ink">
+                                  Group Size
+                                  <input
+                                    type="number"
+                                    min={2}
+                                    max={60}
+                                    value={reserveGroupSize}
+                                    onChange={(e) => setReserveGroupSize(Number(e.target.value))}
+                                    className="mt-1 w-full rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-ink"
+                                  />
+                                </label>
+                              </div>
+
+                              <label className="block text-[11px] font-bold text-ink">
+                                Purpose / Course Discussion
+                                <input
+                                  type="text"
+                                  placeholder="e.g. Compiler Construction Makeup Lecture..."
+                                  value={reservePurpose}
+                                  onChange={(e) => setReservePurpose(e.target.value)}
+                                  className="mt-1 w-full rounded-lg border border-line bg-panel px-2.5 py-2 text-xs text-ink placeholder:text-muted"
+                                />
+                              </label>
+
+                              <label className="flex items-center gap-2 text-[11px] text-muted cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={reserveAgreed}
+                                  onChange={(e) => setReserveAgreed(e.target.checked)}
+                                  className="rounded border-line text-brand-600"
+                                />
+                                <span>Agree to room policy &amp; timely check-out.</span>
+                              </label>
+
+                              <div className="flex items-center justify-end gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setReserveModalRoom(null)}
+                                  className="rounded-lg border border-line bg-panel px-3 py-1.5 text-[11px] font-bold text-muted hover:text-ink transition"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleConfirmReservation}
+                                  disabled={!reserveAgreed}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-bold text-on-primary hover:bg-primary-hover transition disabled:opacity-50"
+                                >
+                                  <CheckCircle2 size={13} />
+                                  <span>Confirm Booking</span>
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReserveModalRoom(room);
+                                setReservePurpose("");
+                              }}
+                              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-bold text-on-primary hover:bg-primary-hover transition shadow-xs"
+                            >
+                              <Calendar size={14} />
+                              <span>
+                                {mode === "student"
+                                  ? "Reserve for Study Group"
+                                  : "Book for Makeup Lecture"}
+                              </span>
+                            </button>
+                          )
+                        ) : (
+                          <button
+                            type="button"
+                            disabled
+                            className="w-full rounded-xl bg-surface/80 py-2 text-xs font-semibold text-muted cursor-not-allowed border border-line/60"
+                          >
+                            Occupied During This Slot
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ================= DIGITAL QR PASS & CHECK-IN MODAL ================= */}
+      {activeQrModal &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/65 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-3xl border border-line bg-panel p-6 shadow-2xl space-y-6 text-center animate-in zoom-in-95 duration-200">
+            {/* Modal Close */}
+            <div className="flex items-center justify-between text-left">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500/10 text-brand-600">
+                  <QrCode size={18} />
+                </div>
+                <div>
+                  <h4 className="font-bold text-sm text-ink">Room Access QR Pass</h4>
+                  <p className="text-2xs text-muted">{activeQrModal.roomCode}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setActiveQrModal(null)}
+                className="rounded-xl p-1.5 text-muted hover:bg-surface hover:text-ink transition"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* QR Visual Card */}
+            <div className="rounded-2xl border-2 border-dashed border-primary/40 bg-surface/60 p-6 space-y-4">
+              <div className="mx-auto flex h-48 w-48 items-center justify-center rounded-2xl border border-line bg-card p-3 shadow-inner">
+                {/* SVG QR Code Simulation */}
+                <svg
+                  viewBox="0 0 100 100"
+                  className="h-full w-full text-ink fill-current"
+                >
+                  <rect x="0" y="0" width="30" height="30" rx="4" />
+                  <rect x="5" y="5" width="20" height="20" fill="rgb(var(--rgb-card))" rx="2" />
+                  <rect x="10" y="10" width="10" height="10" />
+
+                  <rect x="70" y="0" width="30" height="30" rx="4" />
+                  <rect x="75" y="5" width="20" height="20" fill="rgb(var(--rgb-card))" rx="2" />
+                  <rect x="80" y="10" width="10" height="10" />
+
+                  <rect x="0" y="70" width="30" height="30" rx="4" />
+                  <rect x="5" y="75" width="20" height="20" fill="rgb(var(--rgb-card))" rx="2" />
+                  <rect x="10" y="80" width="10" height="10" />
+
+                  {/* Matrix patterns */}
+                  <rect x="36" y="8" width="8" height="8" />
+                  <rect x="48" y="12" width="6" height="14" />
+                  <rect x="14" y="38" width="12" height="6" />
+                  <rect x="34" y="36" width="14" height="14" />
+                  <rect x="54" y="40" width="8" height="8" />
+                  <rect x="70" y="38" width="12" height="14" />
+                  <rect x="40" y="58" width="10" height="10" />
+                  <rect x="58" y="60" width="12" height="8" />
+                  <rect x="36" y="78" width="8" height="12" />
+                  <rect x="78" y="70" width="14" height="14" />
+                </svg>
+              </div>
+
+              <div>
+                <p className="font-mono text-xs font-bold text-ink tracking-wider">
+                  {activeQrModal.qrToken}
+                </p>
+                <p className="text-2xs text-muted mt-1">
+                  Hold screen against the room door tablet or optical scanner
+                </p>
+              </div>
+            </div>
+
+            {/* Check-in Status & Countdown */}
+            {activeQrModal.status === "CONFIRMED_ACTIVE" ? (
+              <div className="rounded-2xl border border-success/40 bg-success-soft p-4 text-center space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-success-ink">
+                  <CheckCircle2 size={16} />
+                  <span>Door Check-in Confirmed!</span>
+                </div>
+                <p className="text-2xs text-success-ink">
+                  Room access granted for {activeQrModal.durationMinutes} minutes. Enjoy your session!
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-warning/40 bg-warning-soft p-4 text-center space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-warning-ink flex items-center gap-1">
+                    <Clock size={13} />
+                    <span>Auto-Release Countdown</span>
+                  </span>
+                  <span className="font-mono font-extrabold text-warning-ink">
+                    {formatTimer(activeQrModal.expiresInSeconds)}
+                  </span>
+                </div>
+                <p className="text-2xs text-muted text-left">
+                  Scan before the timer hits 00:00 to lock in your booking.
+                </p>
+
+                {/* Simulate Door Check-in Button */}
+                <button
+                  onClick={() => handleSimulateCheckIn(activeQrModal.id)}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-success py-2.5 text-xs font-bold text-success-fg hover:opacity-90 transition shadow-xs mt-2"
+                >
+                  <CheckCircle2 size={15} />
+                  <span>Simulate Door QR Check-in</span>
+                </button>
+              </div>
+            )}
+
+            {/* Modal Footer */}
+            <div className="flex items-center justify-between pt-2 border-t border-line/60">
+              <button
+                onClick={() => handleCancelReservation(activeQrModal.id)}
+                className="text-xs font-bold text-danger-ink hover:underline"
+              >
+                Release Room
+              </button>
+              <button
+                onClick={() => setActiveQrModal(null)}
+                className="rounded-xl border border-line bg-surface px-4 py-2 text-xs font-bold text-ink hover:border-brand-500 transition"
+              >
+                Close Pass
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}

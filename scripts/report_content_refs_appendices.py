@@ -1,0 +1,53 @@
+"""COMSATS FYP Report Generator - References and Appendices Paragraph Definitions (IEEE Style)."""
+
+REFS_APPENDICES_PARAS = {
+    # 8 References - 100% Strict IEEE Citation Format
+    724: ('[1] A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, Ł. Kaiser, and I. Polosukhin, "Attention is all you need," in Advances in Neural Information Processing Systems (NeurIPS 2017), vol. 30, pp. 5998–6008, Dec. 2017.', "Reference", False, None, 11.0, "left"),
+    725: ('[2] P. Lewis, E. Perez, A. Piktus, F. Petroni, V. Karpukhin, N. Goyal, H. Küttler, M. Lewis, W. Yih, T. Rocktäschel, S. Riedel, and D. Kiela, "Retrieval-augmented generation for knowledge-intensive NLP tasks," in Advances in Neural Information Processing Systems (NeurIPS 2020), vol. 33, pp. 9459–9474, Dec. 2020.', "Reference", False, None, 11.0, "left"),
+    726: ('[3] B. S. Bloom, M. D. Engelhart, E. J. Furst, W. H. Hill, and D. R. Krathwohl, Taxonomy of Educational Objectives: The Classification of Educational Goals. Handbook I: Cognitive Domain. New York, NY, USA: David McKay Company, 1956.', "Reference", False, None, 11.0, "left"),
+    727: ('[4] L. W. Anderson and D. R. Krathwohl, Eds., A Taxonomy for Learning, Teaching, and Assessing: A Revision of Bloom\'s Taxonomy of Educational Objectives. New York, NY, USA: Longman, 2001.', "Reference", False, None, 11.0, "left"),
+    728: ('[5] Google DeepMind, "Gemini 2.0: A multimodal foundation model for high-speed reasoning and action," Google Research, Tech. Rep., Dec. 2024. [Online]. Available: https://deepmind.google/technologies/gemini/', "Reference", False, None, 11.0, "left"),
+    729: ('[6] LangChain AI, "LangGraph: Building cyclical multi-agent and stateful LLM applications," LangChain Technical Documentation, 2024. [Online]. Available: https://langchain-ai.github.io/langgraph/', "Reference", False, None, 11.0, "left"),
+    730: ('[7] PostgreSQL Global Development Group, "PostgreSQL 16.0 Documentation," PostgreSQL Documentation, 2024. [Online]. Available: https://www.postgresql.org/docs/16/', "Reference", False, None, 11.0, "left"),
+    731: ('[8] A. Bernhardsson and pgvector Contributors, "pgvector: Open-source vector similarity search for PostgreSQL," GitHub Repository, 2024. [Online]. Available: https://github.com/pgvector/pgvector', "Reference", False, None, 11.0, "left"),
+    732: ('[9] R. T. Fielding, "Architectural styles and the design of network-based software architectures," Ph.D. dissertation, Dept. Inf. Comput. Sci., Univ. California, Irvine, CA, USA, 2000.', "Reference", False, None, 11.0, "left"),
+    733: ('[10] E. Gamma, R. Helm, R. Johnson, and J. Vlissides, Design Patterns: Elements of Reusable Object-Oriented Software. Boston, MA, USA: Addison-Wesley, 1994.', "Reference", False, None, 11.0, "left"),
+    734: ('[11] R. C. Martin, Clean Architecture: A Craftsman\'s Guide to Software Structure and Design. Boston, MA, USA: Prentice Hall, 2017.', "Reference", False, None, 11.0, "left"),
+    735: ('[12] S. Ramírez, "FastAPI documentation: High performance, easy to learn, fast to code, ready for production," FastAPI Framework, 2024. [Online]. Available: https://fastapi.tiangolo.com/', "Reference", False, None, 11.0, "left"),
+    736: ('[13] Meta Open Source, "React 19: The library for web and native user interfaces," Meta Platforms Inc., 2024. [Online]. Available: https://react.dev/', "Reference", False, None, 11.0, "left"),
+    737: ('[14] World Wide Web Consortium (W3C), "Web Content Accessibility Guidelines (WCAG) 2.1," W3C Recommendation, Jun. 2018. [Online]. Available: https://www.w3.org/TR/WCAG21/', "Reference", False, None, 11.0, "left"),
+    738: ('[15] Higher Education Commission of Pakistan, "Undergraduate education policy and semester governance guidelines (Version 1.1)," HEC Pakistan, Islamabad, Policy Doc., 2022.', "Reference", False, None, 11.0, "left"),
+    739: ('[16] Khan Academy, "KaTeX: The fastest math typesetting library for the web," Open Source Software Documentation, 2024. [Online]. Available: https://katex.org/', "Reference", False, None, 11.0, "left"),
+    740: ('[17] Recharts Group, "Recharts: A redefined chart library built with React and D3," Technical Documentation, 2024. [Online]. Available: https://recharts.org/', "Reference", False, None, 11.0, "left"),
+    741: ('[18] Lucide Contributors, "Lucide: Beautiful and consistent icon toolkit," Open Source Library Documentation, 2024. [Online]. Available: https://lucide.dev/', "Reference", False, None, 11.0, "left"),
+    742: ('[19] L. Lamport, LaTeX: A Document Preparation System: User\'s Guide and Reference Manual, 2nd ed. Reading, MA, USA: Addison-Wesley, 1994.', "Reference", False, None, 11.0, "left"),
+    743: ('[20] M. Jones, J. Bradley, and N. Sakimura, "JSON Web Token (JWT)," Internet Engineering Task Force (IETF), RFC 7519, May 2015. [Online]. Available: https://datatracker.ietf.org/doc/html/rfc7519', "Reference", False, None, 11.0, "left"),
+    744: ('[21] A. Biryukov, D. Dinu, and A. Khovratovich, "Argon2: New generation of memory-hard functions for password hashing and other applications," in Proc. IEEE European Symposium on Security and Privacy (EuroS&P), 2016, pp. 292–302.', "Reference", False, None, 11.0, "left"),
+    745: ('[22] K. Schwaber and J. Sutherland, "The Scrum Guide: The definitive guide to Scrum: The rules of the game," Scrum.org, Nov. 2020. [Online]. Available: https://scrumguides.org/', "Reference", False, None, 11.0, "left"),
+    746: ('[23] E. K. Burke, J. H. Kingston, P. O. Jackson, and R. Weare, "The state of the art of automated timetabling," Annals of Operations Research, vol. 180, no. 1, pp. 27–53, 2010.', "Reference", False, None, 11.0, "left"),
+    747: ('[24] A. Schaerf, "A survey of automated timetabling," Artificial Intelligence Review, vol. 13, no. 2, pp. 87–127, Apr. 1999.', "Reference", False, None, 11.0, "left"),
+    748: ('[25] E. W. Dijkstra, "A note on two problems in connexion with graphs," Numerische Mathematik, vol. 1, no. 1, pp. 269–271, Dec. 1959.', "Reference", False, None, 11.0, "left"),
+    749: ('[26] P. E. Hart, N. J. Nilsson, and B. Raphael, "A formal basis for the heuristic determination of minimum cost paths," IEEE Transactions on Systems Science and Cybernetics, vol. 4, no. 2, pp. 100–107, Jul. 1968.', "Reference", False, None, 11.0, "left"),
+    750: ('[27] S. C. Johnson, "Yacc: Yet another compiler-compiler," Bell Laboratories, Murray Hill, NJ, USA, Comput. Sci. Tech. Rep. 32, 1975.', "Reference", False, None, 11.0, "left"),
+    751: ('[28] A. S. Tanenbaum and M. Van Steen, Distributed Systems: Principles and Paradigms, 3rd ed. CreateSpace Independent Publishing Platform, 2017.', "Reference", False, None, 11.0, "left"),
+    752: ('[29] M. Kleppmann, Designing Data-Intensive Applications: The Big Ideas Behind Reliable, Scalable, and Maintainable Systems. Sebastopol, CA, USA: O\'Reilly Media, 2017.', "Reference", False, None, 11.0, "left"),
+    753: ('[30] S. Newman, Building Microservices: Designing Fine-Grained Systems, 2nd ed. Sebastopol, CA, USA: O\'Reilly Media, 2021.', "Reference", False, None, 11.0, "left"),
+    754: ('[31] M. Fowler, Patterns of Enterprise Application Architecture. Boston, MA, USA: Addison-Wesley Professional, 2002.', "Reference", False, None, 11.0, "left"),
+    755: ('[32] E. Evans, Domain-Driven Design: Tackling Complexity in the Heart of Software. Boston, MA, USA: Addison-Wesley Professional, 2003.', "Reference", False, None, 11.0, "left"),
+    756: ('[33] K. Beck, Test-Driven Development: By Example. Boston, MA, USA: Addison-Wesley Professional, 2002.', "Reference", False, None, 11.0, "left"),
+    757: ('[34] ISO/IEC/IEEE, "Systems and software engineering — Requirements engineering," ISO/IEC/IEEE Standard 29148:2018, Nov. 2018.', "Reference", False, None, 11.0, "left"),
+    758: ('[35] IEEE Computer Society, "IEEE Standard for software design descriptions," IEEE Std 1016-2009, Jul. 2009.', "Reference", False, None, 11.0, "left"),
+    759: ('[36] Department of Computer Science, "Final Year Project Guidelines and Report Template (BSCS/BSSE)," COMSATS University Islamabad, Pakistan, Academic Guideline Doc., 2024.', "Reference", False, None, 11.0, "left"),
+    
+    # Appendices
+    760: ("Appendix A: API Endpoint Catalog", "Heading 1", True, None, 16.0, "left"),
+    761: ("The following table details the primary RESTful API endpoints exposed by the SmartEdu FastAPI microservice architecture, including HTTP verbs, route paths, required role permissions, and functional descriptions.", "Normal", False, None, 12.0, "justify"),
+    762: ("Table A.1: FastAPI Route and Endpoint Catalog", "Table Caption", True, None, 9.0, "left"),
+    763: ("Appendix B: Requirement Traceability Matrix", "Heading 1", True, None, 16.0, "left"),
+    764: ("Table B.1: Requirement Traceability Matrix", "Table Caption", True, None, 9.0, "left"),
+    765: ("Appendix C: Environment Configuration", "Heading 1", True, None, 16.0, "left"),
+    766: ("Table C.1: Runtime Environment Configuration Variables", "Table Caption", True, None, 9.0, "left"),
+    767: ("This concludes the formal technical documentation of the SmartEdu enterprise academic platform for COMSATS University Islamabad, Sahiwal Campus.", "Normal", False, None, 12.0, "justify"),
+}
+
+print("Part 6 Refs & Appendices loaded (IEEE Style).")

@@ -1,0 +1,141 @@
+# ==========================================
+# Backend: Python, FastAPI, SQLAlchemy
+# ==========================================
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environments
+venv/
+env/
+.venv/
+env.bak/
+venv.bak/
+
+# Testing & Coverage
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+*.egg-info/
+
+# Celery / Background Workers
+celerybeat-schedule
+celerybeat.pid
+celerybeat-schedule.db
+celerybeat-schedule.bak
+celerybeat-schedule.dir
+
+# Database (Local SQLite fallbacks, if any)
+*.db
+*.sqlite
+*.sqlite3
+/data/
+
+# ==========================================
+# Frontend: React, Vite, TypeScript
+# ==========================================
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+dist-ssr/
+coverage/
+.vercel/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# TypeScript / Linting
+*.tsbuildinfo
+.eslintcache
+
+# ==========================================
+# Environment Variables & Secrets
+# ==========================================
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.cert
+*.p12
+*.pfx
+.secrets/
+
+# ==========================================
+# Infrastructure: Docker & Operations
+# ==========================================
+# Ignore local compose overrides (keeps developers' custom mappings out of source control)
+docker-compose.override.yml
+compose.override.yml
+.docker/
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# ==========================================
+# IDEs and Editors
+# ==========================================
+# VS Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# JetBrains (PyCharm, WebStorm, etc.)
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# Vim / Emacs
+*~
+*.swp
+*.swo
+
+# ==========================================
+# Operating System Files
+# ==========================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+~$*
+
+# Integration inputs, checkpoints and generated evidence
+/.integration/
+/sprint-zips/
+/sprint_*.zip
+/smart-education-platform-client.zip
+artifacts/
+test-results/
+playwright-report/
+
+# Installer's local rollback snapshots (never commit them)
+/.wave-patch-backups/
+*.backup-*
+*.bak
+/SmartEdu_*.zip
+/SmartEdu_*_Hotfix/
+/scratch/

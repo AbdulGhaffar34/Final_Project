@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import ssl
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -25,6 +26,9 @@ def check(url: str, expected: int, timeout: int) -> tuple[bool, str]:
         ) as response:
             body = response.read(256).decode(errors="replace")
             return response.status == expected, f"{response.status} {body[:100]}"
+    except urllib.error.HTTPError as exc:
+        with exc:
+            return exc.code == expected, f"HTTP {exc.code}"
     except Exception as exc:
         return False, str(exc)
 

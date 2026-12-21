@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -20,7 +21,9 @@ def list_runs(
     period_id: uuid.UUID | None = None,
     status: str | None = None,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.runs.read", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.runs.read", "admin", "payroll_officer")
+    ),
 ):
     query = select(PayrollRun).order_by(PayrollRun.created_at.desc())
     if period_id is not None:
@@ -34,7 +37,9 @@ def list_runs(
 def calculate_run(
     data: PayrollRunCreateIn,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.runs.manage", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.runs.manage", "admin", "payroll_officer")
+    ),
 ):
     svc = PayrollService(db)
     try:
@@ -51,7 +56,9 @@ def calculate_run(
 def get_run(
     id: uuid.UUID,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.runs.read", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.runs.read", "admin", "payroll_officer")
+    ),
 ):
     run = db.get(PayrollRun, id)
     if not run:
@@ -64,7 +71,9 @@ def decide_run(
     id: uuid.UUID,
     data: PayrollApprovalIn,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.runs.approve", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.runs.approve", "admin", "payroll_officer")
+    ),
 ):
     svc = PayrollService(db)
     try:
@@ -76,4 +85,3 @@ def decide_run(
         )
     except PayrollDomainError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
-

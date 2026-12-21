@@ -55,7 +55,7 @@ class AccountingService:
         entry_date: date | None = None,
     ) -> JournalEntry:
         """Post a strictly balanced double-entry journal.
-        
+
         Invariant: Total Debits == Total Credits.
         """
         if not lines:
@@ -69,7 +69,9 @@ class AccountingService:
             debit = Decimal(str(line.get("debit", 0))).quantize(Decimal("0.01"))
             credit = Decimal(str(line.get("credit", 0))).quantize(Decimal("0.01"))
             if debit < 0 or credit < 0:
-                raise FinanceDomainError("Negative line amounts not permitted; use opposite debit/credit column")
+                raise FinanceDomainError(
+                    "Negative line amounts not permitted; use opposite debit/credit column"
+                )
             if debit > 0 and credit > 0:
                 raise FinanceDomainError("Line cannot have both debit and credit amounts")
             total_debit += debit
@@ -77,7 +79,8 @@ class AccountingService:
 
         if total_debit != total_credit:
             raise FinanceDomainError(
-                f"Double-entry invariant violated: Total Debits ({total_debit}) != Total Credits ({total_credit})"
+                "Double-entry invariant violated: "
+                f"Total Debits ({total_debit}) != Total Credits ({total_credit})"
             )
         if total_debit == 0:
             raise FinanceDomainError("Journal entry cannot have zero total balance")
@@ -116,21 +119,25 @@ class AccountingService:
         lines = []
 
         # Debit: Accounts Receivable for the payable balance
-        lines.append({
-            "account_code": "1100",
-            "debit": invoice.total_amount,
-            "credit": Decimal("0.00"),
-            "description": f"Accounts Receivable: Invoice {invoice.invoice_number}",
-        })
+        lines.append(
+            {
+                "account_code": "1100",
+                "debit": invoice.total_amount,
+                "credit": Decimal("0.00"),
+                "description": f"Accounts Receivable: Invoice {invoice.invoice_number}",
+            }
+        )
 
         # Debit: Scholarship expense if concession applied
         if invoice.scholarship_amount > Decimal("0.00"):
-            lines.append({
-                "account_code": "5010",
-                "debit": invoice.scholarship_amount,
-                "credit": Decimal("0.00"),
-                "description": f"Scholarship concession: Invoice {invoice.invoice_number}",
-            })
+            lines.append(
+                {
+                    "account_code": "5010",
+                    "debit": invoice.scholarship_amount,
+                    "credit": Decimal("0.00"),
+                    "description": f"Scholarship concession: Invoice {invoice.invoice_number}",
+                }
+            )
 
         # Credit: Revenue per component type
         code_map = {
@@ -141,12 +148,16 @@ class AccountingService:
         }
         for item in invoice.items:
             rev_code = code_map.get(item.component_type.upper(), "4010")
-            lines.append({
-                "account_code": rev_code,
-                "debit": Decimal("0.00"),
-                "credit": item.amount,
-                "description": f"{item.component_name} revenue: Invoice {invoice.invoice_number}",
-            })
+            lines.append(
+                {
+                    "account_code": rev_code,
+                    "debit": Decimal("0.00"),
+                    "credit": item.amount,
+                    "description": (
+                        f"{item.component_name} revenue: Invoice {invoice.invoice_number}"
+                    ),
+                }
+            )
 
         return self.post_journal_entry(
             reference=f"INVOICE:{invoice.invoice_number}",
@@ -195,7 +206,9 @@ class AccountingService:
         ]
         return self.post_journal_entry(
             reference=f"PAYMENT:{payment.provider_transaction_id}",
-            description=f"Payment received for invoice {invoice.invoice_number} via {payment.method}",
+            description=(
+                f"Payment received for invoice {invoice.invoice_number} via {payment.method}"
+            ),
             lines=lines,
         )
 
@@ -223,7 +236,7 @@ class AccountingService:
 
     def get_trial_balance(self, as_of: date | None = None) -> dict:
         """Compute the trial balance and verify debit/credit parity."""
-        accounts = self.ensure_default_accounts()
+        self.ensure_default_accounts()
         target_date = as_of or datetime.now(UTC).date()
 
         query = (
@@ -233,12 +246,18 @@ class AccountingService:
                 func.sum(JournalLine.credit).label("total_credit"),
             )
             .join(JournalEntry, JournalLine.journal_entry_id == JournalEntry.id)
-            .where(JournalEntry.entry_date <= target_date, JournalEntry.is_posted == True)
+            .where(JournalEntry.entry_date <= target_date, JournalEntry.is_posted.is_(True))
             .group_by(JournalLine.account_id)
         )
 
         rows = self.db.execute(query).fetchall()
-        balance_map = {row.account_id: (row.total_debit or Decimal("0.00"), row.total_credit or Decimal("0.00")) for row in rows}
+        balance_map = {
+            row.account_id: (
+                row.total_debit or Decimal("0.00"),
+                row.total_credit or Decimal("0.00"),
+            )
+            for row in rows
+        }
 
         items = []
         grand_debit = Decimal("0.00")
@@ -254,14 +273,16 @@ class AccountingService:
                 net = deb - cred
             else:
                 net = cred - deb
-            items.append({
-                "account_code": acct.code,
-                "account_name": acct.name,
-                "account_type": acct.account_type,
-                "total_debit": deb,
-                "total_credit": cred,
-                "balance": net,
-            })
+            items.append(
+                {
+                    "account_code": acct.code,
+                    "account_name": acct.name,
+                    "account_type": acct.account_type,
+                    "total_debit": deb,
+                    "total_credit": cred,
+                    "balance": net,
+                }
+            )
 
         return {
             "as_of": target_date,
@@ -270,4 +291,3 @@ class AccountingService:
             "total_credits": grand_credit,
             "is_balanced": grand_debit == grand_credit,
         }
-

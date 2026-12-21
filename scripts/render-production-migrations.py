@@ -97,6 +97,13 @@ def main() -> int:
                             "image": images[component],
                             "imagePullPolicy": "IfNotPresent",
                             "command": command,
+                            "env": [{
+                                "name": "DATABASE_URL",
+                                "valueFrom": {"secretKeyRef": {
+                                    "name": f"{component}-secrets",
+                                    "key": "DATABASE_URL",
+                                }},
+                            }],
                             "envFrom": [
                                 {
                                     "configMapRef": {

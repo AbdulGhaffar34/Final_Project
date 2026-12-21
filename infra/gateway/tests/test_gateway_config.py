@@ -19,14 +19,14 @@ SERVICES = [
     "assessment",
     "reporting",
     "platform",
+    "finance",
+    "payroll",
 ]
 
 
 def test_all_service_upstreams_declared():
     declarations = re.findall(r"^upstream\s+([a-z_]+)\s*\{", TEMPLATE, re.M)
-    assert len(declarations) == 10
-    for service in SERVICES:
-        assert f"{service}_upstream" in declarations
+    assert sorted(declarations) == sorted(f"{service}_upstream" for service in SERVICES)
 
 
 def test_all_external_service_namespaces_exist():
@@ -41,6 +41,8 @@ def test_all_external_service_namespaces_exist():
         "assessment": "/api/v1/assessments/",
         "reporting": "/api/v1/reporting/",
         "platform": "/api/v1/platform/",
+        "finance": "/api/v1/finance/",
+        "payroll": "/api/v1/payroll/",
     }
     for prefix in expected.values():
         assert prefix in TEMPLATE
@@ -59,6 +61,8 @@ def test_internal_routes_are_not_publicly_exposed():
         "assessments",
         "reporting",
         "platform",
+        "finance",
+        "payroll",
     ]
     for namespace in namespaces:
         assert f"/api/v1/{namespace}/internal/" in TEMPLATE

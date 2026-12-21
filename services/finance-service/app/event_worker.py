@@ -1,4 +1,5 @@
-"""Finance service durable event worker: outbox relay, idempotent consumer, and overdue scheduler."""
+"""Relay outbox events, consume events idempotently, and schedule overdue finance work."""
+
 from __future__ import annotations
 
 import asyncio
@@ -6,17 +7,15 @@ import logging
 import time
 import uuid
 from datetime import UTC, datetime
-from sqlalchemy import select
+
 from smartedu_infra.runtime import run_owned_worker
+from sqlalchemy import select
 
 from app.db.session import SessionLocal
 from app.domain.models import (
-    FeeStructure,
-    FinanceAuditEvent,
     FinanceInboxEvent,
     FinanceOutboxEvent,
     Invoice,
-    StudentFinancialAccount,
 )
 from app.services.invoice_service import InvoiceService
 
@@ -26,7 +25,11 @@ _LAST_MAINTENANCE_SCAN = 0.0
 
 def handle_event(envelope):
     """Durable, idempotent consumer for domain events received by Finance Service."""
-    event_id = uuid.UUID(str(envelope.event_id)) if not isinstance(envelope.event_id, uuid.UUID) else envelope.event_id
+    event_id = (
+        uuid.UUID(str(envelope.event_id))
+        if not isinstance(envelope.event_id, uuid.UUID)
+        else envelope.event_id
+    )
     event_type = str(envelope.event_type)
     source = str(envelope.source)
     data = envelope.data or {}
@@ -40,9 +43,15 @@ def handle_event(envelope):
             logger.info("finance_event_duplicate_skipped event_id=%s type=%s", event_id, event_type)
             return
 
-        logger.info("finance_event_processing event_id=%s type=%s from=%s", event_id, event_type, source)
+        logger.info(
+            "finance_event_processing event_id=%s type=%s from=%s", event_id, event_type, source
+        )
 
-        if event_type in ("academic.enrollment.created.v1", "academic.student.enrolled.v1", "academic.enrollment.created"):
+        if event_type in (
+            "academic.enrollment.created.v1",
+            "academic.student.enrolled.v1",
+            "academic.enrollment.created",
+        ):
             # Academic enrollment event -> provision Student Financial Account
             student_id_raw = data.get("student_user_id") or data.get("student_id")
             if student_id_raw:
@@ -50,7 +59,11 @@ def handle_event(envelope):
                     student_user_id = uuid.UUID(str(student_id_raw))
                     inv_svc = InvoiceService(db)
                     account = inv_svc.get_or_create_account(student_user_id)
-                    logger.info("finance_student_account_ready student_id=%s account=%s", student_user_id, account.account_number)
+                    logger.info(
+                        "finance_student_account_ready student_id=%s account=%s",
+                        student_user_id,
+                        account.account_number,
+                    )
 
                     # If program_id and semester are provided, prepare fee structure
                     program_id_raw = data.get("program_id")
@@ -78,9 +91,17 @@ def handle_event(envelope):
                                     academic_year_id=year_id,
                                     semester_number=int(semester),
                                 )
-                                logger.info("finance_enrollment_invoice_generated invoice=%s student=%s", inv.invoice_number, student_user_id)
+                                logger.info(
+                                    "finance_enrollment_invoice_generated invoice=%s student=%s",
+                                    inv.invoice_number,
+                                    student_user_id,
+                                )
                 except Exception as exc:
-                    logger.error("finance_enrollment_handling_failed error=%s", type(exc).__name__, exc_info=True)
+                    logger.error(
+                        "finance_enrollment_handling_failed error=%s",
+                        type(exc).__name__,
+                        exc_info=True,
+                    )
 
         elif event_type.startswith("finance.payment."):
             # Payment domain event logging/internal verification

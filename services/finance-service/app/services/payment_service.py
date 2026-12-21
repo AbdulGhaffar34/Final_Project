@@ -46,10 +46,14 @@ class PaymentService:
             raise EntityNotFoundError(f"Invoice {invoice_id} not found")
 
         if not allow_any_student and invoice.student_user_id != student_user_id:
-            raise FinanceDomainError("Cannot create a payment intent for another student's invoice", status_code=403)
+            raise FinanceDomainError(
+                "Cannot create a payment intent for another student's invoice", status_code=403
+            )
 
         if invoice.status in {"PAID", "CANCELLED"}:
-            raise FinanceDomainError(f"Invoice {invoice.invoice_number} is already {invoice.status}")
+            raise FinanceDomainError(
+                f"Invoice {invoice.invoice_number} is already {invoice.status}"
+            )
 
         amt = Decimal(str(amount)).quantize(Decimal("0.01"))
         if amt <= Decimal("0.00"):
@@ -57,7 +61,8 @@ class PaymentService:
 
         if amt > invoice.balance_amount:
             raise FinanceDomainError(
-                f"Payment amount ({amt}) exceeds remaining invoice balance ({invoice.balance_amount})"
+                f"Payment amount ({amt}) exceeds "
+                f"remaining invoice balance ({invoice.balance_amount})"
             )
 
         now = datetime.now(UTC)
@@ -76,7 +81,12 @@ class PaymentService:
 
         adapter = get_adapter(provider)
         checkout_data = adapter.generate_checkout_payload(intent)
-        intent.provider_reference = str(checkout_data.get("pp_TxnRefNo") or checkout_data.get("orderId") or checkout_data.get("consumer_number") or checkout_data.get("payment_code"))
+        intent.provider_reference = str(
+            checkout_data.get("pp_TxnRefNo")
+            or checkout_data.get("orderId")
+            or checkout_data.get("consumer_number")
+            or checkout_data.get("payment_code")
+        )
         intent.status = "PENDING"
 
         self.db.commit()
@@ -121,7 +131,8 @@ class PaymentService:
         # 4. Check for overpayment race
         if intent.amount > invoice.balance_amount:
             raise FinanceDomainError(
-                f"Payment amount ({intent.amount}) exceeds remaining balance ({invoice.balance_amount})"
+                f"Payment amount ({intent.amount}) exceeds "
+                f"remaining balance ({invoice.balance_amount})"
             )
 
         now = datetime.now(UTC)
@@ -189,7 +200,9 @@ class PaymentService:
         )
         if account:
             account.total_paid += intent.amount
-            account.outstanding_balance = max(Decimal("0.00"), account.outstanding_balance - intent.amount)
+            account.outstanding_balance = max(
+                Decimal("0.00"), account.outstanding_balance - intent.amount
+            )
 
         # Create Receipt
         receipt = Receipt(
@@ -261,7 +274,9 @@ class PaymentService:
 
         amt = Decimal(str(amount)).quantize(Decimal("0.01"))
         if amt <= Decimal("0.00") or amt > payment.amount:
-            raise FinanceDomainError(f"Refund amount must be between 0.01 and settled payment amount ({payment.amount})")
+            raise FinanceDomainError(
+                f"Refund amount must be between 0.01 and settled payment amount ({payment.amount})"
+            )
 
         # Check existing refunds
         existing_refunds = self.db.scalars(
@@ -273,7 +288,8 @@ class PaymentService:
         total_refunded = sum(r.amount for r in existing_refunds)
         if total_refunded + amt > payment.amount:
             raise FinanceDomainError(
-                f"Total requested/approved refunds ({total_refunded + amt}) would exceed payment amount ({payment.amount})"
+                f"Total requested/approved refunds ({total_refunded + amt}) "
+                f"would exceed payment amount ({payment.amount})"
             )
 
         invoice_id = payment.allocations[0].invoice_id if payment.allocations else None
@@ -304,13 +320,17 @@ class PaymentService:
         approved: bool,
         rejection_reason: str | None = None,
     ) -> RefundRequest:
-        refund = self.db.scalar(select(RefundRequest).where(RefundRequest.id == refund_id).with_for_update())
+        refund = self.db.scalar(
+            select(RefundRequest).where(RefundRequest.id == refund_id).with_for_update()
+        )
         if not refund or refund.status != "REQUESTED":
             raise FinanceDomainError("Refund request is not in a pending state")
 
         # Strict Maker-Checker Invariant
         if refund.requested_by_user_id == approved_by_user_id:
-            raise FinanceDomainError("Maker-checker violation: An operator cannot approve their own refund request")
+            raise FinanceDomainError(
+                "Maker-checker violation: An operator cannot approve their own refund request"
+            )
 
         refund.approved_by_user_id = approved_by_user_id
         if not approved:
@@ -322,7 +342,9 @@ class PaymentService:
         refund.status = "SETTLED"
         # Reverse balance on invoice and student account
         if refund.invoice_id:
-            invoice = self.db.scalar(select(Invoice).where(Invoice.id == refund.invoice_id).with_for_update())
+            invoice = self.db.scalar(
+                select(Invoice).where(Invoice.id == refund.invoice_id).with_for_update()
+            )
             if invoice:
                 invoice.paid_amount -= refund.amount
                 invoice.balance_amount += refund.amount
@@ -357,4 +379,3 @@ class PaymentService:
         self.db.commit()
         self.db.refresh(refund)
         return refund
-

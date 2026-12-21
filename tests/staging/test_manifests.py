@@ -1,6 +1,6 @@
 """Staging Kubernetes contracts for API deployments and dedicated event workers.
 
-Wave 08 adds ten single-replica, Recreate-strategy queue consumers. Only
+Each backend has a single-replica, Recreate-strategy queue consumer. Only
 HTTP-serving API/gateway/frontend deployments require two replicas and HTTP
 readiness/liveness probes. All pods remain subject to the security baseline.
 """
@@ -14,7 +14,7 @@ WORKER_NAMES = {
     f"{name}-service-worker"
     for name in (
         "identity", "academic", "attendance", "scheduling", "notification",
-        "facility", "learning", "assessment", "reporting", "platform",
+        "facility", "learning", "assessment", "reporting", "platform", "finance", "payroll",
     )
 }
 
@@ -24,10 +24,9 @@ def documents():
     for path in sorted(STAGING.rglob("*.yaml")):
         if "examples" in path.parts:
             continue
-        if path.name in {
+        if path.name.endswith(".example.yaml") or path.name in {
             "kustomization.yaml",
             "migrations.kustomization.yaml",
-            "secrets.example.yaml",
         }:
             continue
         docs.extend(
@@ -51,12 +50,12 @@ def test_resource_counts():
         if doc["metadata"]["name"].endswith("-worker")
     }
     assert workers == WORKER_NAMES
-    assert len(deployments) - len(workers) == 12
-    assert counts["Deployment"] == 22  # 12 HTTP services + 10 event workers
-    assert counts["Service"] == 12       # workers are private queue consumers
-    assert counts["HorizontalPodAutoscaler"] == 12
-    assert counts["PodDisruptionBudget"] == 12
-    assert counts["Job"] == 10
+    assert len(deployments) - len(workers) == 14
+    assert counts["Deployment"] == 26  # 14 HTTP workloads + 12 event workers
+    assert counts["Service"] == 14       # workers are private queue consumers
+    assert counts["HorizontalPodAutoscaler"] == 14
+    assert counts["PodDisruptionBudget"] == 14
+    assert counts["Job"] == 12
     assert counts["Ingress"] == 1
 
 

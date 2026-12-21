@@ -35,7 +35,9 @@ class InstitutionConfig(Base):
     late_fee_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("500.00"))
     late_fee_grace_days: Mapped[int] = mapped_column(Integer, default=10)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
 
 
 class FeeStructure(Base):
@@ -48,7 +50,9 @@ class FeeStructure(Base):
     semester_number: Mapped[int] = mapped_column(Integer, index=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
 
     components: Mapped[list[FeeComponent]] = relationship(
         "FeeComponent", back_populates="fee_structure", cascade="all, delete-orphan"
@@ -63,7 +67,9 @@ class FeeComponent(Base):
         Uuid(as_uuid=True), ForeignKey("fee_structures.id", ondelete="CASCADE"), index=True
     )
     name: Mapped[str] = mapped_column(String(100))
-    component_type: Mapped[str] = mapped_column(String(50))  # TUITION, EXAMINATION, LABORATORY, LIBRARY, OTHER
+    component_type: Mapped[str] = mapped_column(
+        String(50)
+    )  # TUITION, EXAMINATION, LABORATORY, LIBRARY, OTHER
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     is_refundable: Mapped[bool] = mapped_column(Boolean, default=False)
     eligible_for_scholarship: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -77,13 +83,17 @@ class StudentFinancialAccount(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     student_user_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), unique=True, index=True)
     account_number: Mapped[str] = mapped_column(String(50), unique=True, index=True)
-    status: Mapped[str] = mapped_column(String(20), default="ACTIVE", index=True)  # ACTIVE, SUSPENDED, HOLD
+    status: Mapped[str] = mapped_column(
+        String(20), default="ACTIVE", index=True
+    )  # ACTIVE, SUSPENDED, HOLD
     total_invoiced: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=Decimal("0.00"))
     total_paid: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=Decimal("0.00"))
     total_scholarships: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=Decimal("0.00"))
     outstanding_balance: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=Decimal("0.00"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
 
     invoices: Mapped[list[Invoice]] = relationship("Invoice", back_populates="account")
 
@@ -105,11 +115,15 @@ class ScholarshipAward(Base):
     __tablename__ = "scholarship_awards"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    scholarship_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("scholarships.id"), index=True)
+    scholarship_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("scholarships.id"), index=True
+    )
     student_user_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), index=True)
     academic_year_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), index=True)
     semester_number: Mapped[int] = mapped_column(Integer, index=True)
-    status: Mapped[str] = mapped_column(String(20), default="ACTIVE", index=True)  # ACTIVE, REVOKED, EXPIRED
+    status: Mapped[str] = mapped_column(
+        String(20), default="ACTIVE", index=True
+    )  # ACTIVE, REVOKED, EXPIRED
     granted_by_user_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
@@ -137,15 +151,23 @@ class Invoice(Base):
     balance_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     late_fee_applied: Mapped[bool] = mapped_column(Boolean, default=False)
     late_fee_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0.00"))
-    late_fee_applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    overdue_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    late_fee_applied_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    overdue_notified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     status: Mapped[str] = mapped_column(
         String(30), default="ISSUED", index=True
     )  # DRAFT, ISSUED, PARTIALLY_PAID, PAID, OVERDUE, CANCELLED
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
 
-    account: Mapped[StudentFinancialAccount] = relationship("StudentFinancialAccount", back_populates="invoices")
+    account: Mapped[StudentFinancialAccount] = relationship(
+        "StudentFinancialAccount", back_populates="invoices"
+    )
     items: Mapped[list[InvoiceLineItem]] = relationship(
         "InvoiceLineItem", back_populates="invoice", cascade="all, delete-orphan"
     )
@@ -197,7 +219,9 @@ class PaymentIntent(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     student_user_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), index=True)
-    invoice_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("invoices.id"), index=True)
+    invoice_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("invoices.id"), index=True
+    )
     installment_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     currency: Mapped[str] = mapped_column(String(3), default="PKR")
@@ -223,7 +247,9 @@ class Payment(Base):
     currency: Mapped[str] = mapped_column(String(3), default="PKR")
     method: Mapped[str] = mapped_column(String(50))
     provider_transaction_id: Mapped[str] = mapped_column(String(120), unique=True, index=True)
-    status: Mapped[str] = mapped_column(String(30), default="CONFIRMED", index=True)  # CONFIRMED, FAILED, REVERSED
+    status: Mapped[str] = mapped_column(
+        String(30), default="CONFIRMED", index=True
+    )  # CONFIRMED, FAILED, REVERSED
     paid_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
     receipt_number: Mapped[str] = mapped_column(String(60), unique=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -231,7 +257,9 @@ class Payment(Base):
     allocations: Mapped[list[PaymentAllocation]] = relationship(
         "PaymentAllocation", back_populates="payment", cascade="all, delete-orphan"
     )
-    receipt: Mapped[Receipt | None] = relationship("Receipt", back_populates="payment", uselist=False)
+    receipt: Mapped[Receipt | None] = relationship(
+        "Receipt", back_populates="payment", uselist=False
+    )
 
 
 class PaymentAllocation(Base):
@@ -241,7 +269,9 @@ class PaymentAllocation(Base):
     payment_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("payments.id", ondelete="CASCADE"), index=True
     )
-    invoice_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("invoices.id"), index=True)
+    invoice_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("invoices.id"), index=True
+    )
     installment_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     allocated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -270,8 +300,12 @@ class RefundRequest(Base):
     __tablename__ = "refund_requests"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    payment_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("payments.id"), index=True)
-    invoice_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("invoices.id"), index=True)
+    payment_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("payments.id"), index=True
+    )
+    invoice_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("invoices.id"), index=True
+    )
     student_user_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), index=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     reason: Mapped[str] = mapped_column(String(255))
@@ -282,7 +316,9 @@ class RefundRequest(Base):
     approved_by_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     rejection_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
 
 
 class ReconciliationBatch(Base):
@@ -328,7 +364,9 @@ class Account(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     code: Mapped[str] = mapped_column(String(30), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(100))
-    account_type: Mapped[str] = mapped_column(String(30), index=True)  # ASSET, LIABILITY, EQUITY, REVENUE, EXPENSE
+    account_type: Mapped[str] = mapped_column(
+        String(30), index=True
+    )  # ASSET, LIABILITY, EQUITY, REVENUE, EXPENSE
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
@@ -355,7 +393,9 @@ class JournalLine(Base):
     journal_entry_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("journal_entries.id", ondelete="CASCADE"), index=True
     )
-    account_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("accounts.id"), index=True)
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("accounts.id"), index=True
+    )
     debit: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=Decimal("0.00"))
     credit: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=Decimal("0.00"))
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -368,12 +408,16 @@ class FinanceAuditEvent(Base):
     __tablename__ = "finance_audit_events"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    actor_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True, index=True)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True), nullable=True, index=True
+    )
     action: Mapped[str] = mapped_column(String(100), index=True)
     resource_type: Mapped[str] = mapped_column(String(60), index=True)
     resource_id: Mapped[str] = mapped_column(String(100), index=True)
     details: Mapped[dict] = mapped_column(JSON, default=dict)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, index=True
+    )
 
 
 class FinanceOutboxEvent(Base):
@@ -383,7 +427,9 @@ class FinanceOutboxEvent(Base):
     aggregate_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), index=True)
     event_type: Mapped[str] = mapped_column(String(160), index=True)
     payload: Mapped[dict] = mapped_column(JSON, default=dict)
-    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
+    )
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     relay_attempts: Mapped[int] = mapped_column(Integer, default=0)
     relay_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -399,4 +445,3 @@ class FinanceInboxEvent(Base):
     source_service: Mapped[str] = mapped_column(String(80))
     event_type: Mapped[str] = mapped_column(String(160))
     processed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-

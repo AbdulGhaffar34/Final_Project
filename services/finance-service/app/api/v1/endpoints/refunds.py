@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -19,7 +20,9 @@ router = APIRouter(prefix="/refunds", tags=["Refunds"])
 def list_refunds(
     status: str | None = None,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.refunds.read", "admin", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.refunds.read", "admin", "finance_officer")
+    ),
 ):
     query = select(RefundRequest).order_by(RefundRequest.created_at.desc())
     if status is not None:
@@ -32,7 +35,9 @@ def list_refunds(
 def request_refund(
     data: RefundRequestIn,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.refunds.manage", "admin", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.refunds.manage", "admin", "finance_officer")
+    ),
 ):
     svc = PaymentService(db)
     try:
@@ -50,7 +55,9 @@ def request_refund(
 def approve_refund(
     id: uuid.UUID,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.refunds.approve", "admin", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.refunds.approve", "admin", "finance_officer")
+    ),
 ):
     svc = PaymentService(db)
     try:
@@ -69,7 +76,9 @@ def decide_refund(
     id: uuid.UUID,
     data: RefundApprovalIn,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.refunds.approve", "admin", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.refunds.approve", "admin", "finance_officer")
+    ),
 ):
     svc = PaymentService(db)
     try:

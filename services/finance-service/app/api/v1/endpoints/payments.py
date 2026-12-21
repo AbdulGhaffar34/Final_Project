@@ -2,15 +2,22 @@ from __future__ import annotations
 
 import time
 import uuid
-from typing import Any
+
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.health import get_db
+from app.core.config import settings
 from app.core.errors import FinanceDomainError
 from app.domain.models import Payment, PaymentIntent, Receipt
-from app.schemas.finance import PaymentIntentCreateIn, PaymentIntentOut, PaymentOut, ReceiptOut, SimulatePaymentIn
+from app.schemas.finance import (
+    PaymentIntentCreateIn,
+    PaymentIntentOut,
+    PaymentOut,
+    ReceiptOut,
+    SimulatePaymentIn,
+)
 from app.security.auth import Principal, require_scoped_roles
 from app.services.payment_adapters import get_adapter
 from app.services.payment_service import PaymentService
@@ -22,7 +29,9 @@ router = APIRouter(prefix="/payments", tags=["Payments"])
 def create_payment_intent(
     data: PaymentIntentCreateIn,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.payments.create", "admin", "student", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.payments.create", "admin", "student", "finance_officer")
+    ),
 ):
     svc = PaymentService(db)
     is_privileged = bool(principal.roles.intersection({"admin", "finance_officer"})) or (
@@ -58,15 +67,24 @@ async def payment_callback(
 
     signature = x_signature or payload.get("signature") or ""
     try:
-        ts = float(x_timestamp or payload.get("timestamp") or payload.get("pp_TxnDateTime") or time.time())
+        ts = float(
+            x_timestamp or payload.get("timestamp") or payload.get("pp_TxnDateTime") or time.time()
+        )
     except Exception:
         ts = 0.0
 
     if not adapter.verify_callback(payload, signature, ts):
-        raise HTTPException(status_code=400, detail="Invalid callback signature or expired timestamp")
+        raise HTTPException(
+            status_code=400, detail="Invalid callback signature or expired timestamp"
+        )
 
     # Extract transaction reference and intent
-    txn_ref = payload.get("pp_TxnRefNo") or payload.get("orderId") or payload.get("transaction_id") or str(uuid.uuid4())
+    txn_ref = (
+        payload.get("pp_TxnRefNo")
+        or payload.get("orderId")
+        or payload.get("transaction_id")
+        or str(uuid.uuid4())
+    )
     intent_id_str = payload.get("intent_id") or payload.get("client_reference")
 
     svc = PaymentService(db)
@@ -84,17 +102,21 @@ async def payment_callback(
         provider_transaction_id=txn_ref,
         method=provider.upper(),
     )
-    return {"status": "confirmed", "payment_id": str(payment.id), "receipt_number": payment.receipt_number}
+    return {
+        "status": "confirmed",
+        "payment_id": str(payment.id),
+        "receipt_number": payment.receipt_number,
+    }
 
 
 @router.post("/simulate", response_model=PaymentOut)
 def simulate_payment(
     data: SimulatePaymentIn,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.payments.manage", "admin", "student", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.payments.manage", "admin", "student", "finance_officer")
+    ),
 ):
-    from app.core.config import settings
-
     is_privileged = bool(principal.roles.intersection({"admin", "finance_officer"})) or (
         "finance.payments.manage" in principal.permissions
     )
@@ -106,7 +128,9 @@ def simulate_payment(
     if not intent:
         raise HTTPException(status_code=404, detail="Payment intent not found")
     if not is_privileged and intent.student_user_id != principal.user_id:
-        raise HTTPException(status_code=403, detail="Cannot simulate payment for another student's intent")
+        raise HTTPException(
+            status_code=403, detail="Cannot simulate payment for another student's intent"
+        )
 
     if data.fail:
         intent.status = "FAILED"
@@ -129,7 +153,9 @@ def simulate_payment(
 def list_payments(
     student_user_id: uuid.UUID | None = None,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.payments.read", "admin", "finance_officer", "student")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.payments.read", "admin", "finance_officer", "student")
+    ),
 ):
     query = select(Payment).order_by(Payment.created_at.desc())
     is_finance_staff = bool(principal.roles.intersection({"admin", "finance_officer"})) or (
@@ -146,7 +172,9 @@ def list_payments(
 def get_payment(
     id: uuid.UUID,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.payments.read", "admin", "finance_officer", "student")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.payments.read", "admin", "finance_officer", "student")
+    ),
 ):
     payment = db.get(Payment, id)
     if not payment:
@@ -156,7 +184,9 @@ def get_payment(
         "finance.payments.read" in principal.permissions
     )
     if not is_finance_staff and principal.user_id != payment.student_user_id:
-        raise HTTPException(status_code=403, detail="Cannot access another student's payment record")
+        raise HTTPException(
+            status_code=403, detail="Cannot access another student's payment record"
+        )
 
     return payment
 
@@ -165,7 +195,9 @@ def get_payment(
 def get_receipt(
     id: uuid.UUID,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.payments.read", "admin", "finance_officer", "student")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.payments.read", "admin", "finance_officer", "student")
+    ),
 ):
     receipt = db.get(Receipt, id)
     if not receipt:
@@ -178,4 +210,3 @@ def get_receipt(
         raise HTTPException(status_code=403, detail="Cannot access another student's receipt")
 
     return receipt
-

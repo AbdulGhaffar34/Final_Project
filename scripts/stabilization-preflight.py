@@ -75,8 +75,8 @@ def main() -> int:
         failures.append(f"open Sprint 27 SEV1 incidents: {open_sev1}")
 
     images = image_map(release)
-    if len(images) != 12:
-        failures.append(f"expected 12 release images, got {len(images)}")
+    if len(images) != 14:
+        failures.append(f"expected 14 release images, got {len(images)}")
     if any("@sha256:" not in ref for ref in images.values()):
         failures.append("one or more release images are not digest pinned")
 

@@ -5,14 +5,14 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_component_catalog_has_twelve_components():
+def test_component_catalog_has_all_deployable_components():
     payload = yaml.safe_load(
         (ROOT / "config" / "launch" / "components.yaml").read_text(
             encoding="utf-8"
         )
     )
     components = payload["components"]
-    assert len(components) == 12
+    assert len(components) == 14
     names = {item["component"] for item in components}
     assert {
         "identity-service",
@@ -25,6 +25,8 @@ def test_component_catalog_has_twelve_components():
         "assessment-service",
         "reporting-service",
         "platform-service",
+        "finance-service",
+        "payroll-service",
         "frontend",
         "api-gateway",
     } == names

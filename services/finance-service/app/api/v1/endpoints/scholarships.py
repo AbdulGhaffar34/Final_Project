@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -8,7 +9,12 @@ from sqlalchemy.orm import Session
 from app.api.v1.endpoints.health import get_db
 from app.core.errors import FinanceDomainError
 from app.domain.models import Scholarship, ScholarshipAward
-from app.schemas.finance import ScholarshipAwardIn, ScholarshipAwardOut, ScholarshipIn, ScholarshipOut
+from app.schemas.finance import (
+    ScholarshipAwardIn,
+    ScholarshipAwardOut,
+    ScholarshipIn,
+    ScholarshipOut,
+)
 from app.security.auth import Principal, require_scoped_roles
 from app.services.fee_service import FeeService
 
@@ -19,7 +25,9 @@ router = APIRouter(prefix="/scholarships", tags=["Scholarships"])
 def list_scholarships(
     is_active: bool | None = None,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.scholarships.read", "admin", "teacher", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.scholarships.read", "admin", "teacher", "finance_officer")
+    ),
 ):
     query = select(Scholarship).order_by(Scholarship.created_at.desc())
     if is_active is not None:
@@ -31,7 +39,9 @@ def list_scholarships(
 def create_scholarship(
     data: ScholarshipIn,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.scholarships.manage", "admin", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.scholarships.manage", "admin", "finance_officer")
+    ),
 ):
     svc = FeeService(db)
     try:
@@ -51,7 +61,9 @@ def list_scholarship_awards(
     student_user_id: uuid.UUID | None = None,
     academic_year_id: uuid.UUID | None = None,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.scholarships.read", "admin", "finance_officer", "student")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.scholarships.read", "admin", "finance_officer", "student")
+    ),
 ):
     query = select(ScholarshipAward).order_by(ScholarshipAward.created_at.desc())
     is_finance_staff = bool(principal.roles.intersection({"admin", "finance_officer"})) or (
@@ -70,7 +82,9 @@ def list_scholarship_awards(
 def award_scholarship(
     data: ScholarshipAwardIn,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.scholarships.manage", "admin", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.scholarships.manage", "admin", "finance_officer")
+    ),
 ):
     svc = FeeService(db)
     try:
@@ -83,4 +97,3 @@ def award_scholarship(
         )
     except FinanceDomainError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
-

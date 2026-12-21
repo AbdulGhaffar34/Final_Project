@@ -134,6 +134,32 @@ workloads:
     memory_request: 256Mi
     cpu_limit: 750m
     memory_limit: 512Mi
+- component: finance-service
+  kind: python-service
+  port: 8000
+  replicas: 3
+  min_replicas: 2
+  max_replicas: 8
+  cpu_target_percent: 70
+  memory_target_percent: 75
+  resources:
+    cpu_request: 200m
+    memory_request: 384Mi
+    cpu_limit: 1000m
+    memory_limit: 768Mi
+- component: payroll-service
+  kind: python-service
+  port: 8000
+  replicas: 3
+  min_replicas: 2
+  max_replicas: 8
+  cpu_target_percent: 70
+  memory_target_percent: 75
+  resources:
+    cpu_request: 200m
+    memory_request: 384Mi
+    cpu_limit: 1000m
+    memory_limit: 768Mi
 - component: frontend
   kind: frontend
   port: 8080

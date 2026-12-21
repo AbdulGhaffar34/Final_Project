@@ -4,7 +4,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 SERVICES = {f"{service}-service" for service in (
     "identity", "academic", "attendance", "scheduling", "notification",
-    "facility", "learning", "assessment", "reporting", "platform",
+    "facility", "learning", "assessment", "reporting", "platform", "finance", "payroll",
 )}
 
 

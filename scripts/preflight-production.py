@@ -34,8 +34,8 @@ def main() -> int:
         )
         (failures if args.strict else warnings).append(message)
 
-    if len(topology.workloads) != 12:
-        failures.append(f"expected 12 application workloads, got {len(topology.workloads)}")
+    if len(topology.workloads) != 14:
+        failures.append(f"expected 14 application workloads, got {len(topology.workloads)}")
 
     for dependency in topology.external_dependencies:
         if dependency.kind in REQUIRED_BACKUP_KINDS and not dependency.backup_required:

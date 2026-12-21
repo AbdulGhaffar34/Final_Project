@@ -9,6 +9,8 @@ from smartedu_deploy import (
     render_bundle,
 )
 
+ROOT = Path(__file__).resolve().parents[4]
+
 
 def test_render_replaces_bootstrap_images_and_public_host(tmp_path: Path):
     topology_path = tmp_path / "topology.yaml"
@@ -99,3 +101,48 @@ def test_render_replaces_bootstrap_images_and_public_host(tmp_path: Path):
     assert documents[0]["spec"]["template"]["spec"]["containers"][0]["image"].endswith(
         "@sha256:" + "b" * 64
     )
+
+
+def test_release_pins_finance_and_payroll_workers_and_routes(tmp_path: Path):
+    topology = load_topology(ROOT / "config/deployment/production-topology.yaml")
+    topology.public_host = "campus.example.test"
+    release_path = tmp_path / "release.json"
+    refs = {
+        item.component: f"ghcr.io/test/{item.component}@sha256:{index:064x}"
+        for index, item in enumerate(topology.workloads)
+    }
+    release_path.write_text(json.dumps({
+        "release_tag": "v1.0.0",
+        "commit_sha": "a" * 40,
+        "generated_at": "2026-10-07T00:00:00+00:00",
+        "source_repository": "owner/repo",
+        "images": [
+            {
+                "component": name,
+                "repository": ref.split("@")[0],
+                "digest": ref.split("@")[1],
+                "immutable_ref": ref,
+            }
+            for name, ref in refs.items()
+        ],
+    }), encoding="utf-8")
+    docs = render_bundle(
+        manifest_dir=ROOT / "deploy/kubernetes/production",
+        release=load_release_manifest(release_path),
+        topology=topology,
+    )
+    resources = {(doc["kind"], doc["metadata"]["name"]): doc for doc in docs}
+    runtime = resources["ConfigMap", "smartedu-runtime-config"]["data"]
+    assert runtime["CORS_ALLOWED_ORIGIN"] == "https://campus.example.test"
+    assert runtime["JWT_ISSUER"] == runtime["CORS_ALLOWED_ORIGIN"]
+    assert topology.public_host in runtime["TRUSTED_HOSTS"].split(",")
+    assert all(kind != "Secret" for kind, _ in resources)
+    for service in ("finance", "payroll"):
+        name = f"{service}-service"
+        assert runtime[f"{service.upper()}_UPSTREAM"] == f"{name}:8000"
+        assert resources["Service", name]["spec"]["type"] == "ClusterIP"
+        assert ("ServiceAccount", name) in resources
+        for deployment in (name, f"{name}-worker"):
+            pod = resources["Deployment", deployment]["spec"]["template"]["spec"]
+            assert pod["serviceAccountName"] == name
+            assert pod["containers"][0]["image"] == refs[name]

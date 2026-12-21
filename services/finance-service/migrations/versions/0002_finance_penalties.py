@@ -14,7 +14,7 @@ def upgrade():
     conn = op.get_bind()
     inspector = sa.inspect(conn)
     invoice_cols = {c["name"] for c in inspector.get_columns("invoices")}
-    
+
     if "late_fee_applied_at" not in invoice_cols:
         op.add_column(
             "invoices",
@@ -35,7 +35,12 @@ def upgrade():
             sa.Column("event_id", sa.Uuid(as_uuid=True), unique=True, index=True, nullable=False),
             sa.Column("source_service", sa.String(80), nullable=False),
             sa.Column("event_type", sa.String(160), nullable=False),
-            sa.Column("processed_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+            sa.Column(
+                "processed_at",
+                sa.DateTime(timezone=True),
+                server_default=sa.func.now(),
+                nullable=False,
+            ),
         )
 
 
@@ -50,4 +55,3 @@ def downgrade():
     tables = inspector.get_table_names()
     if "finance_inbox_events" in tables:
         op.drop_table("finance_inbox_events")
-

@@ -13,12 +13,15 @@ def main() -> int:
         "--topology",
         default="config/staging/staging-topology.yaml",
     )
+    parser.add_argument("--context")
     args = parser.parse_args()
 
     topology = load_topology(args.topology)
+    command = ["kubectl"]
+    if args.context:
+        command += ["--context", args.context]
     result = subprocess.run(
-        [
-            "kubectl",
+        command + [
             "-n",
             topology.namespace,
             "get",

@@ -1,6 +1,8 @@
 FROM nginx:1.27-alpine
 
-RUN apk add --no-cache curl
+ENV NGINX_ENVSUBST_OUTPUT_DIR=/tmp
+
+RUN apk add --no-cache curl && rm /etc/nginx/conf.d/default.conf
 
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY templates /etc/nginx/templates
@@ -8,7 +10,7 @@ COPY snippets /etc/nginx/snippets
 COPY 19-local-upstreams.envsh /docker-entrypoint.d/19-local-upstreams.envsh
 RUN sed -i 's/\r$//' /docker-entrypoint.d/19-local-upstreams.envsh && chmod 755 /docker-entrypoint.d/19-local-upstreams.envsh
 RUN chown -R nginx:nginx /etc/nginx /var/cache/nginx /var/log/nginx /var/run
-USER nginx
+USER 101:101
 
 EXPOSE 8080 8443
 

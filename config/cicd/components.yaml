@@ -90,6 +90,22 @@ components:
   test_command: python -m pytest -q
   migration_command: python -m alembic -c alembic.ini upgrade head
   deploy_service: platform-service
+- name: finance-service
+  kind: python-service
+  path: services/finance-service
+  dockerfile: services/finance-service/Dockerfile
+  image_suffix: finance-service
+  test_command: python -m pytest -q
+  migration_command: python -m alembic -c alembic.ini upgrade head
+  deploy_service: finance-service
+- name: payroll-service
+  kind: python-service
+  path: services/payroll-service
+  dockerfile: services/payroll-service/Dockerfile
+  image_suffix: payroll-service
+  test_command: python -m pytest -q
+  migration_command: python -m alembic -c alembic.ini upgrade head
+  deploy_service: payroll-service
 - name: frontend
   kind: frontend
   path: apps/frontend

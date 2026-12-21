@@ -11,7 +11,7 @@ def documents():
     for path in sorted(PROD.rglob("*.yaml")):
         if "examples" in path.parts:
             continue
-        if path.name in {"kustomization.yaml", "secrets.example.yaml"}:
+        if path.name == "kustomization.yaml" or path.name.endswith(".example.yaml"):
             continue
         result.extend(
             doc
@@ -27,10 +27,10 @@ def test_kubernetes_resource_counts():
     for doc in docs:
         kinds[doc["kind"]] = kinds.get(doc["kind"], 0) + 1
 
-    assert kinds["Deployment"] == 22
-    assert kinds["Service"] == 12
-    assert kinds["HorizontalPodAutoscaler"] == 12
-    assert kinds["PodDisruptionBudget"] == 12
+    assert kinds["Deployment"] == 26
+    assert kinds["Service"] == 14
+    assert kinds["HorizontalPodAutoscaler"] == 14
+    assert kinds["PodDisruptionBudget"] == 14
     assert kinds["Ingress"] == 1
     assert kinds["Namespace"] == 1
 

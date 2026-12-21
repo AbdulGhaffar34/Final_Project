@@ -11,10 +11,8 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.errors import EntityNotFoundError, FinanceDomainError
 from app.domain.models import (
-    FeeStructure,
     FinanceAuditEvent,
     FinanceOutboxEvent,
-    InstitutionConfig,
     Invoice,
     InvoiceInstallment,
     InvoiceLineItem,
@@ -70,13 +68,15 @@ class InvoiceService:
         )
         if existing:
             raise FinanceDomainError(
-                f"Active invoice {existing.invoice_number} already exists for student in this semester"
+                f"Active invoice {existing.invoice_number} "
+                "already exists for student in this semester"
             )
 
         fee_struct = self.fee_svc.find_fee_structure(program_id, academic_year_id, semester_number)
         if not fee_struct or not fee_struct.components:
             raise FinanceDomainError(
-                f"No active fee structure found for program {program_id}, semester {semester_number}"
+                "No active fee structure found for "
+                f"program {program_id}, semester {semester_number}"
             )
 
         account = self.get_or_create_account(student_user_id)
@@ -180,7 +180,10 @@ class InvoiceService:
                 action="INVOICE_ISSUED",
                 resource_type="INVOICE",
                 resource_id=str(invoice.id),
-                details={"invoice_number": invoice.invoice_number, "total_amount": str(invoice.total_amount)},
+                details={
+                    "invoice_number": invoice.invoice_number,
+                    "total_amount": str(invoice.total_amount),
+                },
             )
         )
 
@@ -201,7 +204,11 @@ class InvoiceService:
         grace_days = settings.LATE_FEE_GRACE_DAYS
         overdue_threshold = invoice.due_date + timedelta(days=grace_days)
 
-        if current_date > overdue_threshold and invoice.status in {"ISSUED", "PARTIALLY_PAID"} and not invoice.late_fee_applied:
+        if (
+            current_date > overdue_threshold
+            and invoice.status in {"ISSUED", "PARTIALLY_PAID"}
+            and not invoice.late_fee_applied
+        ):
             fee_amount = Decimal(str(settings.LATE_FEE_AMOUNT)).quantize(Decimal("0.01"))
             invoice.late_fee_applied = True
             invoice.late_fee_amount = fee_amount
@@ -258,7 +265,7 @@ class InvoiceService:
             select(Invoice)
             .where(
                 Invoice.status.in_({"ISSUED", "PARTIALLY_PAID"}),
-                Invoice.late_fee_applied == False,
+                Invoice.late_fee_applied.is_(False),
                 Invoice.balance_amount > Decimal("0.00"),
             )
             .with_for_update(skip_locked=True)
@@ -278,7 +285,9 @@ class InvoiceService:
                 inv.balance_amount += effective_penalty
                 inv.status = "OVERDUE"
 
-                unpaid_inst = next((inst for inst in inv.installments if inst.status != "PAID"), None)
+                unpaid_inst = next(
+                    (inst for inst in inv.installments if inst.status != "PAID"), None
+                )
                 if unpaid_inst:
                     unpaid_inst.late_fee_amount += effective_penalty
 
@@ -315,7 +324,11 @@ class InvoiceService:
                         payload={
                             "student_user_id": str(inv.student_user_id),
                             "title": f"Overdue Invoice Notice: {inv.invoice_number}",
-                            "body": f"Invoice {inv.invoice_number} is past due. A late fee of PKR {effective_penalty} has been applied. Outstanding balance: PKR {inv.balance_amount}.",
+                            "body": (
+                                f"Invoice {inv.invoice_number} is past due. "
+                                f"A late fee of PKR {effective_penalty} has been applied. "
+                                f"Outstanding balance: PKR {inv.balance_amount}."
+                            ),
                         },
                     )
                 )
@@ -333,13 +346,15 @@ class InvoiceService:
                     )
                 )
 
-                penalized_invoices.append({
-                    "invoice_id": str(inv.id),
-                    "invoice_number": inv.invoice_number,
-                    "student_user_id": str(inv.student_user_id),
-                    "late_fee": str(effective_penalty),
-                    "new_balance": str(inv.balance_amount),
-                })
+                penalized_invoices.append(
+                    {
+                        "invoice_id": str(inv.id),
+                        "invoice_number": inv.invoice_number,
+                        "student_user_id": str(inv.student_user_id),
+                        "late_fee": str(effective_penalty),
+                        "new_balance": str(inv.balance_amount),
+                    }
+                )
                 total_penalty_assessed += effective_penalty
 
         self.db.commit()
@@ -351,4 +366,3 @@ class InvoiceService:
             "penalized_invoices": penalized_invoices,
             "invoice_ids": [p["invoice_id"] for p in penalized_invoices],
         }
-

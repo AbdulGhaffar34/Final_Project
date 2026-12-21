@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,10 +11,10 @@ from app.core.errors import PayrollDomainError
 from app.domain.models import DisbursementBatch
 from app.schemas.payroll import (
     BatchReconciliationOut,
-    DisburseRunIn,
     DisbursementBatchOut,
     DisbursementRecordOut,
     DisbursementRetryIn,
+    DisburseRunIn,
 )
 from app.security.auth import Principal, require_scoped_roles
 from app.services.payroll_service import PayrollService
@@ -24,7 +25,9 @@ router = APIRouter(prefix="/disbursements", tags=["Disbursements"])
 @router.get("/batches", response_model=list[DisbursementBatchOut])
 def list_batches(
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.disbursement.read", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.disbursement.read", "admin", "payroll_officer")
+    ),
 ):
     query = select(DisbursementBatch).order_by(DisbursementBatch.created_at.desc())
     return list(db.scalars(query).all())
@@ -34,7 +37,9 @@ def list_batches(
 def get_batch(
     id: uuid.UUID,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.disbursement.read", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.disbursement.read", "admin", "payroll_officer")
+    ),
 ):
     batch = db.get(DisbursementBatch, id)
     if not batch:
@@ -47,7 +52,9 @@ def disburse_run(
     run_id: uuid.UUID,
     body: DisburseRunIn | None = None,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.disbursement.manage", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.disbursement.manage", "admin", "payroll_officer")
+    ),
 ):
     svc = PayrollService(db)
     simulate_failures = body.simulate_failures if body else False
@@ -68,7 +75,9 @@ def retry_disbursement_record(
     record_id: uuid.UUID,
     body: DisbursementRetryIn | None = None,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.disbursement.manage", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.disbursement.manage", "admin", "payroll_officer")
+    ),
 ):
     svc = PayrollService(db)
     corrected_bank = body.corrected_bank_name if body else None
@@ -88,7 +97,9 @@ def retry_disbursement_record(
 def reconcile_batch(
     batch_id: uuid.UUID,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.disbursement.manage", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.disbursement.manage", "admin", "payroll_officer")
+    ),
 ):
     svc = PayrollService(db)
     try:
@@ -98,5 +109,3 @@ def reconcile_batch(
         )
     except PayrollDomainError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
-
-

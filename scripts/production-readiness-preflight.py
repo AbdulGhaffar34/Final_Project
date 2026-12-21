@@ -82,8 +82,8 @@ def main() -> int:
         failures.append("release manifest must contain full 40-character commit SHA")
 
     images = image_map(release)
-    if len(images) != 12:
-        failures.append(f"expected 12 release images, got {len(images)}")
+    if len(images) != 14:
+        failures.append(f"expected 14 release images, got {len(images)}")
     for component, ref in images.items():
         if "@sha256:" not in ref:
             failures.append(f"{component}: image is not digest pinned")

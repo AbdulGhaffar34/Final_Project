@@ -51,7 +51,9 @@ class PayrollService:
             )
         )
         if existing:
-            raise PayrollDomainError(f"Employee profile already exists with number {employee_number} or user {user_id}")
+            raise PayrollDomainError(
+                f"Employee profile already exists with number {employee_number} or user {user_id}"
+            )
 
         profile = EmployeePayrollProfile(
             user_id=user_id,
@@ -87,7 +89,7 @@ class PayrollService:
         previous = self.db.scalars(
             select(SalaryStructure).where(
                 SalaryStructure.employee_profile_id == employee_profile_id,
-                SalaryStructure.is_active == True,
+                SalaryStructure.is_active.is_(True),
             )
         ).all()
         version = len(previous) + 1
@@ -112,7 +114,9 @@ class PayrollService:
                 component_type=c_data.get("component_type", "ALLOWANCE").upper(),
                 amount=Decimal(str(c_data["amount"])).quantize(Decimal("0.01")),
                 is_percentage=c_data.get("is_percentage", False),
-                percentage_value=Decimal(str(c_data["percentage_value"])) if c_data.get("percentage_value") else None,
+                percentage_value=Decimal(str(c_data["percentage_value"]))
+                if c_data.get("percentage_value")
+                else None,
             )
             self.db.add(c)
 
@@ -121,14 +125,18 @@ class PayrollService:
         return structure
 
     # Periods
-    def create_period(self, year: int, month: int, start_date: date, end_date: date) -> PayrollPeriod:
+    def create_period(
+        self, year: int, month: int, start_date: date, end_date: date
+    ) -> PayrollPeriod:
         existing = self.db.scalar(
             select(PayrollPeriod).where(PayrollPeriod.year == year, PayrollPeriod.month == month)
         )
         if existing:
             return existing
 
-        period = PayrollPeriod(year=year, month=month, start_date=start_date, end_date=end_date, status="OPEN")
+        period = PayrollPeriod(
+            year=year, month=month, start_date=start_date, end_date=end_date, status="OPEN"
+        )
         self.db.add(period)
         self.db.commit()
         self.db.refresh(period)
@@ -155,14 +163,17 @@ class PayrollService:
         )
         if existing:
             raise PayrollDomainError(
-                f"A payroll run ({existing.run_number}) already exists for this period with status {existing.status}"
+                f"A payroll run ({existing.run_number}) already exists "
+                f"for this period with status {existing.status}"
             )
 
         profiles = self.db.scalars(
-            select(EmployeePayrollProfile).where(EmployeePayrollProfile.is_active == True)
+            select(EmployeePayrollProfile).where(EmployeePayrollProfile.is_active.is_(True))
         ).all()
         if not profiles:
-            raise PayrollDomainError("No active employee profiles available for payroll calculation")
+            raise PayrollDomainError(
+                "No active employee profiles available for payroll calculation"
+            )
 
         run_no = f"PAY-{period.year}{period.month:02d}-{uuid.uuid4().hex[:6].upper()}"
         run = PayrollRun(
@@ -186,13 +197,15 @@ class PayrollService:
             active_structure = self.db.scalar(
                 select(SalaryStructure).where(
                     SalaryStructure.employee_profile_id == p.id,
-                    SalaryStructure.is_active == True,
+                    SalaryStructure.is_active.is_(True),
                 )
             )
             if not active_structure:
                 continue
 
-            calc = PayrollCalculationEngine.calculate_employee_payroll(active_structure, days_worked=30)
+            calc = PayrollCalculationEngine.calculate_employee_payroll(
+                active_structure, days_worked=30
+            )
             item = PayrollRunItem(
                 payroll_run_id=run.id,
                 employee_profile_id=p.id,
@@ -319,9 +332,13 @@ class PayrollService:
         if not run:
             raise EntityNotFoundError(f"Payroll run {run_id} not found")
         if run.status in ("PAID", "DISBURSEMENT_PARTIAL"):
-            raise PayrollDomainError(f"Duplicate disbursement prevented: Payroll run is already in {run.status} state")
+            raise PayrollDomainError(
+                f"Duplicate disbursement prevented: Payroll run is already in {run.status} state"
+            )
         if run.status != "APPROVED":
-            raise PayrollDomainError(f"Only APPROVED payroll runs can be disbursed (current status: {run.status})")
+            raise PayrollDomainError(
+                f"Only APPROVED payroll runs can be disbursed (current status: {run.status})"
+            )
 
         now = datetime.now(UTC)
         items = self.db.scalars(
@@ -355,7 +372,10 @@ class PayrollService:
             if should_fail:
                 sim_ref = f"SIM-FAIL-{uuid.uuid4().hex[:12].upper()}"
                 status = "FAILED"
-                err_msg = "Simulated bank rail failure: Beneficiary IBAN verification failed or account frozen"
+                err_msg = (
+                    "Simulated bank rail failure: "
+                    "Beneficiary IBAN verification failed or account frozen"
+                )
                 failed_records_count += 1
             else:
                 sim_ref = f"SIM-PAYOUT-{uuid.uuid4().hex[:12].upper()}"
@@ -424,15 +444,19 @@ class PayrollService:
         # Strict Duplicate Payout Prevention
         if record.status == "SUCCESS":
             raise PayrollDomainError(
-                f"Duplicate payout prevented: Record {record.simulated_reference} has already been settled successfully"
+                f"Duplicate payout prevented: Record {record.simulated_reference} "
+                "has already been settled successfully"
             )
         if record.status in ("PROCESSING", "UNCERTAIN"):
             raise PayrollDomainError(
-                f"Cannot retry record {record.simulated_reference} in {record.status} state: Outcome is uncertain and must be reconciled before retry"
+                f"Cannot retry record {record.simulated_reference} in {record.status} state: "
+                "Outcome is uncertain and must be reconciled before retry"
             )
 
         batch = self.db.scalar(
-            select(DisbursementBatch).where(DisbursementBatch.id == record.batch_id).with_for_update()
+            select(DisbursementBatch)
+            .where(DisbursementBatch.id == record.batch_id)
+            .with_for_update()
         )
         if not batch:
             raise EntityNotFoundError(f"Disbursement batch {record.batch_id} not found")
@@ -488,7 +512,10 @@ class PayrollService:
                 action="PAYROLL_RECORD_RETRIED",
                 resource_type="DISBURSEMENT_RECORD",
                 resource_id=str(record.id),
-                details={"retry_count": record.retry_count, "simulated_ref": record.simulated_reference},
+                details={
+                    "retry_count": record.retry_count,
+                    "simulated_ref": record.simulated_reference,
+                },
             )
         )
 
@@ -509,7 +536,9 @@ class PayrollService:
             raise EntityNotFoundError(f"Disbursement batch {batch_id} not found")
 
         records = self.db.scalars(
-            select(DisbursementRecord).where(DisbursementRecord.batch_id == batch.id).with_for_update()
+            select(DisbursementRecord)
+            .where(DisbursementRecord.batch_id == batch.id)
+            .with_for_update()
         ).all()
 
         now = datetime.now(UTC)
@@ -547,7 +576,10 @@ class PayrollService:
                 action="PAYROLL_BATCH_RECONCILED",
                 resource_type="DISBURSEMENT_BATCH",
                 resource_id=str(batch.id),
-                details={"reconciled_count": batch.reconciled_count, "reconciled_now": reconciled_now},
+                details={
+                    "reconciled_count": batch.reconciled_count,
+                    "reconciled_now": reconciled_now,
+                },
             )
         )
 
@@ -561,4 +593,3 @@ class PayrollService:
             "status": batch.status,
             "total_reconciled_amount": str(total_reconciled_amount),
         }
-

@@ -46,6 +46,14 @@ resources:
 - services/platform-service.yaml
 - autoscaling/platform-service.yaml
 - disruption/platform-service.yaml
+- deployments/finance-service.yaml
+- services/finance-service.yaml
+- autoscaling/finance-service.yaml
+- disruption/finance-service.yaml
+- deployments/payroll-service.yaml
+- services/payroll-service.yaml
+- autoscaling/payroll-service.yaml
+- disruption/payroll-service.yaml
 - deployments/frontend.yaml
 - services/frontend.yaml
 - autoscaling/frontend.yaml
@@ -54,6 +62,8 @@ resources:
 - services/api-gateway.yaml
 - autoscaling/api-gateway.yaml
 - disruption/api-gateway.yaml
+- workers/finance-service.yaml
+- workers/payroll-service.yaml
 - workers/identity-service.yaml
 - workers/academic-service.yaml
 - workers/attendance-service.yaml

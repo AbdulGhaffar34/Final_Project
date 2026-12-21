@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import PlainTextResponse
 from sqlalchemy import select
@@ -19,7 +20,9 @@ def list_payslips(
     employee_profile_id: uuid.UUID | None = None,
     period_id: uuid.UUID | None = None,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.payslips.read", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.payslips.read", "admin", "payroll_officer")
+    ),
 ):
     query = select(Payslip).order_by(Payslip.created_at.desc())
     if employee_profile_id is not None:
@@ -33,14 +36,18 @@ def list_payslips(
 @router.get("/my-payslips", response_model=list[PayslipOut])
 def list_my_payslips(
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.my.payslips", "teacher", "admin", "employee")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.my.payslips", "teacher", "admin", "employee")
+    ),
 ):
-    profile = db.scalar(select(EmployeePayrollProfile).where(EmployeePayrollProfile.user_id == principal.user_id))
+    profile = db.scalar(
+        select(EmployeePayrollProfile).where(EmployeePayrollProfile.user_id == principal.user_id)
+    )
     if not profile:
         return []
     query = (
         select(Payslip)
-        .where(Payslip.employee_profile_id == profile.id, Payslip.is_published == True)
+        .where(Payslip.employee_profile_id == profile.id, Payslip.is_published.is_(True))
         .order_by(Payslip.created_at.desc())
     )
     return list(db.scalars(query).all())
@@ -50,7 +57,11 @@ def list_my_payslips(
 def get_payslip(
     id: uuid.UUID,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.payslips.read", "admin", "teacher", "employee", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles(
+            "payroll.payslips.read", "admin", "teacher", "employee", "payroll_officer"
+        )
+    ),
 ):
     payslip = db.get(Payslip, id)
     if not payslip:
@@ -71,7 +82,11 @@ def get_payslip(
 def download_payslip(
     id: uuid.UUID,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.payslips.read", "admin", "teacher", "employee", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles(
+            "payroll.payslips.read", "admin", "teacher", "employee", "payroll_officer"
+        )
+    ),
 ):
     payslip = db.get(Payslip, id)
     if not payslip:
@@ -97,7 +112,7 @@ Payslip Number:  {payslip.payslip_number}
 Issue Date:      {payslip.issue_date.isoformat()}
 Employee Number: {emp_no}
 Employee Name:   {emp_name}
-Designation:     {profile.designation if profile else 'Faculty'}
+Designation:     {profile.designation if profile else "Faculty"}
 --------------------------------------------------
 EARNINGS & ALLOWANCES:
 Gross Salary:    PKR {payslip.gross_salary}
@@ -109,5 +124,7 @@ Generated electronically by SmartEdu Payroll System.
 """
     return PlainTextResponse(
         content=text_slip,
-        headers={"Content-Disposition": f"attachment; filename=payslip-{payslip.payslip_number}.txt"},
+        headers={
+            "Content-Disposition": f"attachment; filename=payslip-{payslip.payslip_number}.txt"
+        },
     )

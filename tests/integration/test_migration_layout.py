@@ -16,6 +16,8 @@ SERVICES = (
     "assessment-service",
     "reporting-service",
     "platform-service",
+    "finance-service",
+    "payroll-service",
 )
 
 

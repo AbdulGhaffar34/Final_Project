@@ -5,6 +5,8 @@ resources:
 - migrations/assessment-service.yaml
 - migrations/attendance-service.yaml
 - migrations/facility-service.yaml
+- migrations/finance-service.yaml
+- migrations/payroll-service.yaml
 - migrations/identity-service.yaml
 - migrations/learning-service.yaml
 - migrations/notification-service.yaml

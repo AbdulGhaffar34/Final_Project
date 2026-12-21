@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -19,7 +20,9 @@ router = APIRouter(prefix="/profiles", tags=["Employee Profiles"])
 def list_profiles(
     is_active: bool | None = None,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.profiles.read", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.profiles.read", "admin", "payroll_officer")
+    ),
 ):
     query = select(EmployeePayrollProfile).order_by(EmployeePayrollProfile.created_at.desc())
     if is_active is not None:
@@ -31,7 +34,9 @@ def list_profiles(
 def create_profile(
     data: EmployeePayrollProfileIn,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.profiles.manage", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.profiles.manage", "admin", "payroll_officer")
+    ),
 ):
     svc = PayrollService(db)
     try:
@@ -55,7 +60,11 @@ def create_profile(
 def get_profile_by_user(
     user_id: uuid.UUID,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.profiles.read", "admin", "payroll_officer", "teacher", "employee")),
+    principal: Principal = Depends(
+        require_scoped_roles(
+            "payroll.profiles.read", "admin", "payroll_officer", "teacher", "employee"
+        )
+    ),
 ):
     is_payroll_staff = bool(principal.roles.intersection({"admin", "payroll_officer"})) or (
         "payroll.profiles.read" in principal.permissions
@@ -63,7 +72,9 @@ def get_profile_by_user(
     if not is_payroll_staff and principal.user_id != user_id:
         raise HTTPException(status_code=403, detail="Cannot access another employee's profile")
 
-    profile = db.scalar(select(EmployeePayrollProfile).where(EmployeePayrollProfile.user_id == user_id))
+    profile = db.scalar(
+        select(EmployeePayrollProfile).where(EmployeePayrollProfile.user_id == user_id)
+    )
     if not profile:
         raise HTTPException(status_code=404, detail="Employee payroll profile not found")
     return profile
@@ -73,12 +84,15 @@ def get_profile_by_user(
 def get_profile(
     id: uuid.UUID,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.profiles.read", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.profiles.read", "admin", "payroll_officer")
+    ),
 ):
     profile = db.get(EmployeePayrollProfile, id)
     if not profile:
-        profile = db.scalar(select(EmployeePayrollProfile).where(EmployeePayrollProfile.user_id == id))
+        profile = db.scalar(
+            select(EmployeePayrollProfile).where(EmployeePayrollProfile.user_id == id)
+        )
     if not profile:
         raise HTTPException(status_code=404, detail="Employee payroll profile not found")
     return profile
-

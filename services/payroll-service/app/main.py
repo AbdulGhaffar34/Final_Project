@@ -13,7 +13,9 @@ from app.sprint21 import install_sprint21
 app = FastAPI(
     title=settings.APP_NAME,
     version="0.1.0",
-    description="Staff Payroll, Salary Structures, Calculation Engine, Disbursements, and Payslips.",
+    description=(
+        "Staff Payroll, Salary Structures, Calculation Engine, Disbursements, and Payslips."
+    ),
 )
 
 install_sprint21(app)
@@ -23,4 +25,3 @@ install_sprint18(app)
 app.add_middleware(LiveAccessMiddleware)
 app.include_router(health_router)
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
-

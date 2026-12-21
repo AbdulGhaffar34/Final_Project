@@ -28,7 +28,8 @@ def _replace_workload(
     result = copy.deepcopy(document)
     kind = result.get("kind")
     metadata = result.get("metadata", {})
-    component = metadata.get("labels", {}).get("smartedu.io/component")
+    labels = metadata.get("labels", {})
+    component = labels.get("smartedu.io/component")
     workloads = workload_map(topology)
 
     if kind == "Deployment" and component in workloads:
@@ -41,6 +42,13 @@ def _replace_workload(
             raise ValueError(f"{component}: expected exactly one app container")
         containers[0]["image"] = images[component]
 
+    if kind == "Deployment" and labels.get("smartedu.io/tier") == "worker":
+        pod = result["spec"]["template"]["spec"]
+        owner = pod["serviceAccountName"]
+        if owner not in images:
+            raise ValueError(f"release manifest missing worker image for {owner}")
+        pod["containers"][0]["image"] = images[owner]
+
     if kind == "HorizontalPodAutoscaler" and component in workloads:
         item = workloads[component]
         result["spec"]["minReplicas"] = item.min_replicas
@@ -48,8 +56,20 @@ def _replace_workload(
 
     if kind == "ConfigMap" and metadata.get("name") == "smartedu-runtime-config":
         data = result.setdefault("data", {})
-        data["FRONTEND_ORIGIN"] = f"https://{topology.public_host}"
-        data["PUBLIC_BASE_URL"] = f"https://{topology.public_host}"
+        old_origin = data["PUBLIC_BASE_URL"]
+        origin = f"https://{topology.public_host}"
+        for key in (
+            "FRONTEND_ORIGIN", "PUBLIC_BASE_URL", "API_BASE_URL", "JWT_ISSUER",
+            "TRUSTED_FRONTEND_ORIGINS", "CORS_ORIGINS", "CORS_ALLOWED_ORIGIN",
+        ):
+            if key in data:
+                data[key] = data[key].replace(old_origin, origin)
+        if "TRUSTED_HOSTS" in data:
+            old_host = old_origin.removeprefix("https://")
+            data["TRUSTED_HOSTS"] = ",".join(
+                topology.public_host if host.strip() == old_host else host
+                for host in data["TRUSTED_HOSTS"].split(",")
+            )
 
     if kind == "Ingress":
         rules = result["spec"].get("rules", [])
@@ -80,7 +100,7 @@ def render_bundle(
     for path in sorted(manifest_dir.rglob("*.yaml")):
         if "examples" in path.parts:
             continue
-        if path.name in {"kustomization.yaml", "secrets.example.yaml"}:
+        if path.name == "kustomization.yaml" or path.name.endswith(".example.yaml"):
             continue
         for document in _documents(path):
             documents.append(

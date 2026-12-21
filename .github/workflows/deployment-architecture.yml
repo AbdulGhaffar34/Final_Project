@@ -27,7 +27,7 @@ jobs:
         run: pytest -q libs/python/smartedu_deploy/tests
 
       - name: Deployment manifest tests
-        run: pytest -q tests/deployment
+        run: pytest -q tests/deployment tests/staging
 
       - name: Production topology preflight
         run: python scripts/preflight-production.py
@@ -47,11 +47,17 @@ jobs:
             > /tmp/smartedu-production-source.yaml
           test -s /tmp/smartedu-production-source.yaml
 
+      - name: Build staging source manifests
+        run: |
+          kubectl kustomize deploy/kubernetes/staging \
+            > /tmp/smartedu-staging-source.yaml
+          test -s /tmp/smartedu-staging-source.yaml
+
       - name: Ensure example secrets are not rendered
         shell: bash
         run: |
-          if grep -q "REPLACE_WITH_SECRET_MANAGER_VALUE" \
-            /tmp/smartedu-production-source.yaml; then
+          if grep -q "^kind: Secret$" \
+            /tmp/smartedu-{production,staging}-source.yaml; then
             echo "Example secrets leaked into Kustomize output."
             exit 1
           fi

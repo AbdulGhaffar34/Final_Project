@@ -14,7 +14,7 @@ class PayrollCalculationEngine:
         total_working_days: int = 30,
     ) -> dict[str, Any]:
         """Compute base salary, allowances, deductions, gross, and net pay.
-        
+
         Example from Section 4:
         Base: PKR 120,000
         Allowances: PKR 10,000
@@ -24,7 +24,9 @@ class PayrollCalculationEngine:
         """
         base = structure.base_salary
         safe_days = max(1, min(days_worked, total_working_days))
-        proration = (Decimal(str(safe_days)) / Decimal(str(total_working_days))).quantize(Decimal("0.0001"))
+        proration = (Decimal(str(safe_days)) / Decimal(str(total_working_days))).quantize(
+            Decimal("0.0001")
+        )
         prorated_base = (base * proration).quantize(Decimal("0.01"))
 
         allowances_breakdown = []
@@ -34,7 +36,9 @@ class PayrollCalculationEngine:
 
         for comp in structure.components:
             if comp.is_percentage and comp.percentage_value:
-                comp_val = (prorated_base * (comp.percentage_value / Decimal("100.00"))).quantize(Decimal("0.01"))
+                comp_val = (prorated_base * (comp.percentage_value / Decimal("100.00"))).quantize(
+                    Decimal("0.01")
+                )
             else:
                 comp_val = (comp.amount * proration).quantize(Decimal("0.01"))
 
@@ -69,4 +73,3 @@ class PayrollCalculationEngine:
                 "deductions": deductions_breakdown,
             },
         }
-

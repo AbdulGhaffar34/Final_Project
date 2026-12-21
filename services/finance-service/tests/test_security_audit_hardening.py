@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import date, UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import jwt
@@ -48,7 +48,13 @@ def finance_env(monkeypatch):
 
     app.dependency_overrides[get_db] = override_get_db
 
-    def make_token(user_id: uuid.UUID, roles: list[str], *, typ: str = "at+jwt", permissions: list[str] | None = None):
+    def make_token(
+        user_id: uuid.UUID,
+        roles: list[str],
+        *,
+        typ: str = "at+jwt",
+        permissions: list[str] | None = None,
+    ):
         now = datetime.now(UTC)
         payload = {
             "sub": str(user_id),
@@ -62,7 +68,9 @@ def finance_env(monkeypatch):
             "nbf": now,
             "exp": now + timedelta(minutes=15),
         }
-        return jwt.encode(payload, private_key, algorithm="RS256", headers={"kid": "fin-test-1", "typ": typ})
+        return jwt.encode(
+            payload, private_key, algorithm="RS256", headers={"kid": "fin-test-1", "typ": typ}
+        )
 
     with TestClient(app) as client:
         yield client, session, make_token
@@ -161,18 +169,26 @@ def test_finance_unauthenticated_idor_and_rbac(finance_env):
     assert client.get(f"/api/v1/invoices/{inv_b.id}", headers=h_a).status_code == 403
     assert client.get(f"/api/v1/payments/{pay_b.id}", headers=h_a).status_code == 403
     assert client.get(f"/api/v1/payments/receipts/{rec_b.id}", headers=h_a).status_code == 403
-    assert client.get(f"/api/v1/student-accounts/by-user/{student_b}", headers=h_a).status_code == 403
+    assert (
+        client.get(f"/api/v1/student-accounts/by-user/{student_b}", headers=h_a).status_code == 403
+    )
     assert client.get(f"/api/v1/student-accounts/{acct_b.id}", headers=h_a).status_code == 403
-    assert client.post(
-        "/api/v1/payments/intent",
-        headers=h_a,
-        json={"invoice_id": str(inv_b.id), "amount": "100.00", "provider": "JAZZ_CASH"},
-    ).status_code == 403
-    assert client.post(
-        "/api/v1/payments/simulate",
-        headers=h_a,
-        json={"payment_intent_id": str(intent_b.id)},
-    ).status_code == 403
+    assert (
+        client.post(
+            "/api/v1/payments/intent",
+            headers=h_a,
+            json={"invoice_id": str(inv_b.id), "amount": "100.00", "provider": "JAZZ_CASH"},
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post(
+            "/api/v1/payments/simulate",
+            headers=h_a,
+            json={"payment_intent_id": str(intent_b.id)},
+        ).status_code
+        == 403
+    )
 
     # 4. AUTH-2 & AUTH-3: Teacher cannot access Student B's invoices/accounts or admin reports
     h_t = {"Authorization": f"Bearer {make_token(teacher_id, ['teacher'])}"}

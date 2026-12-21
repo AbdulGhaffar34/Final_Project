@@ -21,6 +21,10 @@ param(
 $ErrorActionPreference = "Stop"
 Set-Location $RepoRoot
 
+function Assert-NativeSuccess([string]$Step) {
+    if ($LASTEXITCODE -ne 0) { throw "$Step failed (exit code $LASTEXITCODE)." }
+}
+
 if ($Confirm -ne "PRODUCTION_DEPLOY") {
     throw "Explicit -Confirm PRODUCTION_DEPLOY is required."
 }
@@ -55,6 +59,7 @@ if ($AcceptedReleaseManifest) {
     )
 }
 python @PreflightArgs
+Assert-NativeSuccess "Production launch preflight"
 
 if (-not (Test-Path .\scripts\render-k8s-release.py)) {
     throw "Sprint 23 render-k8s-release.py not found."
@@ -78,18 +83,23 @@ Write-Host "=== Render immutable production bundle ==="
 python .\scripts\render-k8s-release.py `
     $ReleaseManifest `
     --output $Rendered
+Assert-NativeSuccess "Production bundle rendering"
 
 python .\scripts\verify-k8s-bundle.py $Rendered
+Assert-NativeSuccess "Kubernetes bundle verification"
 python .\scripts\verify-production-bundle.py $Rendered
+Assert-NativeSuccess "Production bundle verification"
 
 Write-Host "=== Render production migration Jobs ==="
 python .\scripts\render-production-migrations.py `
     $ReleaseManifest `
     --output $MigrationBundle
+Assert-NativeSuccess "Production migration rendering"
 
 python .\scripts\verify-production-migrations.py `
     $ReleaseManifest `
     $MigrationBundle
+Assert-NativeSuccess "Production migration verification"
 
 if (Test-Path $SplitDir) {
     Remove-Item -Recurse -Force $SplitDir
@@ -97,6 +107,7 @@ if (Test-Path $SplitDir) {
 python .\scripts\split-production-bundle.py `
     $Rendered `
     --output-dir $SplitDir
+Assert-NativeSuccess "Production bundle splitting"
 
 Write-Host "=== Initialize launch evidence record ==="
 if (-not (Test-Path $LaunchRecord)) {
@@ -117,14 +128,11 @@ python .\scripts\record-launch-phase.py `
 
 Write-Host "=== Apply production foundation ==="
 kubectl --context $KubeContext apply -f "$SplitDir\01-foundation.yaml"
+Assert-NativeSuccess "Production foundation apply"
 
 Write-Host "=== Verify required production Secrets already exist ==="
-if (Test-Path .\scripts\production-secret-check.py) {
-    python .\scripts\production-secret-check.py
-}
-else {
-    Write-Warning "production-secret-check.py not found; Codex must reconcile this to the actual production secret mechanism before launch."
-}
+python .\scripts\production-secret-check.py --context $KubeContext
+Assert-NativeSuccess "Production secret check"
 
 Write-Host "=== Create/confirm production recovery point ==="
 python .\scripts\record-launch-phase.py `
@@ -172,6 +180,7 @@ python .\scripts\run-production-migrations.py `
     --context $KubeContext `
     --namespace smartedu `
     --timeout-seconds $MigrationTimeoutSeconds
+Assert-NativeSuccess "Production migrations"
 
 python .\scripts\record-launch-phase.py `
     $LaunchRecord `
@@ -188,11 +197,13 @@ python .\scripts\record-launch-phase.py `
     --operator $env:USERNAME
 
 kubectl --context $KubeContext apply -f "$SplitDir\03-application.yaml"
+Assert-NativeSuccess "Production application apply"
 
 $Deployments = kubectl --context $KubeContext `
     -n smartedu `
     get deployment `
-    -o jsonpath='{range .items[*]}{.metadata.name}{"`n"}{end}'
+    -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}'
+Assert-NativeSuccess "Production deployment list"
 
 foreach ($Deployment in ($Deployments -split "`n")) {
     if (-not $Deployment.Trim()) { continue }
@@ -202,6 +213,7 @@ foreach ($Deployment in ($Deployments -split "`n")) {
         rollout status `
         "deployment/$($Deployment.Trim())" `
         "--timeout=${RolloutTimeoutSeconds}s"
+    Assert-NativeSuccess "Production rollout for $Deployment"
 }
 
 python .\scripts\record-launch-phase.py `
@@ -220,6 +232,7 @@ python .\scripts\record-launch-phase.py `
 
 python .\scripts\production-public-smoke.py `
     --base-url $ProductionUrl
+Assert-NativeSuccess "Production public smoke"
 
 python .\scripts\record-launch-phase.py `
     $LaunchRecord `

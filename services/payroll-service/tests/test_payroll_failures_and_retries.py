@@ -1,15 +1,16 @@
-"""Tests for Maker-Checker segregation, failure simulation, duplicate payout prevention, and reconciliation."""
+"""Test maker-checker controls, failure handling, payout deduplication, and reconciliation."""
+
 import uuid
 from decimal import Decimal
 from unittest.mock import MagicMock
 
 import pytest
+
 from app.core.errors import PayrollDomainError
 from app.domain.models import (
     DisbursementBatch,
     DisbursementRecord,
     EmployeePayrollProfile,
-    PayrollPeriod,
     PayrollRun,
     PayrollRunItem,
 )
@@ -253,6 +254,7 @@ def test_batch_reconciliation():
 
 def test_student_identity_rejected_from_payroll_provisioning():
     from unittest.mock import patch
+
     from app.event_worker import handle_event
 
     mock_db = MagicMock()
@@ -270,8 +272,10 @@ def test_student_identity_rejected_from_payroll_provisioning():
         "email": "student@smartedu.local",
     }
 
-    with patch("app.event_worker.SessionLocal") as mock_session, \
-         patch("app.event_worker.PayrollService") as mock_svc_cls:
+    with (
+        patch("app.event_worker.SessionLocal") as mock_session,
+        patch("app.event_worker.PayrollService") as mock_svc_cls,
+    ):
         mock_session.return_value.__enter__.return_value = mock_db
         mock_svc = MagicMock()
         mock_svc_cls.return_value = mock_svc
@@ -284,6 +288,7 @@ def test_student_identity_rejected_from_payroll_provisioning():
 
 def test_authorized_employee_identity_provisions_profile():
     from unittest.mock import patch
+
     from app.event_worker import handle_event
 
     mock_db = MagicMock()
@@ -302,8 +307,10 @@ def test_authorized_employee_identity_provisions_profile():
         "email": "sarah@smartedu.local",
     }
 
-    with patch("app.event_worker.SessionLocal") as mock_session, \
-         patch("app.event_worker.PayrollService") as mock_svc_cls:
+    with (
+        patch("app.event_worker.SessionLocal") as mock_session,
+        patch("app.event_worker.PayrollService") as mock_svc_cls,
+    ):
         mock_session.return_value.__enter__.return_value = mock_db
         mock_svc = MagicMock()
         mock_svc_cls.return_value = mock_svc
@@ -319,6 +326,7 @@ def test_authorized_employee_identity_provisions_profile():
 
 def test_role_change_event_provisions_unprovisioned_promoted_user():
     from unittest.mock import patch
+
     from app.event_worker import handle_event
 
     mock_db = MagicMock()
@@ -336,8 +344,10 @@ def test_role_change_event_provisions_unprovisioned_promoted_user():
         "email": "staff@smartedu.local",
     }
 
-    with patch("app.event_worker.SessionLocal") as mock_session, \
-         patch("app.event_worker.PayrollService") as mock_svc_cls:
+    with (
+        patch("app.event_worker.SessionLocal") as mock_session,
+        patch("app.event_worker.PayrollService") as mock_svc_cls,
+    ):
         mock_session.return_value.__enter__.return_value = mock_db
         mock_svc = MagicMock()
         mock_svc_cls.return_value = mock_svc
@@ -352,8 +362,9 @@ def test_role_change_event_provisions_unprovisioned_promoted_user():
 
 def test_duplicate_identity_event_deduplication():
     from unittest.mock import patch
-    from app.event_worker import handle_event
+
     from app.domain.models import PayrollInboxEvent
+    from app.event_worker import handle_event
 
     mock_db = MagicMock()
     existing_inbox = PayrollInboxEvent(
@@ -371,8 +382,10 @@ def test_duplicate_identity_event_deduplication():
     envelope.source = "identity-service"
     envelope.data = {"user_id": str(uuid.uuid4()), "roles": ["teacher"]}
 
-    with patch("app.event_worker.SessionLocal") as mock_session, \
-         patch("app.event_worker.PayrollService") as mock_svc_cls:
+    with (
+        patch("app.event_worker.SessionLocal") as mock_session,
+        patch("app.event_worker.PayrollService") as mock_svc_cls,
+    ):
         mock_session.return_value.__enter__.return_value = mock_db
         mock_svc = MagicMock()
         mock_svc_cls.return_value = mock_svc
@@ -454,8 +467,8 @@ def test_uncertain_outcome_reconciliation_without_duplicate_money_state():
     assert res2["reconciled_count"] == 1
     # Verify no duplicate disbursement records are ever added
     added_disbursements = [
-        call.args[0] for call in mock_db.add.call_args_list if isinstance(call.args[0], DisbursementRecord)
+        call.args[0]
+        for call in mock_db.add.call_args_list
+        if isinstance(call.args[0], DisbursementRecord)
     ]
     assert len(added_disbursements) == 0
-
-

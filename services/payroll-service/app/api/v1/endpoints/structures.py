@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -18,12 +19,11 @@ router = APIRouter(prefix="/structures", tags=["Salary Structures"])
 @router.get("", response_model=list[SalaryStructureOut])
 def list_salary_structures(
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.structures.read", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.structures.read", "admin", "payroll_officer")
+    ),
 ):
-    query = (
-        select(SalaryStructure)
-        .order_by(SalaryStructure.created_at.desc())
-    )
+    query = select(SalaryStructure).order_by(SalaryStructure.created_at.desc())
     return list(db.scalars(query).all())
 
 
@@ -31,7 +31,9 @@ def list_salary_structures(
 def assign_salary_structure(
     data: SalaryStructureIn,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.structures.manage", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.structures.manage", "admin", "payroll_officer")
+    ),
 ):
     svc = PayrollService(db)
     try:
@@ -50,7 +52,9 @@ def assign_salary_structure(
 def get_structures_by_profile(
     profile_id: uuid.UUID,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.structures.read", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.structures.read", "admin", "payroll_officer")
+    ),
 ):
     query = (
         select(SalaryStructure)
@@ -58,4 +62,3 @@ def get_structures_by_profile(
         .order_by(SalaryStructure.created_at.desc())
     )
     return list(db.scalars(query).all())
-

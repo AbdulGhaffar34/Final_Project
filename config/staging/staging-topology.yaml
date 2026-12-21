@@ -44,6 +44,14 @@ workload_overrides:
   replicas: 2
   min_replicas: 2
   max_replicas: 4
+- component: finance-service
+  replicas: 2
+  min_replicas: 2
+  max_replicas: 5
+- component: payroll-service
+  replicas: 2
+  min_replicas: 2
+  max_replicas: 5
 - component: frontend
   replicas: 2
   min_replicas: 2
@@ -54,6 +62,7 @@ workload_overrides:
   max_replicas: 4
 required_secrets:
 - identity-service-secrets
+- identity-service-signing-key
 - academic-service-secrets
 - attendance-service-secrets
 - scheduling-service-secrets
@@ -63,6 +72,8 @@ required_secrets:
 - assessment-service-secrets
 - reporting-service-secrets
 - platform-service-secrets
+- finance-service-secrets
+- payroll-service-secrets
 - frontend-secrets
 - api-gateway-secrets
 stateful_dependencies:

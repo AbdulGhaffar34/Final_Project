@@ -15,7 +15,9 @@ router = APIRouter(prefix="/reports", tags=["Payroll Reports"])
 @router.get("/overview")
 def get_payroll_overview(
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.reports.read", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.reports.read", "admin", "payroll_officer")
+    ),
 ):
     runs = db.scalars(select(PayrollRun).order_by(PayrollRun.created_at.desc())).all()
     disbursements = db.scalars(select(DisbursementBatch)).all()
@@ -39,4 +41,3 @@ def get_payroll_overview(
         "total_runs_count": len(runs),
         "completed_runs_count": sum(r.status == "PAID" for r in runs),
     }
-

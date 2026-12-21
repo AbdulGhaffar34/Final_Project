@@ -17,13 +17,18 @@ def docs(path: str):
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("bundle")
-    parser.add_argument("--expected-workloads", type=int, default=12)
+    parser.add_argument("--expected-workloads", type=int, default=14)
     args = parser.parse_args()
 
     documents = docs(args.bundle)
     failures: list[str] = []
 
-    deployments = [d for d in documents if d.get("kind") == "Deployment"]
+    all_deployments = [d for d in documents if d.get("kind") == "Deployment"]
+    workers = [
+        d for d in all_deployments
+        if d["metadata"].get("labels", {}).get("smartedu.io/tier") == "worker"
+    ]
+    deployments = [d for d in all_deployments if d not in workers]
     services = [d for d in documents if d.get("kind") == "Service"]
     hpas = [d for d in documents if d.get("kind") == "HorizontalPodAutoscaler"]
     pdbs = [d for d in documents if d.get("kind") == "PodDisruptionBudget"]
@@ -48,7 +53,12 @@ def main() -> int:
     if deployment_names != service_names:
         failures.append("deployment/service name sets differ")
 
-    for deployment in deployments:
+    images = {
+        d["metadata"]["name"]: container.get("image")
+        for d in deployments
+        for container in d["spec"]["template"]["spec"].get("containers", [])
+    }
+    for deployment in all_deployments:
         name = deployment["metadata"]["name"]
         pod_spec = deployment["spec"]["template"]["spec"]
         containers = pod_spec.get("containers", [])
@@ -81,10 +91,15 @@ def main() -> int:
             failures.append(f"{name}: resource requests missing")
         if not container.get("resources", {}).get("limits"):
             failures.append(f"{name}: resource limits missing")
-        if not container.get("readinessProbe"):
-            failures.append(f"{name}: readiness probe missing")
-        if not container.get("livenessProbe"):
-            failures.append(f"{name}: liveness probe missing")
+        if deployment in workers:
+            owner = pod_spec.get("serviceAccountName")
+            if images.get(owner) != image or name != f"{owner}-worker":
+                failures.append(f"{name}: worker image or service account does not match its API")
+        else:
+            if not container.get("readinessProbe"):
+                failures.append(f"{name}: readiness probe missing")
+            if not container.get("livenessProbe"):
+                failures.append(f"{name}: liveness probe missing")
 
         if pod_spec.get("automountServiceAccountToken") is not False:
             failures.append(f"{name}: service-account token automount enabled")
@@ -117,7 +132,7 @@ def main() -> int:
 
     print(
         f"PASS documents={len(documents)} "
-        f"deployments={len(deployments)} "
+        f"deployments={len(deployments)} workers={len(workers)} "
         f"services={len(services)}"
     )
     return 0

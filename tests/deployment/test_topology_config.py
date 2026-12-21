@@ -5,14 +5,17 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_production_topology_has_twelve_ha_workloads():
+def test_production_topology_has_ha_workloads_for_all_components():
     payload = yaml.safe_load(
         (
             ROOT / "config" / "deployment" / "production-topology.yaml"
         ).read_text(encoding="utf-8")
     )
     workloads = payload["workloads"]
-    assert len(workloads) == 12
+    catalog = yaml.safe_load((ROOT / "config/cicd/components.yaml").read_text())
+    assert {item["component"] for item in workloads} == {
+        item["name"] for item in catalog["components"]
+    }
     assert all(item["replicas"] >= 2 for item in workloads)
     assert all(item["min_replicas"] >= 2 for item in workloads)
     assert all(item["max_replicas"] >= item["replicas"] for item in workloads)

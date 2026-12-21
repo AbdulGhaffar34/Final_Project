@@ -1,0 +1,12 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: finance-service
+  namespace: smartedu-staging
+  labels:
+    smartedu.io/component: finance-service
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      smartedu.io/component: finance-service

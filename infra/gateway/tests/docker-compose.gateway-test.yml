@@ -15,6 +15,8 @@ services:
           - assessment-service
           - reporting-service
           - platform-service
+          - finance-service
+          - payroll-service
 
   gateway-under-test:
     build:
@@ -31,10 +33,18 @@ services:
       ASSESSMENT_UPSTREAM: assessment-service:8000
       REPORTING_UPSTREAM: reporting-service:8000
       PLATFORM_UPSTREAM: platform-service:8000
+      FINANCE_UPSTREAM: finance-service:8000
+      PAYROLL_UPSTREAM: payroll-service:8000
       GENERAL_RATE_LIMIT: 100r/s
       GENERAL_RATE_BURST: 100
       AUTH_RATE_LIMIT: 100r/s
       AUTH_RATE_BURST: 100
+      LOGIN_RATE_LIMIT: 10r/m
+      LOGIN_RATE_BURST: 5
+      REFRESH_RATE_LIMIT: 30r/m
+      REFRESH_RATE_BURST: 10
+      RECOVERY_RATE_LIMIT: 5r/m
+      RECOVERY_RATE_BURST: 3
       MAX_CONNECTIONS_PER_IP: 100
       CLIENT_MAX_BODY_SIZE: 25m
       PROXY_CONNECT_TIMEOUT: 3s

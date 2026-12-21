@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import ssl
 import time
+import urllib.error
 import urllib.request
 
 
@@ -14,22 +15,24 @@ def get(url: str) -> tuple[int, str]:
             "Accept": "application/json,text/html",
         },
     )
-    with urllib.request.urlopen(
-        request,
-        timeout=8,
-        context=ssl.create_default_context(),
-    ) as response:
+    try:
+        response = urllib.request.urlopen(
+            request, timeout=8, context=ssl.create_default_context(),
+        )
+    except urllib.error.HTTPError as exc:
+        response = exc
+    with response:
         return response.status, response.read(512).decode(errors="replace")
 
 
-def wait(url: str, timeout: int) -> tuple[bool, str]:
+def wait(url: str, expected: int, timeout: int) -> tuple[bool, str]:
     deadline = time.monotonic() + timeout
     last = ""
     while time.monotonic() < deadline:
         try:
             status, body = get(url)
             last = f"{status} {body[:120]}"
-            if status == 200:
+            if status == expected:
                 return True, last
         except Exception as exc:
             last = str(exc)
@@ -54,12 +57,14 @@ def main() -> int:
     base = args.base_url.rstrip("/")
     gateway_path = "/" + args.gateway_health_path.lstrip("/")
     checks = [
-        ("frontend", base + "/"),
-        ("gateway-health", base + gateway_path),
+        ("frontend", base + "/", 200),
+        ("gateway-health", base + gateway_path, 200),
+        ("finance-route", base + "/api/v1/finance/reports/summary", 401),
+        ("payroll-route", base + "/api/v1/payroll/reports/summary", 401),
     ]
     failures = []
-    for name, url in checks:
-        ok, detail = wait(url, args.timeout)
+    for name, url, expected in checks:
+        ok, detail = wait(url, expected, args.timeout)
         print(("PASS" if ok else "FAIL"), name, detail)
         if not ok:
             failures.append(name)

@@ -2,15 +2,20 @@ from __future__ import annotations
 
 import uuid
 from datetime import date
-from decimal import Decimal
-from fastapi import APIRouter, Depends, HTTPException, Query
+
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.health import get_db
 from app.core.errors import FinanceDomainError
-from app.domain.models import FeeStructure, Invoice, StudentFinancialAccount
-from app.schemas.finance import BulkInvoiceCreateIn, InvoiceOut, ProcessOverdueInvoicesIn, SingleInvoiceCreateIn
+from app.domain.models import Invoice, StudentFinancialAccount
+from app.schemas.finance import (
+    BulkInvoiceCreateIn,
+    InvoiceOut,
+    ProcessOverdueInvoicesIn,
+    SingleInvoiceCreateIn,
+)
 from app.security.auth import Principal, require_scoped_roles
 from app.services.invoice_service import InvoiceService
 
@@ -24,7 +29,9 @@ def list_invoices(
     semester_number: int | None = None,
     status: str | None = None,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.invoices.read", "admin", "finance_officer", "student")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.invoices.read", "admin", "finance_officer", "student")
+    ),
 ):
     query = select(Invoice).order_by(Invoice.created_at.desc())
     is_finance_staff = bool(principal.roles.intersection({"admin", "finance_officer"})) or (
@@ -50,7 +57,9 @@ def list_invoices(
 def create_single_invoice(
     data: SingleInvoiceCreateIn,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.invoices.manage", "admin", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.invoices.manage", "admin", "finance_officer")
+    ),
 ):
     svc = InvoiceService(db)
     try:
@@ -71,15 +80,20 @@ def create_single_invoice(
 def create_bulk_invoices(
     data: BulkInvoiceCreateIn,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.invoices.manage", "admin", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.invoices.manage", "admin", "finance_officer")
+    ),
 ):
-    fee_struct = FeeStructure
     svc = InvoiceService(db)
 
     # Fetch fee structure to confirm existence
-    structure = svc.fee_svc.find_fee_structure(data.program_id, data.academic_year_id, data.semester_number)
+    structure = svc.fee_svc.find_fee_structure(
+        data.program_id, data.academic_year_id, data.semester_number
+    )
     if not structure:
-        raise HTTPException(status_code=400, detail="No active fee structure found for specified parameters")
+        raise HTTPException(
+            status_code=400, detail="No active fee structure found for specified parameters"
+        )
 
     subtotal = sum(c.amount for c in structure.components)
 
@@ -126,7 +140,9 @@ def create_bulk_invoices(
 def get_invoice(
     id: uuid.UUID,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.invoices.read", "admin", "finance_officer", "student")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.invoices.read", "admin", "finance_officer", "student")
+    ),
 ):
     inv = db.get(Invoice, id)
     if not inv:
@@ -146,7 +162,9 @@ def apply_late_fee(
     id: uuid.UUID,
     as_of: date | None = None,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.invoices.manage", "admin", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.invoices.manage", "admin", "finance_officer")
+    ),
 ):
     svc = InvoiceService(db)
     try:
@@ -159,7 +177,9 @@ def apply_late_fee(
 def process_overdue_invoices(
     data: ProcessOverdueInvoicesIn | None = None,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.invoices.manage", "admin", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.invoices.manage", "admin", "finance_officer")
+    ),
 ):
     svc = InvoiceService(db)
     try:
@@ -171,4 +191,3 @@ def process_overdue_invoices(
         )
     except FinanceDomainError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
-

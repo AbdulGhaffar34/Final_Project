@@ -74,7 +74,7 @@ class FeeService:
                 FeeStructure.program_id == program_id,
                 FeeStructure.academic_year_id == academic_year_id,
                 FeeStructure.semester_number == semester_number,
-                FeeStructure.is_active == True,
+                FeeStructure.is_active.is_(True),
             )
             .order_by(FeeStructure.created_at.desc())
         )
@@ -162,8 +162,7 @@ class FeeService:
     ) -> tuple[Decimal, dict[str, Decimal]]:
         """Calculate total scholarship discount and per-component discounts."""
         awards = self.db.scalars(
-            select(ScholarshipAward)
-            .where(
+            select(ScholarshipAward).where(
                 ScholarshipAward.student_user_id == student_user_id,
                 ScholarshipAward.academic_year_id == academic_year_id,
                 ScholarshipAward.semester_number == semester_number,
@@ -177,7 +176,9 @@ class FeeService:
         # Max percentage among active awards (or composite rules)
         best_award = max(awards, key=lambda a: a.scholarship.percentage)
         pct = best_award.scholarship.percentage / Decimal("100.00")
-        applies_to = {c.upper() for c in (best_award.scholarship.applies_to_components or ["TUITION"])}
+        applies_to = {
+            c.upper() for c in (best_award.scholarship.applies_to_components or ["TUITION"])
+        }
 
         total_concession = Decimal("0.00")
         component_discounts = {}
@@ -191,4 +192,3 @@ class FeeService:
                 component_discounts[comp.name] = Decimal("0.00")
 
         return total_concession, component_discounts
-

@@ -1,6 +1,7 @@
 .git
 .integration
 .venv
+.vercel
 **/node_modules
 **/__pycache__
 **/.pytest_cache

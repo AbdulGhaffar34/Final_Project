@@ -34,6 +34,34 @@ data:
   STORAGE_BACKEND: s3
   S3_BUCKET: learning-resources
   TRUSTED_FRONTEND_ORIGINS: https://staging.smartedu.example.edu
-  TRUSTED_HOSTS: staging.smartedu.example.edu,identity-service,localhost,127.0.0.1
+  TRUSTED_HOSTS: staging.smartedu.example.edu,identity-service,academic-service,attendance-service,scheduling-service,notification-service,facility-service,learning-service,assessment-service,reporting-service,platform-service,finance-service,payroll-service,localhost,127.0.0.1
   REFRESH_COOKIE_SECURE: 'true'
   CORS_ORIGINS: '["https://staging.smartedu.example.edu"]'
+  IDENTITY_UPSTREAM: identity-service:8000
+  ACADEMIC_UPSTREAM: academic-service:8000
+  ATTENDANCE_UPSTREAM: attendance-service:8000
+  SCHEDULING_UPSTREAM: scheduling-service:8000
+  NOTIFICATION_UPSTREAM: notification-service:8000
+  FACILITY_UPSTREAM: facility-service:8000
+  LEARNING_UPSTREAM: learning-service:8000
+  ASSESSMENT_UPSTREAM: assessment-service:8000
+  REPORTING_UPSTREAM: reporting-service:8000
+  PLATFORM_UPSTREAM: platform-service:8000
+  FINANCE_UPSTREAM: finance-service:8000
+  PAYROLL_UPSTREAM: payroll-service:8000
+  CORS_ALLOWED_ORIGIN: https://staging.smartedu.example.edu
+  GENERAL_RATE_LIMIT: '30r/s'
+  AUTH_RATE_LIMIT: '5r/s'
+  LOGIN_RATE_LIMIT: '10r/m'
+  REFRESH_RATE_LIMIT: '30r/m'
+  RECOVERY_RATE_LIMIT: '5r/m'
+  GENERAL_RATE_BURST: '60'
+  AUTH_RATE_BURST: '10'
+  LOGIN_RATE_BURST: '5'
+  REFRESH_RATE_BURST: '10'
+  RECOVERY_RATE_BURST: '3'
+  MAX_CONNECTIONS_PER_IP: '100'
+  CLIENT_MAX_BODY_SIZE: '25m'
+  PROXY_CONNECT_TIMEOUT: '3s'
+  PROXY_READ_TIMEOUT: '30s'
+  PROXY_SEND_TIMEOUT: '30s'

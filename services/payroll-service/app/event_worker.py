@@ -1,4 +1,5 @@
 """Payroll service durable event worker: outbox relay and idempotent event subscriber."""
+
 from __future__ import annotations
 
 import asyncio
@@ -22,7 +23,11 @@ logger = logging.getLogger(__name__)
 
 def handle_event(envelope):
     """Durable, idempotent consumer for domain events received by Payroll Service."""
-    event_id = uuid.UUID(str(envelope.event_id)) if not isinstance(envelope.event_id, uuid.UUID) else envelope.event_id
+    event_id = (
+        uuid.UUID(str(envelope.event_id))
+        if not isinstance(envelope.event_id, uuid.UUID)
+        else envelope.event_id
+    )
     event_type = str(envelope.event_type)
     source = str(envelope.source)
     data = envelope.data or {}
@@ -36,7 +41,9 @@ def handle_event(envelope):
             logger.info("payroll_event_duplicate_skipped event_id=%s type=%s", event_id, event_type)
             return
 
-        logger.info("payroll_event_processing event_id=%s type=%s from=%s", event_id, event_type, source)
+        logger.info(
+            "payroll_event_processing event_id=%s type=%s from=%s", event_id, event_type, source
+        )
 
         if event_type in (
             "identity.user.created.v1",
@@ -56,7 +63,14 @@ def handle_event(envelope):
             if role and role not in roles_list:
                 roles_list.append(str(role))
 
-            employee_role_set = {"teacher", "faculty", "staff", "admin", "payroll_officer", "accountant"}
+            employee_role_set = {
+                "teacher",
+                "faculty",
+                "staff",
+                "admin",
+                "payroll_officer",
+                "accountant",
+            }
             is_employee = any(str(r).lower() in employee_role_set for r in roles_list)
 
             if user_id_raw and is_employee:
@@ -67,7 +81,9 @@ def handle_event(envelope):
                     )
                     if not existing:
                         email = data.get("email") or f"user_{uid.hex[:8]}@smartedu.local"
-                        full_name = data.get("full_name") or data.get("name") or "Employee " + uid.hex[:6]
+                        full_name = (
+                            data.get("full_name") or data.get("name") or "Employee " + uid.hex[:6]
+                        )
                         emp_num = f"EMP-{uid.hex[:6].upper()}"
                         svc = PayrollService(db)
                         svc.create_employee_profile(
@@ -82,7 +98,11 @@ def handle_event(envelope):
                         )
                         logger.info("payroll_profile_provisioned user_id=%s emp=%s", uid, emp_num)
                 except Exception as exc:
-                    logger.error("payroll_user_created_handling_failed error=%s", type(exc).__name__, exc_info=True)
+                    logger.error(
+                        "payroll_user_created_handling_failed error=%s",
+                        type(exc).__name__,
+                        exc_info=True,
+                    )
 
         elif event_type in ("payroll.disbursement.retry.v1",):
             record_id_raw = data.get("record_id")
@@ -95,9 +115,17 @@ def handle_event(envelope):
                         corrected_bank_name=data.get("corrected_bank_name"),
                         corrected_account_number=data.get("corrected_account_number"),
                     )
-                    logger.info("payroll_disbursement_retry_executed record_id=%s new_ref=%s", rec.id, rec.simulated_reference)
+                    logger.info(
+                        "payroll_disbursement_retry_executed record_id=%s new_ref=%s",
+                        rec.id,
+                        rec.simulated_reference,
+                    )
                 except Exception as exc:
-                    logger.error("payroll_disbursement_retry_failed error=%s", type(exc).__name__, exc_info=True)
+                    logger.error(
+                        "payroll_disbursement_retry_failed error=%s",
+                        type(exc).__name__,
+                        exc_info=True,
+                    )
 
         # Mark processed in inbox
         inbox_record = PayrollInboxEvent(

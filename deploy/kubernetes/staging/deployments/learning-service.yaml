@@ -64,6 +64,9 @@ spec:
           httpGet:
             path: /health
             port: http
+            httpHeaders:
+            - name: Host
+              value: localhost
           failureThreshold: 30
           periodSeconds: 5
           timeoutSeconds: 2
@@ -71,6 +74,9 @@ spec:
           httpGet:
             path: /ready
             port: http
+            httpHeaders:
+            - name: Host
+              value: localhost
           periodSeconds: 10
           timeoutSeconds: 3
           failureThreshold: 3
@@ -78,6 +84,9 @@ spec:
           httpGet:
             path: /health
             port: http
+            httpHeaders:
+            - name: Host
+              value: localhost
           periodSeconds: 20
           timeoutSeconds: 3
           failureThreshold: 3

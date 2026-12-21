@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -18,7 +17,9 @@ router = APIRouter(prefix="/periods", tags=["Payroll Periods"])
 @router.get("", response_model=list[PayrollPeriodOut])
 def list_periods(
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.periods.read", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.periods.read", "admin", "payroll_officer")
+    ),
 ):
     query = select(PayrollPeriod).order_by(PayrollPeriod.year.desc(), PayrollPeriod.month.desc())
     return list(db.scalars(query).all())
@@ -28,7 +29,9 @@ def list_periods(
 def create_period(
     data: PayrollPeriodIn,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("payroll.periods.manage", "admin", "payroll_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("payroll.periods.manage", "admin", "payroll_officer")
+    ),
 ):
     svc = PayrollService(db)
     try:
@@ -40,4 +43,3 @@ def create_period(
         )
     except PayrollDomainError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
-

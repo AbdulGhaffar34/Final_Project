@@ -18,13 +18,18 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("bundle")
     parser.add_argument("--namespace", default="smartedu-staging")
-    parser.add_argument("--expected-deployments", type=int, default=12)
+    parser.add_argument("--expected-deployments", type=int, default=14)
     args = parser.parse_args()
 
     docs = load_documents(args.bundle)
     failures: list[str] = []
 
-    deployments = [doc for doc in docs if doc.get("kind") == "Deployment"]
+    all_deployments = [d for d in docs if d.get("kind") == "Deployment"]
+    workers = [
+        d for d in all_deployments
+        if d["metadata"].get("labels", {}).get("smartedu.io/tier") == "worker"
+    ]
+    deployments = [d for d in all_deployments if d not in workers]
     services = [doc for doc in docs if doc.get("kind") == "Service"]
     hpas = [doc for doc in docs if doc.get("kind") == "HorizontalPodAutoscaler"]
     pdbs = [doc for doc in docs if doc.get("kind") == "PodDisruptionBudget"]
@@ -59,7 +64,12 @@ def main() -> int:
                 f"{metadata.get('namespace')}"
             )
 
-    for deployment in deployments:
+    images = {
+        d["metadata"]["name"]: container.get("image")
+        for d in deployments
+        for container in d["spec"]["template"]["spec"].get("containers", [])
+    }
+    for deployment in all_deployments:
         name = deployment["metadata"]["name"]
         containers = deployment["spec"]["template"]["spec"]["containers"]
         if len(containers) != 1:
@@ -70,7 +80,11 @@ def main() -> int:
             failures.append(f"{name}: image is not digest pinned")
         if ":bootstrap" in image:
             failures.append(f"{name}: bootstrap image remains")
-        if deployment["spec"].get("replicas", 0) < 2:
+        if deployment in workers:
+            owner = deployment["spec"]["template"]["spec"].get("serviceAccountName")
+            if images.get(owner) != image or name != f"{owner}-worker":
+                failures.append(f"{name}: worker image or service account does not match its API")
+        elif deployment["spec"].get("replicas", 0) < 2:
             failures.append(f"{name}: staging replica count below 2")
 
     for service in services:
@@ -110,7 +124,7 @@ def main() -> int:
         return 1
 
     print(
-        f"PASS documents={len(docs)} deployments={len(deployments)} "
+        f"PASS documents={len(docs)} deployments={len(deployments)} workers={len(workers)} "
         f"services={len(services)} migration_jobs={len(jobs)}"
     )
     return 0

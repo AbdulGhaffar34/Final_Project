@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import csv
 import io
-import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
@@ -42,7 +41,9 @@ class ReconciliationService:
         header = [self._sanitize_cell(col).lower() for col in rows[0]]
         expected = {"transaction_ref", "amount", "date"}
         if not expected.issubset(set(header)):
-            raise FinanceDomainError(f"Missing required columns in settlement file. Expected at least: {expected}")
+            raise FinanceDomainError(
+                f"Missing required columns in settlement file. Expected at least: {expected}"
+            )
 
         ref_idx = header.index("transaction_ref")
         amt_idx = header.index("amount")
@@ -83,9 +84,7 @@ class ReconciliationService:
                 stmt_date = datetime.now(UTC).date()
 
             # Search DB for payment matching ref
-            payment = self.db.scalar(
-                select(Payment).where(Payment.provider_transaction_id == ref)
-            )
+            payment = self.db.scalar(select(Payment).where(Payment.provider_transaction_id == ref))
 
             if payment is None:
                 match_status = "UNMATCHED_PROVIDER"
@@ -110,4 +109,3 @@ class ReconciliationService:
         self.db.commit()
         self.db.refresh(batch)
         return batch
-

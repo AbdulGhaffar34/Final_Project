@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from decimal import Decimal
+
 from fastapi import APIRouter, Depends
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.health import get_db
-from app.domain.models import Invoice, Payment, RefundRequest, ScholarshipAward
+from app.domain.models import Invoice, Payment, RefundRequest
 from app.security.auth import Principal, require_scoped_roles
 
 router = APIRouter(prefix="/reports", tags=["Finance Reports"])
@@ -16,7 +17,9 @@ router = APIRouter(prefix="/reports", tags=["Finance Reports"])
 @router.get("/overview")
 def get_finance_overview(
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.reports.read", "admin", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.reports.read", "admin", "finance_officer")
+    ),
 ):
     invoices = db.scalars(select(Invoice).where(Invoice.status != "CANCELLED")).all()
     total_invoiced = sum(i.total_amount for i in invoices)
@@ -53,4 +56,3 @@ def get_finance_overview(
         "collection_rate": round(collection_rate, 2),
         "payment_method_distribution": method_dist,
     }
-

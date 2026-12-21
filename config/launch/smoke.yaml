@@ -6,7 +6,12 @@ public_checks:
 - name: gateway-health
   path: /api/health
   expected_status: 200
-  note: Reconcile with the actual Sprint 11/16 public Gateway health path before launch.
+- name: finance-route
+  path: /api/v1/finance/reports/summary
+  expected_status: 401
+- name: payroll-route
+  path: /api/v1/payroll/reports/summary
+  expected_status: 401
 role_smoke:
   student: Reuse the integrated Sprint 19 production-safe Student smoke flow.
   teacher: Reuse the integrated Sprint 19 production-safe Teacher smoke flow.

@@ -1,4 +1,5 @@
 """Security, concurrency, idempotency, and double-entry integrity tests for Finance Service."""
+
 import hashlib
 import hmac
 import time
@@ -7,6 +8,7 @@ from decimal import Decimal
 from unittest.mock import MagicMock
 
 import pytest
+
 from app.core.errors import FinanceDomainError
 from app.domain.models import Invoice, Payment, PaymentIntent, StudentFinancialAccount
 from app.services.accounting_service import AccountingService
@@ -184,18 +186,21 @@ def test_accounting_double_entry_balance_on_payment():
         invoice_number="INV-2026-001",
     )
 
-    entry = accounting.record_payment_receipt(payment, invoice)
+    accounting.record_payment_receipt(payment, invoice)
 
     from app.domain.models import JournalLine
-    added_lines = [call.args[0] for call in mock_db.add.call_args_list if isinstance(call.args[0], JournalLine)]
 
-    total_debits = sum(l.debit for l in added_lines)
-    total_credits = sum(l.credit for l in added_lines)
+    added_lines = [
+        call.args[0] for call in mock_db.add.call_args_list if isinstance(call.args[0], JournalLine)
+    ]
+
+    total_debits = sum(line.debit for line in added_lines)
+    total_credits = sum(line.credit for line in added_lines)
 
     assert total_debits == total_credits
     assert total_debits == Decimal("12500.00")
-    debit_lines = [l for l in added_lines if l.debit > Decimal("0.00")]
-    credit_lines = [l for l in added_lines if l.credit > Decimal("0.00")]
+    debit_lines = [line for line in added_lines if line.debit > Decimal("0.00")]
+    credit_lines = [line for line in added_lines if line.credit > Decimal("0.00")]
     assert len(debit_lines) == 1
     assert len(credit_lines) == 1
     assert debit_lines[0].debit == Decimal("12500.00")
@@ -204,12 +209,14 @@ def test_accounting_double_entry_balance_on_payment():
 
 def test_overdue_policy_defaults():
     from app.core.config import settings
+
     assert settings.LATE_FEE_GRACE_DAYS == 10
     assert Decimal(str(settings.LATE_FEE_AMOUNT)) == Decimal("500.00")
 
 
 def test_overdue_deadline_boundary_within_grace():
     from datetime import date
+
     from app.services.invoice_service import InvoiceService
 
     mock_db = MagicMock()
@@ -240,6 +247,7 @@ def test_overdue_deadline_boundary_within_grace():
 
 def test_overdue_deadline_boundary_past_grace():
     from datetime import date
+
     from app.services.invoice_service import InvoiceService
 
     mock_db = MagicMock()
@@ -282,6 +290,7 @@ def test_overdue_deadline_boundary_past_grace():
 
 def test_overdue_partial_payment_gets_penalized():
     from datetime import date
+
     from app.services.invoice_service import InvoiceService
 
     mock_db = MagicMock()
@@ -321,6 +330,7 @@ def test_overdue_partial_payment_gets_penalized():
 
 def test_overdue_fully_paid_invoice_exempt():
     from datetime import date
+
     from app.services.invoice_service import InvoiceService
 
     mock_db = MagicMock()
@@ -349,6 +359,7 @@ def test_overdue_fully_paid_invoice_exempt():
 
 def test_overdue_repeated_scheduler_execution_idempotency():
     from datetime import date
+
     from app.services.invoice_service import InvoiceService
 
     mock_db = MagicMock()
@@ -400,6 +411,7 @@ def test_overdue_repeated_scheduler_execution_idempotency():
 
 def test_overdue_versioned_policy_override():
     from datetime import date
+
     from app.services.invoice_service import InvoiceService
 
     mock_db = MagicMock()
@@ -462,21 +474,23 @@ def test_overdue_balanced_accounting_entry():
         invoice_number="INV-LATE-001",
     )
     late_penalty = Decimal("500.00")
-    entry = accounting.record_late_fee(inv, late_penalty)
+    accounting.record_late_fee(inv, late_penalty)
 
     from app.domain.models import JournalLine
-    added_lines = [call.args[0] for call in mock_db.add.call_args_list if isinstance(call.args[0], JournalLine)]
 
-    total_debits = sum(l.debit for l in added_lines)
-    total_credits = sum(l.credit for l in added_lines)
+    added_lines = [
+        call.args[0] for call in mock_db.add.call_args_list if isinstance(call.args[0], JournalLine)
+    ]
+
+    total_debits = sum(line.debit for line in added_lines)
+    total_credits = sum(line.credit for line in added_lines)
 
     assert total_debits == total_credits
     assert total_debits == Decimal("500.00")
 
-    debit_lines = [l for l in added_lines if l.debit > Decimal("0.00")]
-    credit_lines = [l for l in added_lines if l.credit > Decimal("0.00")]
+    debit_lines = [line for line in added_lines if line.debit > Decimal("0.00")]
+    credit_lines = [line for line in added_lines if line.credit > Decimal("0.00")]
     assert len(debit_lines) == 1
     assert len(credit_lines) == 1
     assert debit_lines[0].debit == Decimal("500.00")
     assert credit_lines[0].credit == Decimal("500.00")
-

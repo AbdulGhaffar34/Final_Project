@@ -14,9 +14,8 @@ def _load_documents(root: Path) -> list[dict[str, Any]]:
     for path in sorted(root.rglob("*.yaml")):
         if "examples" in path.parts:
             continue
-        if path.name in {
+        if path.name.endswith(".example.yaml") or path.name in {
             "kustomization.yaml",
-            "secrets.example.yaml",
             "migrations.kustomization.yaml",
         }:
             continue
@@ -59,6 +58,13 @@ def render_bundle(
                 raise ValueError(f"{component}: expected one application container")
             containers[0]["image"] = images[component]
 
+        if kind == "Deployment" and labels.get("smartedu.io/tier") == "worker":
+            pod = doc["spec"]["template"]["spec"]
+            owner = pod["serviceAccountName"]
+            if owner not in images:
+                raise ValueError(f"release missing worker image for {owner}")
+            pod["containers"][0]["image"] = images[owner]
+
         if kind == "HorizontalPodAutoscaler" and component in overrides:
             override = overrides[component]
             doc["spec"]["minReplicas"] = override.min_replicas
@@ -72,8 +78,20 @@ def render_bundle(
 
         if kind == "ConfigMap" and metadata.get("name") == "smartedu-staging-runtime":
             data = doc.setdefault("data", {})
-            data["FRONTEND_ORIGIN"] = f"https://{topology.public_host}"
-            data["PUBLIC_BASE_URL"] = f"https://{topology.public_host}"
+            old_origin = data["PUBLIC_BASE_URL"]
+            origin = f"https://{topology.public_host}"
+            for key in (
+                "FRONTEND_ORIGIN", "PUBLIC_BASE_URL", "API_BASE_URL", "JWT_ISSUER",
+                "TRUSTED_FRONTEND_ORIGINS", "CORS_ORIGINS", "CORS_ALLOWED_ORIGIN",
+            ):
+                if key in data:
+                    data[key] = data[key].replace(old_origin, origin)
+            if "TRUSTED_HOSTS" in data:
+                old_host = old_origin.removeprefix("https://")
+                data["TRUSTED_HOSTS"] = ",".join(
+                    topology.public_host if host.strip() == old_host else host
+                    for host in data["TRUSTED_HOSTS"].split(",")
+                )
 
         if kind == "Ingress":
             rules = doc["spec"].get("rules", [])

@@ -16,6 +16,8 @@ DEFAULT_COMPONENTS = [
     "assessment-service",
     "reporting-service",
     "platform-service",
+    "finance-service",
+    "payroll-service",
     "frontend",
     "api-gateway",
 ]
@@ -48,6 +50,7 @@ def main() -> int:
     payload = json.loads(result.stdout)
     present = {item["metadata"]["name"] for item in payload["items"]}
     required = {f"{component}-secrets" for component in DEFAULT_COMPONENTS}
+    required.add("identity-service-signing-key")
     missing = sorted(required - present)
 
     if missing:

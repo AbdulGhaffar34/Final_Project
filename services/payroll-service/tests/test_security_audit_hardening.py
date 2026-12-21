@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import date, UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import jwt
@@ -17,7 +17,13 @@ from sqlalchemy.pool import StaticPool
 
 from app.api.v1.endpoints.health import get_db
 from app.core.config import settings
-from app.domain.models import EmployeePayrollProfile, PayrollPeriod, PayrollRun, PayrollRunItem, Payslip
+from app.domain.models import (
+    EmployeePayrollProfile,
+    PayrollPeriod,
+    PayrollRun,
+    PayrollRunItem,
+    Payslip,
+)
 from app.main import app
 from app.security import auth as payroll_auth
 
@@ -58,7 +64,9 @@ def payroll_env(monkeypatch):
             "nbf": now,
             "exp": now + timedelta(minutes=15),
         }
-        return jwt.encode(payload, private_key, algorithm="RS256", headers={"kid": "pay-test-1", "typ": typ})
+        return jwt.encode(
+            payload, private_key, algorithm="RS256", headers={"kid": "pay-test-1", "typ": typ}
+        )
 
     with TestClient(app) as client:
         yield client, session, make_token
@@ -145,7 +153,7 @@ def test_payroll_unauthenticated_employee_idor_and_admin_rbac(payroll_env):
     ]:
         assert client.get(path).status_code == 401
 
-    # 2. AUTH-2: Employee A ("employee" role) CANNOT read or download Employee B's payslip or profile!
+    # 2. AUTH-2: Employee A cannot read or download Employee B's payslip or profile.
     h_emp_a = {"Authorization": f"Bearer {make_token(emp_a, ['employee'])}"}
     assert client.get(f"/api/v1/payslips/{slip_b.id}", headers=h_emp_a).status_code == 403
     assert client.get(f"/api/v1/payslips/{slip_b.id}/download", headers=h_emp_a).status_code == 403

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-import uuid
 from datetime import date
-from fastapi import APIRouter, Depends, HTTPException
+
+from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -18,7 +18,9 @@ router = APIRouter(prefix="/accounting", tags=["Accounting & Ledger"])
 @router.get("/accounts", response_model=list[AccountOut])
 def list_accounts(
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.accounting.read", "admin", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.accounting.read", "admin", "finance_officer")
+    ),
 ):
     svc = AccountingService(db)
     svc.ensure_default_accounts()
@@ -30,7 +32,9 @@ def list_accounts(
 def list_journal_entries(
     reference: str | None = None,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.accounting.read", "admin", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.accounting.read", "admin", "finance_officer")
+    ),
 ):
     query = select(JournalEntry).order_by(JournalEntry.created_at.desc())
     if reference:
@@ -42,8 +46,9 @@ def list_journal_entries(
 def get_trial_balance(
     as_of: date | None = None,
     db: Session = Depends(get_db),
-    principal: Principal = Depends(require_scoped_roles("finance.accounting.read", "admin", "finance_officer")),
+    principal: Principal = Depends(
+        require_scoped_roles("finance.accounting.read", "admin", "finance_officer")
+    ),
 ):
     svc = AccountingService(db)
     return svc.get_trial_balance(as_of)
-

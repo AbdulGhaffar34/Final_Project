@@ -17,13 +17,17 @@ def load_documents(path: str):
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("bundle")
-    parser.add_argument("--expected-deployments", type=int, default=12)
+    parser.add_argument("--expected-deployments", type=int, default=14)
     args = parser.parse_args()
 
     docs = load_documents(args.bundle)
     failures: list[str] = []
 
-    deployments = [d for d in docs if d.get("kind") == "Deployment"]
+    deployments = [
+        d for d in docs
+        if d.get("kind") == "Deployment"
+        and d["metadata"].get("labels", {}).get("smartedu.io/tier") != "worker"
+    ]
     services = [d for d in docs if d.get("kind") == "Service"]
     hpas = [d for d in docs if d.get("kind") == "HorizontalPodAutoscaler"]
     pdbs = [d for d in docs if d.get("kind") == "PodDisruptionBudget"]

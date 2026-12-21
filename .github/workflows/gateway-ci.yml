@@ -29,22 +29,22 @@ jobs:
       - run: docker build -t smart-education-gateway .
       - name: Validate rendered Nginx config
         run: |
-          docker run --rm \
+          upstreams=()
+          for service in IDENTITY ACADEMIC ATTENDANCE SCHEDULING NOTIFICATION FACILITY LEARNING ASSESSMENT REPORTING PLATFORM FINANCE PAYROLL; do
+            upstreams+=(-e "${service}_UPSTREAM=127.0.0.1:8000")
+          done
+          docker run --rm --network none "${upstreams[@]}" \
             -e CORS_ALLOWED_ORIGIN=http://localhost:5173 \
-            -e IDENTITY_UPSTREAM=identity-service:8000 \
-            -e ACADEMIC_UPSTREAM=academic-service:8000 \
-            -e ATTENDANCE_UPSTREAM=attendance-service:8000 \
-            -e SCHEDULING_UPSTREAM=scheduling-service:8000 \
-            -e NOTIFICATION_UPSTREAM=notification-service:8000 \
-            -e FACILITY_UPSTREAM=facility-service:8000 \
-            -e LEARNING_UPSTREAM=learning-service:8000 \
-            -e ASSESSMENT_UPSTREAM=assessment-service:8000 \
-            -e REPORTING_UPSTREAM=reporting-service:8000 \
-            -e PLATFORM_UPSTREAM=platform-service:8000 \
             -e GENERAL_RATE_LIMIT=30r/s \
             -e GENERAL_RATE_BURST=60 \
             -e AUTH_RATE_LIMIT=5r/s \
             -e AUTH_RATE_BURST=10 \
+            -e LOGIN_RATE_LIMIT=10r/m \
+            -e LOGIN_RATE_BURST=5 \
+            -e REFRESH_RATE_LIMIT=30r/m \
+            -e REFRESH_RATE_BURST=10 \
+            -e RECOVERY_RATE_LIMIT=5r/m \
+            -e RECOVERY_RATE_BURST=3 \
             -e MAX_CONNECTIONS_PER_IP=100 \
             -e CLIENT_MAX_BODY_SIZE=25m \
             -e PROXY_CONNECT_TIMEOUT=3s \
@@ -62,7 +62,7 @@ jobs:
       - name: Wait for gateway
         run: |
           for i in $(seq 1 30); do
-            curl -fsS http://localhost:18080/health && exit 0
+            curl -fsS http://localhost:18080/api/health && exit 0
             sleep 1
           done
           exit 1
@@ -71,6 +71,10 @@ jobs:
           body=$(curl -fsS -H "Authorization: Bearer ci" http://localhost:18080/api/v1/academic/courses)
           echo "$body" | grep '"path":"/api/v1/courses"'
           echo "$body" | grep '"request_id":'
+          for service in finance payroll; do
+            body=$(curl -fsS -H "Authorization: Bearer ci" "http://localhost:18080/api/v1/$service/reports/summary")
+            echo "$body" | grep '"path":"/api/v1/reports/summary"'
+          done
       - name: Check CORS preflight
         run: |
           status=$(curl -s -o /dev/null -w "%{http_code}" -X OPTIONS \

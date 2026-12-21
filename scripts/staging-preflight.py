@@ -35,9 +35,9 @@ def main() -> int:
             f"staging public host still uses placeholder {topology.public_host}"
         )
 
-    if len(topology.workload_overrides) != 12:
+    if len(topology.workload_overrides) != 14:
         failures.append(
-            f"expected 12 staging workloads, got "
+            f"expected 14 staging workloads, got "
             f"{len(topology.workload_overrides)}"
         )
 

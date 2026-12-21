@@ -32,6 +32,7 @@ spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 30
       securityContext:
+        fsGroup: 101
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault

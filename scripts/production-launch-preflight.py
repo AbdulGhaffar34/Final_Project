@@ -97,8 +97,8 @@ def main() -> int:
     if not ok:
         failures.extend(readiness_failures)
 
-    if len(release.images) != 12:
-        failures.append(f"expected 12 release images, got {len(release.images)}")
+    if len(release.images) != 14:
+        failures.append(f"expected 14 release images, got {len(release.images)}")
 
     parsed = urlparse(args.production_url)
     if parsed.scheme != "https" or not parsed.hostname:

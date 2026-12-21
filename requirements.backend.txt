@@ -1,5 +1,2 @@
-# Unified gateway image, including the shared runtime dependencies.
+# Unified gateway and Vercel use the same runtime dependencies.
 -r requirements.txt
-celery>=5.4,<6
-boto3>=1.35,<2
-aio-pika>=9.4,<10

@@ -6,7 +6,7 @@ from sqlalchemy import Boolean, CheckConstraint, DateTime, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base_class import Base
-from app.domain.campus import CampusName
+from app.domain.campus import USER_CAMPUS_CONSTRAINT_NAME, CampusName
 from app.domain.entities.associations import user_roles
 
 
@@ -21,7 +21,7 @@ class User(Base):
             "campus IS NULL OR campus IN ("
             + ", ".join(repr(name) for name in get_args(CampusName))
             + ")",
-            name="valid_campus",
+            name=USER_CAMPUS_CONSTRAINT_NAME,
         ),
     )
 

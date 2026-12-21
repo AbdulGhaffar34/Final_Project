@@ -15,8 +15,8 @@ __pycache__
 *.tsbuildinfo
 
 # Local build outputs (Vercel builds dist fresh via npm run build)
-dist
-build
+/dist/
+/build/
 dist-ssr
 
 # Test suites & reports (not needed for Vercel runtime)
@@ -26,28 +26,40 @@ tests
 **/*.test.py
 test-results
 playwright-report
-artifacts
+/artifacts/
 .integration
-scratch
+/scratch/
 readiness
 stabilization
 uat
 launch
 
 # Ops / K8s / Terraform (not needed by api/index.py or Vite SPA build)
-deploy
-infra
-infrastructure
-data
+/deploy/
+/infra/
+/infrastructure/
+/data/
 .wave-patch-backups
 /SmartEdu_*
 /sprint_*.zip
 /.vercel
-.env*
+/.vercel_python_packages/
+/_uv/
+**/.env
+**/.env.*
+**/.secrets/
+**/seed_staff.local.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.sqlite
+**/*.sqlite3
+**/*.db
 
 # Documentation, scripts, diagrams, & Office docs
-docs
-scripts
+/docs/
+/scripts/
 **/*.docx
 **/*.pdf
 **/*.md

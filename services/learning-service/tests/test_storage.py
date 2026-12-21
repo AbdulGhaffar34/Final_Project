@@ -4,6 +4,9 @@ import hashlib
 import tempfile
 from pathlib import Path
 
+import pytest
+from fastapi import HTTPException
+
 from app.storage.dependencies import get_storage_backend
 from app.storage.local import LocalStorageBackend
 
@@ -36,16 +39,19 @@ def test_local_storage_falls_back_to_tmp_on_read_only_fs(monkeypatch, tmp_path):
     assert backend.get_bytes("sub/doc.txt") == b"ok"
 
 
-def test_get_storage_backend_allows_vercel_local_fallback(monkeypatch, tmp_path):
+def test_vercel_requires_durable_storage_for_files(monkeypatch, tmp_path):
     from app.core.config import settings
 
     get_storage_backend.cache_clear()
-    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("VERCEL_ENV", "preview")
     monkeypatch.setattr(settings, "ENVIRONMENT", "production")
     monkeypatch.setattr(settings, "STORAGE_BACKEND", "local")
     monkeypatch.setattr(settings, "LOCAL_STORAGE_PATH", tmp_path / "objects")
     try:
         backend = get_storage_backend()
-        assert isinstance(backend, LocalStorageBackend)
+        with pytest.raises(HTTPException) as error:
+            backend.put_bytes("test.txt", b"not persisted", "text/plain")
+        assert error.value.status_code == 503
+        assert not list(tmp_path.iterdir())
     finally:
         get_storage_backend.cache_clear()

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, type NavLinkRenderProps } from "react-router-dom";
 import { useAuth } from "../../features/auth/useAuth";
 import { hasAnyRole } from "../../features/auth/permissions";
 import { runtimeConfig } from "../../lib/runtime-config";
@@ -69,7 +69,7 @@ export function AppShell() {
                 to={item.path}
                 end={item.path === "/app"}
                 onClick={() => setMobileOpen(false)}
-                className={({ isActive }) =>
+                className={({ isActive }: NavLinkRenderProps) =>
                   [
                     "block rounded-xl px-3 py-2.5 text-sm font-medium transition",
                     isActive ? "bg-brand-50 text-brand-700" : "text-ink hover:bg-surface"

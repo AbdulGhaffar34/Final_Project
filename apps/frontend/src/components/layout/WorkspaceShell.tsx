@@ -1,6 +1,6 @@
 import { UniversityBrand, UniversityCrest, universityName } from "../ui/UniversityBrand";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, type NavLinkRenderProps } from "react-router-dom";
 import { ArrowUpRight, Banknote, Bell, BookOpen, CalendarDays, ChevronDown, ClipboardCheck, CreditCard, GraduationCap, LayoutDashboard, LifeBuoy, LogOut, Menu, Search, Settings2, ShieldCheck, Users, X, Compass } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useAuth } from "../../features/auth/useAuth";
@@ -86,7 +86,7 @@ export function WorkspaceShell() {
       <nav aria-label="Primary navigation" className="workspace-nav">
         {items.map(item => {
           const Icon = iconFor(item.label);
-          return <NavLink key={item.path} to={item.path} end={item.path === `/app/${role}`} onClick={closeMenus} title={collapsed ? item.label : undefined} className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}><Icon size={18} /><span>{item.label}</span>{item.label === "Notifications" && Boolean(unread.data) && <small>{unread.data}</small>}</NavLink>;
+          return <NavLink key={item.path} to={item.path} end={item.path === `/app/${role}`} onClick={closeMenus} title={collapsed ? item.label : undefined} className={({ isActive }: NavLinkRenderProps) => `nav-item ${isActive ? "active" : ""}`}><Icon size={18} /><span>{item.label}</span>{item.label === "Notifications" && Boolean(unread.data) && <small>{unread.data}</small>}</NavLink>;
         })}
       </nav>
       <div className="workspace-help"><LifeBuoy size={20} /><strong>Account support</strong><p>Find your profile and account details in one place.</p><Link to="/app/profile" onClick={closeMenus}>Account settings <ArrowUpRight size={15} /></Link></div>

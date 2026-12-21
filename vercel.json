@@ -1,12 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
     "api/index.py": {
       "includeFiles": "{services,libs}/**",
       "excludeFiles": "{**/tests/**,**/.pytest_cache/**,**/.ruff_cache/**,**/.venv/**,**/__pycache__/**,**/requirements*.txt,**/*.md,**/Dockerfile*,**/.integration/**,artifacts/**,apps/**,docs/**,scripts/**}",
-      "maxDuration": 30
+      "maxDuration": 60
     }
   },
   "rewrites": [

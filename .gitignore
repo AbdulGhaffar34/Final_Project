@@ -142,3 +142,7 @@ playwright-report/
 
 # Private staff provisioning files
 seed_staff.local.*
+
+# Vercel Python build cache
+.vercel_python_packages/
+/_uv/

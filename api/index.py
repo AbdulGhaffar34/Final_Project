@@ -25,10 +25,12 @@ from typing import Any
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy import MetaData, inspect, text
+from pydantic import ValidationError
+from sqlalchemy import CheckConstraint, MetaData, inspect, text
 from sqlalchemy.engine import Connection, Engine, make_url
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+from sqlalchemy.schema import AddConstraint, CreateColumn
 
 logger = logging.getLogger("smartedu.vercel_gateway")
 logging.basicConfig(level=logging.INFO)
@@ -110,7 +112,7 @@ ALLOWED_ORIGINS = _default_allowed_origins()
 DB_URL = resolve_database_url()
 LOCAL_SQLITE = not DEPLOYED and DB_URL.startswith("sqlite")
 os.environ["DATABASE_URL"] = DB_URL
-os.environ["ENVIRONMENT"] = os.environ.get("ENVIRONMENT", "development")
+os.environ.setdefault("ENVIRONMENT", "production" if DEPLOYED else "development")
 os.environ["JWT_ISSUER"] = os.environ.get("JWT_ISSUER", "http://localhost:8001")
 os.environ["JWT_KEY_ID"] = os.environ.get("JWT_KEY_ID", "identity-dev-1")
 os.environ["TRUSTED_FRONTEND_ORIGINS"] = ",".join(ALLOWED_ORIGINS)
@@ -119,11 +121,11 @@ if DEPLOYED:
     os.environ.setdefault("REFRESH_COOKIE_SECURE", "true")
     if os.environ["REFRESH_COOKIE_SECURE"].lower() not in {"true", "1", "yes", "on"}:
         raise RuntimeError("Hosted environments require REFRESH_COOKIE_SECURE=true.")
-if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"):
-    os.environ.setdefault(
-        "LOCAL_STORAGE_PATH",
-        (Path(tempfile.gettempdir()) / "smartedu-learning-objects").as_posix(),
-    )
+if os.environ.get("VERCEL_ENV") in {"preview", "production"}:
+    os.environ.setdefault("DB_POOL_SIZE", "1")
+    os.environ.setdefault("DB_MAX_OVERFLOW", "1")
+    os.environ.setdefault("MAX_UPLOAD_BYTES", str(4 * 1024 * 1024))
+    os.environ.setdefault("S3_USE_SSL", "true")
 os.environ["IDENTITY_SERVICE_BASE_URL"] = "http://localhost:8001"
 os.environ["JWT_JWKS_URL"] = "http://localhost:8001/.well-known/jwks.json"
 for name in ("SECURITY_TOKEN_PEPPER", "SECURITY_NOTIFICATION_ENCRYPTION_KEY"):
@@ -587,7 +589,24 @@ def load_service(service_dir: str) -> GatewayService:
 # ==============================================================================
 def _seed_identity(connection: Connection) -> None:
     with _service_app("identity-service"), Session(bind=connection) as db:
+        from app.domain.campus import USER_CAMPUS_CONSTRAINT_NAME
+        from app.domain.entities.user import User
         from app.scripts.seed_rbac import ensure_roles
+
+        # Existing unified PostgreSQL databases were bootstrapped without an Alembic version table.
+        # The startup transaction already holds the PostgreSQL advisory lock.
+        if connection.dialect.name == "postgresql":
+            columns = inspect(connection).get_columns(User.__tablename__)
+            if not any(column["name"] == "campus" for column in columns):
+                table = User.__table__
+                ddl = CreateColumn(table.c.campus).compile(dialect=connection.dialect)
+                connection.exec_driver_sql(f"ALTER TABLE users ADD COLUMN {ddl}")
+                campus_check = next(
+                    constraint for constraint in table.constraints
+                    if isinstance(constraint, CheckConstraint)
+                    and constraint.name == USER_CAMPUS_CONSTRAINT_NAME
+                )
+                connection.execute(AddConstraint(campus_check, isolate_from_table=False))
 
         ensure_roles(db)
         db.commit()
@@ -779,6 +798,14 @@ for slug, service_dir in SERVICES_MAP:
     if service_dir not in loaded_services:
         try:
             loaded_services[service_dir] = load_service(service_dir)
+        except ValidationError as exc:
+            logger.error(
+                "Gateway configuration rejected for %s: %s",
+                service_dir,
+                exc.errors(include_input=False, include_context=False, include_url=False),
+            )
+            mount_errors[service_dir] = "service configuration is invalid"
+            continue
         except Exception:
             logger.exception("Gateway could not load %s", service_dir)
             mount_errors[service_dir] = "router or model initialization failed"

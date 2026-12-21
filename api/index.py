@@ -1,4 +1,4 @@
-"""SmartEdu Platform — Unified Vercel Serverless API Gateway.
+"""IUB Academic Portal — Unified Vercel Serverless API Gateway.
 
 Dispatches all /api/v1/{service}/... endpoints to microservice routers
 and connects directly to Neon PostgreSQL via DATABASE_URL or POSTGRES_URL.
@@ -83,7 +83,7 @@ def resolve_database_url() -> str:
 
     if DEPLOYED:
         raise RuntimeError("Configure DATABASE_URL for the deployed gateway.")
-    tmp_db = (Path(tempfile.gettempdir()) / "smartedu_demo.db").as_posix()
+    tmp_db = (Path(tempfile.gettempdir()) / "iub_portal.db").as_posix()
     return f"sqlite+pysqlite:///{tmp_db}"
 
 
@@ -115,8 +115,11 @@ os.environ["JWT_ISSUER"] = os.environ.get("JWT_ISSUER", "http://localhost:8001")
 os.environ["JWT_KEY_ID"] = os.environ.get("JWT_KEY_ID", "identity-dev-1")
 os.environ["TRUSTED_FRONTEND_ORIGINS"] = ",".join(ALLOWED_ORIGINS)
 os.environ["CORS_ORIGINS"] = _json.dumps(ALLOWED_ORIGINS)
-if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"):
+if DEPLOYED:
     os.environ.setdefault("REFRESH_COOKIE_SECURE", "true")
+    if os.environ["REFRESH_COOKIE_SECURE"].lower() not in {"true", "1", "yes", "on"}:
+        raise RuntimeError("Hosted environments require REFRESH_COOKIE_SECURE=true.")
+if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"):
     os.environ.setdefault(
         "LOCAL_STORAGE_PATH",
         (Path(tempfile.gettempdir()) / "smartedu-learning-objects").as_posix(),
@@ -229,10 +232,11 @@ def _verify_access_status_in_process(headers: dict[str, str] | None) -> tuple[in
             if k.lower() == "authorization":
                 auth_header = v
                 break
-    if not auth_header.startswith("Bearer "):
+    scheme, _, token = auth_header.partition(" ")
+    if scheme.lower() != "bearer" or not token.strip():
         return 401, {"detail": "Missing or invalid access token."}
 
-    token = auth_header[7:].strip()
+    token = token.strip()
     try:
         import uuid as _uuid
 
@@ -583,41 +587,9 @@ def load_service(service_dir: str) -> GatewayService:
 # ==============================================================================
 def _seed_identity(connection: Connection) -> None:
     with _service_app("identity-service"), Session(bind=connection) as db:
-        from app.domain.entities.role import Role
-        from app.domain.entities.user import User
-        from app.security.password import hash_password
+        from app.scripts.seed_rbac import ensure_roles
 
-        roles = {role.name: role for role in db.query(Role)}
-        for name, description in (
-            ("student", "Student Role"),
-            ("teacher", "Teacher Role"),
-            ("admin", "Platform Administrator"),
-        ):
-            if name not in roles:
-                roles[name] = Role(name=name, description=description)
-                db.add(roles[name])
-
-        if LOCAL_SQLITE:
-            for s_email, s_name, s_pass, role_name in (
-                ("admin@smartedu.local", "Platform Administrator", "AdminPass123!", "admin"),
-                ("teacher@smartedu.local", "Dr. Munir Ahmad (BCS Faculty)", "TeacherPass123!", "teacher"),
-                ("teacher@demo.example.edu", "Dr. Munir Ahmad (BCS Faculty)", "TeacherPass123!", "teacher"),
-                ("student@smartedu.local", "Muhammad Ali (BCS-155)", "StudentPass123!", "student"),
-                ("student@demo.example.edu", "Muhammad Ali (BCS-155)", "StudentPass123!", "student"),
-            ):
-                role = roles[role_name]
-                user = db.query(User).filter_by(email=s_email).first()
-                if user is None:
-                    db.add(User(
-                        email=s_email,
-                        full_name=s_name,
-                        password_hash=hash_password(s_pass),
-                        roles=[role],
-                        is_active=True,
-                        is_verified=True,
-                    ))
-                elif role not in user.roles:
-                    user.roles.append(role)
+        ensure_roles(db)
         db.commit()
 
 
@@ -666,6 +638,11 @@ def init_database_tables() -> dict[str, str]:
                         service.metadata.create_all(bind=connection)
                         if service_dir == "identity-service":
                             _seed_identity(connection)
+                        if service_dir == "academic-service":
+                            with _service_app(service_dir):
+                                from app.domain.campus_catalog import ensure_iub_campuses
+
+                                ensure_iub_campuses(connection)
                 except Exception:
                     logger.exception("Gateway database initialization failed for %s", service_dir)
                     errors[service_dir] = "schema initialization failed"
@@ -685,7 +662,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="SmartEdu Platform API Gateway (Serverless)",
+    title="IUB Academic Portal API Gateway (Serverless)",
     version="1.0.0",
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
@@ -736,7 +713,34 @@ async def vercel_path_fix_middleware(request: Request, call_next):
     if len(curr_path) > 1 and curr_path.endswith("/"):
         request.scope["path"] = curr_path.rstrip("/")
 
-    return await call_next(request)
+    import jwt
+    from starlette.concurrency import run_in_threadpool
+
+    authorization = request.headers.get("authorization", "")
+    bearer_scheme, _, bearer_token = authorization.partition(" ")
+    auth_entrypoints = {
+        f"/api/v1/identity/auth/{action}" for action in ("login", "register", "refresh", "logout")
+    }
+    if (
+        request.method != "OPTIONS"
+        and request.scope.get("path") not in auth_entrypoints
+        and bearer_scheme.lower() == "bearer"
+    ):
+        try:
+            is_user_token = jwt.get_unverified_header(bearer_token).get("typ") == "at+jwt"
+        except jwt.PyJWTError:
+            is_user_token = False
+        if is_user_token:
+            code, body = await run_in_threadpool(
+                _verify_access_status_in_process, {"authorization": authorization}
+            )
+            if code != 200:
+                return JSONResponse(body, status_code=code, headers={"Cache-Control": "no-store"})
+
+    response = await call_next(request)
+    if request.scope.get("path", "").startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
 
 # CORS Middleware (Strict explicit origins with credentials support)
 app.add_middleware(
@@ -817,7 +821,7 @@ def health_check(request: Request):
     healthy = database_reachable and not (mount_errors or bootstrap_errors or schema_errors)
     payload = {
         "status": "healthy" if healthy else "unhealthy",
-        "platform": "SmartEdu",
+        "platform": "IUB Academic Portal",
         "runtime": "Vercel Serverless Python",
         "database_type": "SQLite Ephemeral" if LOCAL_SQLITE else "Neon PostgreSQL",
         "database_reachable": database_reachable,
@@ -829,14 +833,14 @@ def health_check(request: Request):
         payload["bootstrap_errors"] = bootstrap_errors
     if schema_errors:
         payload["schema_errors"] = schema_errors
-    return JSONResponse(payload, status_code=200 if healthy else 503, headers={"Cache-Control": "no-store"})
+    return JSONResponse(payload, status_code=200 if healthy else 503, headers={"Cache-Control": "no-store, max-age=0"})
 
 
 @app.get("/api")
 @app.get("/api/v1")
 async def api_root():
     return {
-        "message": "SmartEdu API Gateway is active",
+        "message": "IUB API Gateway is active",
         "docs": "/api/docs",
         "version": "1.0.0",
         "mounted_services": mounted_services,

@@ -2,6 +2,7 @@
 
 import importlib
 import os
+import secrets
 import sys
 from unittest.mock import patch
 
@@ -39,6 +40,41 @@ def gateway(tmp_path_factory):
         monkeypatch.setenv("DATABASE_URL", "sqlite://")
         module = importlib.import_module("api.index")
         try:
+            from fastapi.testclient import TestClient
+            from sqlalchemy import text
+            from sqlalchemy.orm import Session
+
+            personnel = {}
+            for role in ("admin", "teacher"):
+                personnel[role] = {
+                    "email": f"test-{role}@example.edu",
+                    "password": secrets.token_urlsafe(24) + "Aa!7",
+                    "full_name": f"Test {role.title()}",
+                    "campus": "Abbasia Campus",
+                }
+            student = {
+                "email": "test-learner@example.edu",
+                "password": secrets.token_urlsafe(24) + "Aa!7",
+                "full_name": "Test Learner",
+                "campus": "Abbasia Campus",
+            }
+            with TestClient(module.app) as client:
+                with module._gateway_engine().connect() as connection:
+                    assert connection.scalar(text("SELECT COUNT(*) FROM users")) == 0
+                with module._service_app("identity-service"):
+                    from app.scripts.seed_staff import StaffSeed, seed_staff
+
+                    staff = [StaffSeed(role=role, **account) for role, account in personnel.items()]
+                    with Session(module._gateway_engine()) as db, db.begin():
+                        assert [result[2] for result in seed_staff(db, staff)] == ["created", "created"]
+                    with Session(module._gateway_engine()) as db, db.begin():
+                        assert [result[2] for result in seed_staff(db, staff)] == ["unchanged", "unchanged"]
+                response = client.post("/api/v1/identity/auth/register", json=student)
+                assert response.status_code == 201
+            module.test_credentials = {
+                role: (account["email"], account["password"])
+                for role, account in {**personnel, "student": student}.items()
+            }
             yield module
         finally:
             module._gateway_engine().dispose()

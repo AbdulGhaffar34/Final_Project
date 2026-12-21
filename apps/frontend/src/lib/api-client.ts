@@ -58,6 +58,7 @@ async function parseBody(response: Response) {
 
 export async function refreshAccessToken(): Promise<boolean> {
   if (!refreshPromise) {
+    const revision = tokenStore.getRevision();
     refreshPromise = (async () => {
       try {
         const response = await fetch(
@@ -75,6 +76,7 @@ export async function refreshAccessToken(): Promise<boolean> {
           }
         );
 
+        if (tokenStore.getRevision() !== revision) return false;
         if (!response.ok) {
           tokenStore.clear();
           return false;
@@ -93,10 +95,11 @@ export async function refreshAccessToken(): Promise<boolean> {
           return false;
         }
 
+        if (tokenStore.getRevision() !== revision) return false;
         tokenStore.setAccessToken(access);
         return true;
       } catch {
-        tokenStore.clear();
+        if (tokenStore.getRevision() === revision) tokenStore.clear();
         return false;
       } finally {
         refreshPromise = null;
@@ -196,6 +199,7 @@ export async function apiRequest<T>(
   const auth = options.auth ?? true;
   const retryOnUnauthorized = options.retryOnUnauthorized ?? true;
   const headers = prepareHeaders(path, options, auth);
+  const revision = tokenStore.getRevision();
 
   const response = await fetch(`${runtimeConfig.apiBaseUrl}${path}`, {
     ...options,
@@ -205,7 +209,7 @@ export async function apiRequest<T>(
     cache: options.cache ?? "no-store"
   });
 
-  if (response.status === 401 && auth && retryOnUnauthorized) {
+  if (response.status === 401 && auth && retryOnUnauthorized && tokenStore.getRevision() === revision) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
       return apiRequest<T>(path, {

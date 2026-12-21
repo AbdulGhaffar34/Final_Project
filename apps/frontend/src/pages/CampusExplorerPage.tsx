@@ -1,3 +1,5 @@
+import { UniversityBrand, UniversityCrest, universityName } from "../components/ui/UniversityBrand";
+import { campuses } from "../features/campuses/catalog";
 import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -66,6 +68,7 @@ const EXPLORER_TABS: Array<{ id: ExplorerTab; label: string; icon: typeof Buildi
 export function CampusExplorerPage() {
   const { user, state } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const campus = campuses.find(({ code }) => code === searchParams.get("campus")) ?? campuses[0];
   const tabParam = searchParams.get("tab") as ExplorerTab | null;
   const sectionParam = searchParams.get("section") as HubTab | null;
   const activeHubSection =
@@ -101,13 +104,12 @@ export function CampusExplorerPage() {
 
   const selectTab = (tab: ExplorerTab, section?: HubTab) => {
     setActiveTab(tab);
-    if (tab === "overview") {
-      setSearchParams({});
-    } else if (tab === "hub" && section) {
-      setSearchParams({ tab, section });
-    } else {
-      setSearchParams({ tab });
-    }
+    setSearchParams(() => {
+      const params = new URLSearchParams({ campus: campus.code });
+      if (tab !== "overview") params.set("tab", tab);
+      if (section) params.set("section", section);
+      return params;
+    });
   };
 
   const role = user ? primaryRole(user.roles) : null;
@@ -125,23 +127,14 @@ export function CampusExplorerPage() {
   return (
     <div className="min-h-dvh bg-background text-ink transition">
       {/* Top Header */}
-      <header className="sticky top-0 z-40 border-b border-line bg-panel/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 iub-public-header border-b border-line">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <button
             type="button"
             onClick={() => selectTab("overview")}
             className="flex min-h-11 items-center gap-2.5 text-left min-w-0 cursor-pointer"
           >
-            <span className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary shadow-xs">
-              <GraduationCap size={20} />
-            </span>
-            <div className="min-w-0">
-              <span className="font-bold tracking-tight text-xs xs:text-sm sm:text-base md:text-lg whitespace-nowrap block">
-                <span className="sm:hidden">SmartEdu</span>
-                <span className="hidden sm:inline">COMSATS SmartEdu</span>
-              </span>
-              <p className="hidden text-xs text-muted sm:block">Sahiwal Campus</p>
-            </div>
+            <UniversityBrand subtitle="Campus explorer" />
           </button>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -204,25 +197,13 @@ export function CampusExplorerPage() {
           <div className="mx-auto w-full max-w-2xl lg:max-w-3xl xl:max-w-4xl 2xl:max-w-5xl rounded-3xl border border-line bg-background overflow-hidden shadow-sm">
             {/* Curved Welcome Banner */}
             <div className="relative overflow-hidden bg-hero-bg px-5 pt-6 pb-8 text-hero-fg rounded-b-[2rem] shadow-md space-y-5">
-              <div className="pointer-events-none absolute -top-12 -right-12 h-52 w-52 rounded-full bg-hero-fg/10 blur-xl" />
-              <div className="pointer-events-none absolute top-4 right-10 h-28 w-28 rounded-full bg-hero-accent/20 blur-md" />
-
-              <div className="relative z-10 flex items-center justify-between gap-4">
+              <div className="iub-welcome">
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-hero-fg leading-tight">
-                    Welcome!
-                  </h1>
-                  <p className="mt-1 text-xs sm:text-sm text-hero-muted">
-                    COMSATS University Islamabad
-                  </p>
+                  <p className="iub-eyebrow">Campus explorer</p>
+                  <h1>{universityName}</h1>
+                  <p>Find campus resources or sign in to your academic workspace.</p>
                 </div>
-
-                <span
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-fg shadow-sm border border-hero-fg/20"
-                  aria-hidden="true"
-                >
-                  <GraduationCap size={26} />
-                </span>
+                <UniversityCrest className="iub-hero-crest" />
               </div>
 
               {/* Featured Student Portal Card */}
@@ -252,6 +233,40 @@ export function CampusExplorerPage() {
                 </span>
               </Link>
             </div>
+
+            <section className="iub-campus-panel" aria-labelledby="iub-campus-heading">
+              <div>
+                <h2 id="iub-campus-heading">Our campuses</h2>
+                <p>Choose a campus to set your explorer view.</p>
+              </div>
+              <label>
+                <span>Campus</span>
+                <select value={campus.code} onChange={(event) => {
+                  const selected = event.target.value;
+                  setSearchParams((current) => {
+                    const next = new URLSearchParams(current);
+                    next.set("campus", selected);
+                    return next;
+                  });
+                }}>
+                  {campuses.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
+                </select>
+              </label>
+              <div className="iub-campus-grid">
+                {campuses.map(({ code, name }) => (
+                  <button key={code} type="button" aria-pressed={campus.code === code} onClick={() => {
+                    setSearchParams((current) => {
+                      const next = new URLSearchParams(current);
+                      next.set("campus", code);
+                      return next;
+                    });
+                  }}>
+                    <Building size={17} aria-hidden="true" />
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </section>
 
             {/* Quick Access Header */}
             <div className="px-5 pt-5 pb-3 flex items-center gap-2">
@@ -396,7 +411,7 @@ export function CampusExplorerPage() {
             <CampusHubWayfindingEngine
               activeSection={activeHubSection}
               onSelectSection={(sec) =>
-                setSearchParams(sec ? { tab: "hub", section: sec } : { tab: "hub" })
+                selectTab("hub", sec ?? undefined)
               }
               onBack={() => selectTab("overview")}
             />
@@ -406,7 +421,7 @@ export function CampusExplorerPage() {
         {/* ================= SECTION 4: TRANSPORT SERVICE ================= */}
         {activeTab === "transport" && (
           <Suspense fallback={<SectionLoader label="Loading transport routes & shuttles…" />}>
-            <SmartTransitFleetTelemetry onBack={() => selectTab("overview")} />
+            <SmartTransitFleetTelemetry campus={campus.name} onBack={() => selectTab("overview")} />
           </Suspense>
         )}
 
@@ -419,10 +434,10 @@ export function CampusExplorerPage() {
       </main>
 
       {/* Footer */}
-      <footer className="mt-16 border-t border-line bg-panel pt-8 pb-24 sm:pb-10">
+      <footer className="mt-16 border-t border-line iub-public-footer pt-8 pb-24 sm:pb-10">
         <div className="mx-auto max-w-7xl px-4 text-center sm:px-6">
           <p className="text-xs text-muted">
-            COMSATS University Islamabad · Sahiwal Campus · Smart Education Platform 2026
+            <UniversityBrand subtitle="Academic portal" />
           </p>
           <div className="mt-2 flex items-center justify-center gap-2 text-xs font-semibold text-primary-ink">
             <Link to="/login" className="inline-flex min-h-11 items-center px-3 hover:underline">

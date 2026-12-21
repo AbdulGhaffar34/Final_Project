@@ -11,6 +11,7 @@ from pathlib import Path
 import httpx
 from dotenv import dotenv_values
 from local_stack import NAMES, ROOT, RUNTIME
+from verify_credentials import credentials
 from sqlalchemy.engine import make_url
 
 
@@ -30,7 +31,6 @@ def main():
         "platform": "/admin/settings",
     }
     output = ROOT / "artifacts/verification/container-results.json"
-    secrets = json.loads((RUNTIME / "secrets.json").read_text())
     try:
         for name in NAMES:
             env = {
@@ -139,14 +139,9 @@ def main():
                     raise RuntimeError(f"{name} container failed readiness")
             tokens = {}
             for role in ("student", "admin"):
-                password = (
-                    secrets["DEMO_PASSWORD"]
-                    if role == "admin"
-                    else secrets["STUDENT_PASSWORD"]
-                )
                 response = client.post(
                     endpoints["identity"] + "/api/v1/auth/login",
-                    json={"email": f"{role}@demo.example.edu", "password": password},
+                    json=credentials(role),
                 )
                 if response.status_code != 200:
                     raise RuntimeError(

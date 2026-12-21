@@ -25,10 +25,10 @@ def security_settings() -> SecuritySettings:
     ):
         raise RuntimeError("Production SECURITY_TOKEN_PEPPER is not configured")
     if (
-        settings.environment.lower() in {"production", "prod"}
+        settings.environment.lower() in {"production", "prod", "staging"}
         and not settings.refresh_cookie_secure
     ):
-        raise RuntimeError("Production requires REFRESH_COOKIE_SECURE=true")
+        raise RuntimeError("Hosted environments require REFRESH_COOKIE_SECURE=true")
     if (
         settings.environment.lower() in {"production", "prod"}
         and not settings.security_notification_encryption_key

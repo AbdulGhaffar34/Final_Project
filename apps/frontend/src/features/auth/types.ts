@@ -1,3 +1,5 @@
+import type { CampusName } from "../campuses/catalog";
+
 export type AppRole = "student" | "teacher" | "admin";
 
 export type AuthUser = {
@@ -5,6 +7,7 @@ export type AuthUser = {
   email?: string;
   fullName?: string;
   roles: AppRole[];
+  campus?: CampusName | null;
 };
 
 export type TokenPair = {
@@ -21,5 +24,6 @@ export type LoginInput = {
 export type RegisterInput = {
   email: string;
   password: string;
-  full_name?: string;
+  full_name: string;
+  campus: CampusName;
 };

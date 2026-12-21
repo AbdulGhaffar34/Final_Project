@@ -139,7 +139,7 @@ def platform_lock(mode: str = "runner"):
 
                 fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
-            raise RuntimeError("A SmartEdu stack is already starting or running in this checkout.") from exc
+            raise RuntimeError("An IUB portal stack is already starting or running in this checkout.") from exc
         marker = RUNTIME / f"{mode}.stop"
         marker.unlink(missing_ok=True)
         try:
@@ -435,46 +435,17 @@ def start_native_gateway(port: int = GATEWAY_PORT) -> http.server.ThreadingHTTPS
 def print_banner():
     """Print the platform banner."""
     print("=" * 80)
-    print("  SMART EDUCATION PLATFORM (SmartEdu) — LOCAL RUNNER")
+    print("  IUB Academic Portal — LOCAL RUNNER")
     print("  12 Microservices | React Frontend | API Gateway")
     print("=" * 80)
 
 
-def print_credentials(secrets: dict[str, str] | None = None):
-    """Print platform demo credentials and quick access URLs."""
-    if secrets is None:
-        secrets = load_secrets()
-
-    admin_pass = secrets.get("DEMO_PASSWORD") or "Run the local setup to generate credentials"
-    teacher_pass = secrets.get("TEACHER_PASSWORD") or "Run the local setup to generate credentials"
-    student_pass = secrets.get("STUDENT_PASSWORD") or "Run the local setup to generate credentials"
-    checker_pass = secrets.get("CHECKER_PASSWORD") or "Run the local setup to generate credentials"
-
-    print("\n" + "-" * 80)
-    print("  ACCESS URLS")
-    print("-" * 80)
-    print("  * Frontend Web Portal     : http://localhost:5173")
-    print(f"  * API Gateway             : http://localhost:{GATEWAY_PORT}")
-    print("  * Mailpit (Email Sandbox) : http://localhost:18025")
-    print("  * RabbitMQ Management UI  : http://localhost:55673")
-    print("  * MinIO S3 Console        : http://localhost:59001")
-    print("-" * 80)
-    print("  DEMO USER ACCOUNTS & PASSWORDS")
-    print("  Quickstart creates the administrator. The manual Seed action creates the other accounts.")
-    print("-" * 80)
-    print(f"  [1] Administrator : admin@demo.example.edu")
-    print(f"      Password      : {admin_pass}")
-    print(f"      Dashboard     : http://localhost:5173/app/admin")
-    print(f"  [2] Faculty/Staff : teacher@demo.example.edu")
-    print(f"      Password      : {teacher_pass}")
-    print(f"      Dashboard     : http://localhost:5173/app/teacher")
-    print(f"  [3] Student       : student@demo.example.edu")
-    print(f"      Password      : {student_pass}")
-    print(f"      Dashboard     : http://localhost:5173/app/student")
-    print(f"  [4] Finance Check : checker@demo.example.edu")
-    print(f"      Password      : {checker_pass}")
-    print(f"      Role          : Dual-Control Maker-Checker Approver")
-    print("-" * 80 + "\n")
+def print_credentials():
+    """Show local sign-in and account setup instructions."""
+    print("IUB Academic Portal sign-in: http://localhost:5173/login")
+    print(f"API Gateway: http://localhost:{GATEWAY_PORT}")
+    print("For private staff provisioning, see docs/IUB_AUTHENTICATION.md.")
+    print("Students create their account through the public registration form.")
 
 
 def print_status_table():
@@ -650,9 +621,9 @@ def run_platform(
             processes["frontend"] = start_process("frontend", *restartable["frontend"])
             wait_for_http(f"http://127.0.0.1:{FRONTEND_PORT}", "Frontend", processes["frontend"])
 
-        print("[+] SmartEdu is ready. Press Ctrl+C to stop the native processes.", flush=True)
+        print("[+] IUB Academic Portal is ready. Press Ctrl+C to stop the native processes.", flush=True)
         if full_stack:
-            print("[*] Run python run.py --credentials to view the local admin login.", flush=True)
+            print("[*] Run python run.py --credentials to view account setup instructions.", flush=True)
         mode = "frontend" if frontend_only else "gateway" if gateway_only else "runner"
         while not (RUNTIME / f"{mode}.stop").exists():
             time.sleep(2)
@@ -671,7 +642,7 @@ def run_platform(
 
 def main():
     parser = argparse.ArgumentParser(
-        description="SmartEdu local quickstart",
+        description="IUB Academic Portal quickstart",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -679,7 +650,7 @@ Examples:
     python run.py                 # Reuse already provisioned local infrastructure
     python run.py --status        # Check health status of all components
     python run.py --stop          # Stop all running microservices and frontend
-    python run.py --credentials   # View active login accounts and passwords
+    python run.py --credentials   # View private account setup instructions
     python run.py --test          # Run the 38-test live regression verification
     python run.py --services-only # Start 12 microservices only
     python run.py --frontend-only # Start frontend preview only
@@ -688,7 +659,7 @@ Examples:
     )
     parser.add_argument("--status", action="store_true", help="Display health and port status of all components")
     parser.add_argument("--stop", action="store_true", help="Stop running microservices and frontend processes")
-    parser.add_argument("--credentials", action="store_true", help="Display active demo login credentials and URLs")
+    parser.add_argument("--credentials", action="store_true", help="Show sign-in URLs and private provisioning instructions")
     parser.add_argument("--test", "--verify", dest="test", action="store_true", help="Run the live 38-case regression suite")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--services-only", action="store_true", help="Start 12 microservices only (without frontend)")

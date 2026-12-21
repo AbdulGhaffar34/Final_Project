@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, HTTPException, Response
+from sqlalchemy import select
 
 from app.api.dependencies import Admin, Limit, Offset, Service, Staff
+from app.domain.campus_catalog import IUB_CAMPUSES
 from app.domain.models import AcademicYear, Campus, Course, Department, Program, Semester
 from app.schemas.academic import (
     AcademicYearRead,
@@ -26,7 +28,10 @@ router = APIRouter(tags=["catalog"])
 
 @router.get("/campuses", response_model=list[CampusRead])
 def list_campuses(service: Service, _principal: Staff, limit: Limit = 50, offset: Offset = 0):
-    return [CampusRead.model_validate(c) for c in service.list(Campus, limit=limit, offset=offset)]
+    rows = service.db.scalars(select(Campus).where(Campus.code.in_(IUB_CAMPUSES)))
+    matched = {row.code: row for row in rows if IUB_CAMPUSES[row.code] == row.name}
+    ordered = [matched[code] for code in IUB_CAMPUSES if code in matched]
+    return [CampusRead.model_validate(row) for row in ordered[offset:offset + limit]]
 
 
 @router.post("/campuses", response_model=CampusRead, status_code=201)
@@ -36,6 +41,9 @@ def create_campus(payload: CampusWrite, service: Service, _admin: Admin):
 
 @router.put("/campuses/{campus_id}", response_model=CampusRead)
 def update_campus(campus_id: UUID, payload: CampusWrite, service: Service, _admin: Admin):
+    campus = service.get(Campus, campus_id)
+    if campus.code != payload.code:
+        raise HTTPException(status_code=422, detail="Select the campus assigned to this record.")
     return CampusRead.model_validate(service.replace(Campus, campus_id, payload))
 
 

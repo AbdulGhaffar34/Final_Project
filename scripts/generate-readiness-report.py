@@ -40,7 +40,7 @@ def main() -> int:
     ]
 
     lines = [
-        "# Smart Education Platform — Production Readiness Report",
+        "# IUB Academic Portal — Production Readiness Report",
         "",
         f"- **Run ID:** `{run.run_id}`",
         f"- **Release:** `{run.release_tag}`",

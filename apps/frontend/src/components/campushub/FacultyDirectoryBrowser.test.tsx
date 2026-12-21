@@ -37,11 +37,11 @@ describe("FacultyDirectoryBrowser", () => {
       target: { value: "Food" }
     });
     expect(screen.getByText("1 HOD FOUND")).toBeInTheDocument();
-    expect(screen.getByText("Dr. Ahmed Bilal")).toBeInTheDocument();
-    expect(screen.queryByText("Dr. Ali Raza")).not.toBeInTheDocument();
+    expect(screen.getByText("Demo Faculty 18")).toBeInTheDocument();
+    expect(screen.queryByText("Demo Faculty 19")).not.toBeInTheDocument();
 
     // Tapping an HOD card opens full office details modal, Escape closes
-    fireEvent.click(screen.getByRole("button", { name: /Dr. Ahmed Bilal/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Demo Faculty 18/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -69,23 +69,23 @@ describe("FacultyDirectoryBrowser", () => {
     expect(screen.getByText("10 Members")).toBeInTheDocument();
     expect(screen.getByText("10 results")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Search by teacher or department")).toBeInTheDocument();
-    expect(screen.getByText("Mr. Bilal Shabir Qaisar")).toBeInTheDocument();
-    expect(screen.getByText("Ms. Ayesha Tariq")).toBeInTheDocument();
+    expect(screen.getByText("Demo Faculty 22")).toBeInTheDocument();
+    expect(screen.getByText("Demo Faculty 24")).toBeInTheDocument();
 
     // Search filters teachers cleanly
     fireEvent.change(screen.getByPlaceholderText("Search by teacher or department"), {
       target: { value: "Software Engineering" }
     });
     expect(screen.getByText("1 result")).toBeInTheDocument();
-    expect(screen.getByText("Ms. Ayesha Tariq")).toBeInTheDocument();
+    expect(screen.getByText("Demo Faculty 24")).toBeInTheDocument();
 
     // Clicking PHD Faculty switches the inline list below on the same screen
     fireEvent.click(screen.getByRole("button", { name: "PHD Faculty" }));
     expect(screen.getByText("6 Members")).toBeInTheDocument();
-    expect(screen.getByText("Dr. Ayesha Malik")).toBeInTheDocument();
+    expect(screen.getByText("Demo Faculty 06")).toBeInTheDocument();
 
     // Tapping a teacher opens office details modal -> Request Meeting -> Escape closes
-    fireEvent.click(screen.getByRole("button", { name: /Dr. Ayesha Malik/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Demo Faculty 06/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Request Meeting" }));
     expect(screen.getByLabelText(/What would you like to discuss/i)).toBeInTheDocument();
@@ -97,9 +97,9 @@ describe("FacultyDirectoryBrowser", () => {
     render(<FacultyDirectoryBrowser />);
 
     fireEvent.click(screen.getByRole("button", { name: "Director" }));
-    expect(screen.getByText("Prof. Dr. Saleem Farooq Shaukat")).toBeInTheDocument();
-    expect(screen.getByText(/Room A-301 \(Directorate Wing\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/director@cuisahiwal\.edu\.pk/i)).toBeInTheDocument();
+    expect(screen.getByText("Demo Faculty 01")).toBeInTheDocument();
+    expect(screen.getByText(/Demo room/i)).toBeInTheDocument();
+    expect(screen.getByText(/demo@example\.edu\.pk/i)).toBeInTheDocument();
     expect(screen.getByText(/Condensed Matter Physics/i)).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("Back to Faculty & Teachers"));
 
@@ -109,18 +109,18 @@ describe("FacultyDirectoryBrowser", () => {
     expect(screen.getByText("6 Batches")).toBeInTheDocument();
     expect(screen.getByText("DIRECTORY")).toBeInTheDocument();
     expect(screen.getByText("6 entries")).toBeInTheDocument();
-    expect(screen.getByText("Mr. Arslan Sarwar")).toBeInTheDocument();
-    expect(screen.getByText("SP23-BCS")).toBeInTheDocument();
-    expect(screen.getByText("Dr. Ahmed Sarwar")).toBeInTheDocument();
-    expect(screen.getByText("Fa24-BCS")).toBeInTheDocument();
+    expect(screen.getByText("Demo Faculty 16")).toBeInTheDocument();
+    expect(screen.getByText("Demo Cohort 01")).toBeInTheDocument();
+    expect(screen.getByText("Demo Faculty 13")).toBeInTheDocument();
+    expect(screen.getByText("Demo Cohort 02")).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText("Search by Teacher or Batch"), {
-      target: { value: "Fa24-BCS" }
+      target: { value: "Demo Cohort 02" }
     });
     expect(screen.getByText("1 entry")).toBeInTheDocument();
-    expect(screen.getByText("Dr. Ahmed Sarwar")).toBeInTheDocument();
+    expect(screen.getByText("Demo Faculty 13")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Dr. Ahmed Sarwar/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Demo Faculty 13/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

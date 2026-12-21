@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 import uuid
 
 from fastapi.testclient import TestClient
@@ -17,7 +18,7 @@ def test_gateway_auth_idor_cors_and_access_status(gateway):
 
         # Forged unsigned/wrong-key JWT must be rejected (401), never verify_signature=False
         import jwt as pyjwt
-        forged = pyjwt.encode({"sub": str(uuid.uuid4()), "roles": ["admin"]}, "secret", algorithm="HS256")
+        forged = pyjwt.encode({"sub": str(uuid.uuid4()), "roles": ["admin"]}, secrets.token_urlsafe(32), algorithm="HS256")
         assert (
             client.get("/api/v1/auth/access-status", headers={"Authorization": f"Bearer {forged}"}).status_code
             == 401
@@ -32,11 +33,11 @@ def test_gateway_auth_idor_cors_and_access_status(gateway):
             assert pre.headers.get("access-control-allow-origin") != bad_origin
             assert pre.headers.get("access-control-allow-origin") != "*"
 
-        # 3. Working demo logins still work & issue Argon2id-verified sessions
+        # 3. Privately provisioned accounts issue database-verified sessions
         for identifier, pwd, expected_role in [
-            ("admin@smartedu.local", "AdminPass123!", "admin"),
-            ("FAC-101", "TeacherPass123!", "teacher"),
-            ("BCS-155", "StudentPass123!", "student"),
+            (*gateway.test_credentials["admin"], "admin"),
+            (*gateway.test_credentials["teacher"], "teacher"),
+            (*gateway.test_credentials["student"], "student"),
         ]:
             login = client.post(
                 "/api/v1/identity/auth/login",
@@ -56,7 +57,7 @@ def test_gateway_auth_idor_cors_and_access_status(gateway):
         stud_login = client.post(
             "/api/v1/identity/auth/login",
             headers={"Origin": "http://localhost:5173"},
-            json={"identifier": "student@smartedu.local", "password": "StudentPass123!"},
+            json=dict(zip(("email", "password"), gw.test_credentials["student"])),
         )
         assert stud_login.status_code == 200
         stud_tok = stud_login.json()["access_token"]
@@ -71,7 +72,7 @@ def test_gateway_auth_idor_cors_and_access_status(gateway):
         t_login = client.post(
             "/api/v1/identity/auth/login",
             headers={"Origin": "http://localhost:5173"},
-            json={"identifier": "teacher@smartedu.local", "password": "TeacherPass123!"},
+            json=dict(zip(("email", "password"), gw.test_credentials["teacher"])),
         )
         t_tok = t_login.json()["access_token"]
         t_uid = client.get("/api/v1/auth/access-status", headers={"Authorization": f"Bearer {t_tok}"}).json()["user_id"]
@@ -100,3 +101,78 @@ def test_password_reset_request_works_without_redis(gateway):
         )
         assert response.status_code == 202, response.text
         assert "no-store" in response.headers["cache-control"].split(", ")
+
+def test_student_registration_staff_roles_and_logout(gateway):
+    from sqlalchemy import text
+
+    auth = "/api/v1/identity/auth"
+    admin_api = "/api/v1/identity/users"
+    teacher_api = "/api/v1/assessments/teachers/me/assignments"
+    campus = "Rahim Yar Khan Sub-Campus"
+    password = secrets.token_urlsafe(24) + "Aa!7"
+    student = {
+        "email": " New-Student@EXAMPLE.EDU ",
+        "password": password,
+        "full_name": "New Student",
+        "campus": campus,
+    }
+
+    with TestClient(gateway.app, headers={"Origin": "http://localhost:5173"}) as client:
+        for path in (auth + "/me", admin_api, teacher_api):
+            assert client.get(path).status_code == 401
+        for credentials in ({}, {"email": student["email"], "password": secrets.token_urlsafe(20)}):
+            rejected = client.post(auth + "/login", json=credentials)
+            assert rejected.status_code == 401
+            assert "set-cookie" not in rejected.headers
+        for requested_role in ("ADMIN", "TEACHER"):
+            assert client.post(auth + "/register", json={**student, "role": requested_role}).status_code == 400
+        invalid = client.post(auth + "/register", json={**student, "campus": "Unlisted Campus"})
+        assert invalid.status_code == 422
+        assert password not in invalid.text
+        created = client.post(auth + "/register", json=student)
+        assert created.status_code == 201
+        profile = created.json()
+        assert (profile["role"], profile["roles"], profile["email"], profile["campus"]) == (
+            "STUDENT", ["student"], "new-student@example.edu", campus,
+        )
+        assert "httponly" in created.headers["set-cookie"].lower()
+        assert "samesite=lax" in created.headers["set-cookie"].lower()
+        assert client.post(auth + "/register", json=student).status_code == 409
+        with gateway._gateway_engine().connect() as connection:
+            stored_hash, stored_campus = connection.execute(
+                text("SELECT password_hash, campus FROM users WHERE email = :email"),
+                {"email": profile["email"]},
+            ).one()
+            assert stored_hash.startswith("$argon2id$")
+            assert stored_hash != password
+            assert stored_campus == campus
+
+        signin = client.post(auth + "/login", json={"email": profile["email"], "password": password})
+        assert signin.status_code == 200
+        token = signin.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        current = client.get(auth + "/me", headers=headers)
+        assert current.status_code == 200
+        assert current.json()["id"] == profile["id"]
+        assert "no-store" in current.headers["cache-control"]
+        for response in (created, signin, current):
+            assert "password_hash" not in response.json()
+            assert password not in response.text
+        assert client.get(teacher_api, headers=headers).status_code == 403
+        assert client.get(admin_api, headers=headers).status_code == 403
+        assert client.post(admin_api, json={**student, "role": "admin"}, headers=headers).status_code == 403
+        assert client.post(auth + "/logout", headers=headers).status_code == 204
+        assert client.get(auth + "/me", headers=headers).status_code == 401
+        assert client.get("/api/v1/academic/students/me/sections", headers=headers).status_code == 401
+        assert client.post(auth + "/refresh").status_code == 401
+
+        for role, expected in (("teacher", 403), ("admin", 200)):
+            email, credential = gateway.test_credentials[role]
+            signed_in = client.post(auth + "/login", json={"email": email, "password": credential})
+            assert signed_in.status_code == 200
+            assert signed_in.json()["role"] == role.upper()
+            headers = {"Authorization": "Bearer " + signed_in.json()["access_token"]}
+            assert client.get(admin_api, headers=headers).status_code == expected
+            if role == "teacher":
+                assert client.get(teacher_api, headers=headers).status_code == 200
+                assert client.post(admin_api, json={**student, "role": "admin"}, headers=headers).status_code == 403

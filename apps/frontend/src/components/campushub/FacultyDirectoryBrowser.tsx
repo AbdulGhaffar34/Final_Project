@@ -98,20 +98,20 @@ const TEACHER_SUBGROUPS: Array<{
 ];
 
 const LECTURER_DISPLAY_ORDER = [
-  "Mr. Bilal Shabir Qaisar",
-  "Ms. Ayesha Tariq",
-  "Mr. Hassan Raza",
-  "Ms. Sana Malik",
-  "Mr. Ali Shahzad"
+  "Demo Faculty 22",
+  "Demo Faculty 23",
+  "Demo Faculty 25",
+  "Demo Faculty 26",
+  "Demo Faculty 27"
 ];
 
 const ADVISOR_BATCH_ORDER = [
-  "SP23-BCS",
-  "Fa24-BCS",
-  "Fa23-FSN",
-  "Fa22-BCS",
-  "SP24-BSE",
-  "SP25-BBA"
+  "Demo Cohort 01",
+  "Demo Cohort 02",
+  "Demo Cohort 03",
+  "Demo Cohort 04",
+  "Demo Cohort 05",
+  "Demo Cohort 06"
 ];
 
 const ADVISOR_CARD_THEMES = [
@@ -1070,7 +1070,7 @@ export function FacultyDirectoryBrowser({ onBack, onShowOnBlueprint }: Props) {
             <div className="rounded-3xl border border-line bg-panel p-8 text-center space-y-3">
               <p className="text-sm font-bold text-ink">No matching batch advisor found</p>
               <p className="text-xs text-muted">
-                Try another advisor name or batch code (for example SP23-BCS).
+                Try another advisor name or batch code (for example Demo Cohort 01).
               </p>
               <button
                 type="button"

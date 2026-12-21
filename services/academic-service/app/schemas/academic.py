@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from app.domain.campus_catalog import IUB_CAMPUSES
 from app.domain.models import EnrollmentStatus
 
 Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
@@ -29,6 +30,13 @@ class CampusWrite(Input):
     code: Code
     name: Name
     is_active: bool = True
+
+
+    @model_validator(mode="after")
+    def validate_iub_campus(self) -> Self:
+        if IUB_CAMPUSES.get(self.code) != self.name:
+            raise ValueError("Select an IUB campus and its matching internal code.")
+        return self
 
 
 class CampusRead(CampusWrite, RecordRead):
@@ -110,6 +118,12 @@ class SectionWrite(Input):
 
 class SectionRead(SectionWrite, RecordRead):
     pass
+
+
+class StudentSectionRead(SectionRead):
+    course_code: str
+    course_title: str
+    course_credits: int
 
 
 class StudentProfileWrite(Input):

@@ -18,3 +18,5 @@
 artifacts
 sprint-zips
 *.zip
+
+**/seed_staff.local.*

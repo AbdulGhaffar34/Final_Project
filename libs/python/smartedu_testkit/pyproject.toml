@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "smartedu-testkit"
 version = "0.1.0"
-description = "Shared testing utilities for Smart Education Platform."
+description = "Shared testing utilities for IUB Academic Portal."
 requires-python = ">=3.11"
 dependencies = [
   "pytest>=8,<10",

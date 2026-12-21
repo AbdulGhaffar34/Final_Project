@@ -358,6 +358,7 @@ describe("ThemeProvider & ThemeSwitcherFab", () => {
       state: "anonymous",
       user: null,
       login: vi.fn(),
+      registerStudent: async () => ({ emailVerificationRequired: false }),
       logout: vi.fn(),
       reloadUser: vi.fn(),
     };

@@ -33,12 +33,23 @@ def test_invalid_scheduling_timezone_rejected():
     assert mod.ScheduleCreate(**data, timezone_name="Asia/Karachi", publish=False).publish is False
 
 
-def test_trimmed_blank_identity_names_rejected():
+def test_trimmed_blank_identity_names_rejected(monkeypatch):
     from pydantic import ValidationError
-    mod=load_python("services/identity-service/app/schemas/user.py","wave04_identity_schema")
+    monkeypatch.syspath_prepend(str(ROOT / "services/identity-service"))
+    with pytest.MonkeyPatch.context() as isolated:
+        for name in tuple(sys.modules):
+            if name == "app" or name.startswith("app."):
+                isolated.delitem(sys.modules, name)
+        try:
+            mod = load_python("services/identity-service/app/schemas/user.py", "wave04_identity_schema")
+        finally:
+            for name in tuple(sys.modules):
+                if name == "app" or name.startswith("app."):
+                    sys.modules.pop(name)
+
     with pytest.raises(ValidationError):
         mod.UserSelfUpdate(full_name="  ")
-    assert mod.UserSelfUpdate(full_name="  Ali Example ").full_name == "Ali Example"
+    assert mod.UserSelfUpdate(full_name="  Demo Account ").full_name == "Demo Account"
 
 
 def test_identity_auth_version_migration_present():
@@ -50,29 +61,29 @@ def test_identity_auth_version_migration_present():
 
 
 def test_enrollment_delete_preserves_record_and_event():
-    text=(ROOT/"services/academic-service/app/services/academic.py").read_text()
+    text=(ROOT/"services/academic-service/app/services/academic.py").read_text(encoding="utf-8")
     assert "self.set_enrollment_status(record_id, EnrollmentStatus.DROPPED)" in text
     assert '"academic.enrollment_dropped"' in text
 
 
 def test_search_authorization_fails_closed():
-    text=(ROOT/"services/platform-service/app/services/platform_service.py").read_text()
+    text=(ROOT/"services/platform-service/app/services/platform_service.py").read_text(encoding="utf-8")
     assert "not user_id or str(user_id) not in (owner | permitted)" in text
     assert "self.repo.search_documents(query, document_type, source_service, 200, offset)" in text
 
 
 def test_attendance_roster_and_record_paging():
-    text=(ROOT/"apps/frontend/src/features/teacher/teacher-api.ts").read_text()
+    text=(ROOT/"apps/frontend/src/features/teacher/teacher-api.ts").read_text(encoding="utf-8")
     assert "offset=${offset}" in text
     assert "Roster exceeds the configured safe pagination limit" in text
-    page=(ROOT/"apps/frontend/src/pages/teacher/TeacherClassesAttendancePage.tsx").read_text()
+    page=(ROOT/"apps/frontend/src/pages/teacher/TeacherClassesAttendancePage.tsx").read_text(encoding="utf-8")
     assert "new Map(" in page
     assert "roster.data.map" in page
 
 
 def test_admin_attendance_route_and_controls():
-    router=(ROOT/"apps/frontend/src/app/AppRouter.tsx").read_text()
-    page=(ROOT/"apps/frontend/src/pages/admin/AdminAttendancePage.tsx").read_text()
+    router=(ROOT/"apps/frontend/src/app/AppRouter.tsx").read_text(encoding="utf-8")
+    page=(ROOT/"apps/frontend/src/pages/admin/AdminAttendancePage.tsx").read_text(encoding="utf-8")
     assert 'path="admin/attendance"' in router
     assert "/reopen" in page and "/cancel" in page and "/history" in page
 
@@ -100,7 +111,7 @@ def test_prod_middleware_registered_in_services():
 
 
 def test_refresh_propagates_auth_version():
-    text=(ROOT/"services/identity-service/app/services/auth_service.py").read_text()
+    text=(ROOT/"services/identity-service/app/services/auth_service.py").read_text(encoding="utf-8")
     service = next(
         node for node in ast.parse(text).body
         if isinstance(node, ast.ClassDef) and node.name == "AuthService"
@@ -116,21 +127,21 @@ def test_refresh_propagates_auth_version():
 
 
 def test_admin_section_form_uses_code_field():
-    page=(ROOT/"apps/frontend/src/pages/admin/AdminAcademicPage.tsx").read_text()
+    page=(ROOT/"apps/frontend/src/pages/admin/AdminAcademicPage.tsx").read_text(encoding="utf-8")
     assert 'label="Section code"' in page
     assert 'setSectionForm((f) => ({ ...f, code: e.target.value }))' in page
     assert 'setSectionForm((f) => ({ ...f, name: e.target.value }))' not in page
 
 
 def test_admin_owner_profile_identifiers_used_in_normalizer():
-    text=(ROOT/"apps/frontend/src/features/admin/normalizers.ts").read_text()
+    text=(ROOT/"apps/frontend/src/features/admin/normalizers.ts").read_text(encoding="utf-8")
     assert 'studentUserId: s(r.student_profile_id ??' in text
     assert 'teacherUserId: s(r.teacher_profile_id ??' in text
 
 
 def test_schedule_model_and_migration_accept_drafts():
-    model=(ROOT/"services/scheduling-service/app/domain/models.py").read_text()
-    migration=(ROOT/"services/scheduling-service/migrations/versions/0004_schedule_draft_state.py").read_text()
+    model=(ROOT/"services/scheduling-service/app/domain/models.py").read_text(encoding="utf-8")
+    migration=(ROOT/"services/scheduling-service/migrations/versions/0004_schedule_draft_state.py").read_text(encoding="utf-8")
     assert "status IN ('DRAFT', 'ACTIVE', 'CANCELLED')" in model
     assert "status IN ('DRAFT', 'ACTIVE', 'CANCELLED')" in migration
     assert 'down_revision = "0003_scheduling_event_runtime"' in migration

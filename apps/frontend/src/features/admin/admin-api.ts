@@ -1,3 +1,4 @@
+import type { CampusName } from "../campuses/catalog";
 import { apiDownload, apiRequest } from "../../lib/api-client";
 import {
   academicYear,
@@ -71,6 +72,7 @@ export async function createUser(input: {
   email: string;
   full_name: string;
   password: string;
+  campus: CampusName;
   role: string;
 }): Promise<AdminUser> {
   return user(
@@ -136,6 +138,7 @@ export async function listDepartments(): Promise<Department[]> {
 export async function createDepartment(input: {
   code: string;
   name: string;
+  campus_id?: string | null;
 }): Promise<Department> {
   return department(
     await apiRequest<unknown>("/api/v1/academic/departments", {

@@ -1,8 +1,8 @@
-# Sprint 11 — API Gateway / Edge Layer
+# API Gateway
 
-Nginx-based edge gateway for the Smart Education Platform.
+Nginx-based edge gateway for the IUB Academic Portal.
 
-The gateway is the **only intended public backend entry point** after Sprint 11.
+In the distributed stack, the gateway is the public backend entry point.
 
 ## Why Nginx
 
@@ -41,6 +41,8 @@ are namespaced:
 /api/v1/assessments/*    -> Assessment /api/v1/*
 /api/v1/reporting/*      -> Reporting /api/v1/*
 /api/v1/platform/*       -> Platform /api/v1/*
+/api/v1/finance/*        -> Finance /api/v1/*
+/api/v1/payroll/*        -> Payroll /api/v1/*
 ```
 
 Example:
@@ -203,7 +205,10 @@ smart-education-edge
 Databases, Redis, workers and storage systems should not join the public edge
 network merely for convenience.
 
-See `SERVICE_NETWORK_SNIPPET.md`.
+For Compose setups that start each service separately, attach its API
+container to `smart-education-edge` alongside its existing private network.
+Declare the edge network as `external: true` and match the upstream hostnames in
+the [gateway configuration](templates/default.conf.template).
 
 ## Start gateway
 

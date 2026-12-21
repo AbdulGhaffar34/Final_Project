@@ -50,8 +50,7 @@ switch ($Action) {
             Invoke-Checked 'npm.cmd' @('run','build')
         } finally { Pop-Location }
         Invoke-Checked $TaskPython @('scripts/verify_live_local.py')
-        Invoke-Checked $TaskPython @('scripts/run_local_e2e.py')
-        Invoke-Checked 'node' @('apps/frontend/scripts/review-complete.cjs')
+        Invoke-Checked $TaskPython @('scripts/run_local_e2e.py', '--review')
     }
     'Stop' { Invoke-Checked $TaskPython @('scripts/local_stack.py','stop'); Invoke-Checked $TaskPython @('scripts/local_stack.py','down') }
 }

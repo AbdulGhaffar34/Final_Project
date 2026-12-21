@@ -25,7 +25,7 @@ def _register_and_login(
 ) -> dict:
     reg = client.post(
         "/api/v1/auth/register",
-        json={"email": email, "full_name": full_name, "password": password},
+        json={"email": email, "full_name": full_name, "password": password, "campus": "Abbasia Campus"},
     )
     assert reg.status_code == 201, reg.text
     login = client.post("/api/v1/auth/login", json={"email": email, "password": password})
@@ -75,7 +75,7 @@ def test_unauthenticated_and_non_admin_access_rejected(client: TestClient):
 
 
 def test_mass_assignment_rejected_on_register_and_self_update(client: TestClient):
-    # AUTH-3: Role / privilege mass assignment rejected with 422
+    # AUTH-3: Role / privilege mass assignment rejected with 400
     reg = client.post(
         "/api/v1/auth/register",
         json={
@@ -86,7 +86,7 @@ def test_mass_assignment_rejected_on_register_and_self_update(client: TestClient
             "is_active": True,
         },
     )
-    assert reg.status_code == 422
+    assert reg.status_code == 400
 
     student = _register_and_login(client, "selfupd@example.edu", "Self Update")
     headers = {"Authorization": f"Bearer {student['access_token']}"}
@@ -198,20 +198,21 @@ def test_db_backed_lockout_and_account_flow_throttling_without_redis(db):
         user_res = tc.post(
             "/api/v1/auth/register",
             json={
-                "email": "student@smartedu.local",
+                "email": "student@demo.example.edu",
                 "full_name": "Student Alias",
+                "campus": "Abbasia Campus",
                 "password": "StrongPass123!",
             },
         )
         assert user_res.status_code == 201
 
-        # 3 failed attempts via BCS-155 alias, 2 via full email -> locked on 6th regardless of
+        # 3 failed attempts via STUDENT alias, 2 via full email -> locked on 6th regardless of
         # alias!
         for _ in range(3):
             assert (
                 tc.post(
                     "/api/v1/auth/login",
-                    json={"identifier": "BCS-155", "password": "WrongPassword123!"},
+                    json={"identifier": "STUDENT", "password": "WrongPassword123!"},
                 ).status_code
                 == 401
             )
@@ -219,7 +220,7 @@ def test_db_backed_lockout_and_account_flow_throttling_without_redis(db):
             assert (
                 tc.post(
                     "/api/v1/auth/login",
-                    json={"email": "student@smartedu.local", "password": "WrongPassword123!"},
+                    json={"email": "student@demo.example.edu", "password": "WrongPassword123!"},
                 ).status_code
                 == 401
             )

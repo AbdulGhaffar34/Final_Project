@@ -1,3 +1,4 @@
+import { campuses, isCampusName, type CampusName } from "../../features/campuses/catalog";
 import { useState, useMemo } from "react";
 import {
   Map,
@@ -36,30 +37,28 @@ const SHUTTLE_CARD_ICONS: Record<ShuttleScheduleKey, { icon: typeof Bus; iconSty
 interface Props {
   onBack?: () => void;
   initialCategory?: string;
+  campus?: CampusName;
 }
 
 /** Renders clean Transport module matching Planned Routes & Shuttle Schedule screenshots. */
-export function SmartTransitFleetTelemetry({ onBack }: Props) {
+export function SmartTransitFleetTelemetry({ onBack, campus = campuses[0].name }: Props) {
   const [view, setView] = useState<TransportView>("home");
   const [selectedShuttleMode, setSelectedShuttleMode] = useState<ShuttleScheduleKey | null>(null);
   const [selectedDirection, setSelectedDirection] = useState<ShuttleDirectionKey | null>(null);
-  const [selectedCity, setSelectedCity] = useState<string>("Sahiwal");
+  const [selectedCity, setSelectedCity] = useState<CampusName | "All">(campus);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
-  const availableCities = useMemo(() => {
-    const cities = Array.from(new Set(PLANNED_CITY_BUSES.map((b) => b.city)));
-    return [...cities, "All"];
-  }, []);
+  const availableCities = [...campuses.map(({ name }) => name), "All"];
 
   const filteredPlannedBuses = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return PLANNED_CITY_BUSES.filter((bus) => {
-      if (selectedCity !== "All" && bus.city !== selectedCity) return false;
+      if (selectedCity !== "All" && bus.campus !== selectedCity) return false;
       if (!q) return true;
       return (
         bus.busName.toLowerCase().includes(q) ||
         bus.routeTitle.toLowerCase().includes(q) ||
-        bus.city.toLowerCase().includes(q) ||
+        bus.campus.toLowerCase().includes(q) ||
         bus.stops.some((s) => s.name.toLowerCase().includes(q) || s.time.toLowerCase().includes(q))
       );
     });
@@ -75,7 +74,7 @@ export function SmartTransitFleetTelemetry({ onBack }: Props) {
     const list = activeShuttleSet.directions[selectedDirection];
     const q = searchQuery.trim().toLowerCase();
     return list.filter((bus) => {
-      if (selectedCity !== "All" && bus.city !== selectedCity) return false;
+      if (selectedCity !== "All" && bus.campus !== selectedCity) return false;
       if (!q) return true;
       return (
         bus.busName.toLowerCase().includes(q) ||
@@ -92,13 +91,13 @@ export function SmartTransitFleetTelemetry({ onBack }: Props) {
         <Building2 size={16} className="shrink-0 text-primary-ink mr-2.5" />
         <select
           value={selectedCity}
-          onChange={(e) => setSelectedCity(e.target.value)}
-          aria-label="Select city"
+          onChange={(e) => setSelectedCity(isCampusName(e.target.value) ? e.target.value : "All")}
+          aria-label="Select campus"
           className="flex-1 appearance-none bg-transparent pr-6 text-sm font-semibold text-ink focus:outline-hidden cursor-pointer"
         >
           {availableCities.map((city) => (
             <option key={city} value={city}>
-              {city === "All" ? "All Cities" : city}
+              {city === "All" ? "All campuses" : city}
             </option>
           ))}
         </select>
@@ -148,12 +147,12 @@ export function SmartTransitFleetTelemetry({ onBack }: Props) {
       {buses.length === 0 ? (
         <div className="rounded-3xl border border-line bg-panel p-8 text-center space-y-3">
           <p className="text-sm font-bold text-ink">No matching buses found</p>
-          <p className="text-xs text-muted">Try another stop name, bus number, or switch city.</p>
+          <p className="text-xs text-muted">Try another stop name, bus number, or switch campus.</p>
           <button
             type="button"
             onClick={() => {
               setSearchQuery("");
-              setSelectedCity("Sahiwal");
+              setSelectedCity(campus);
             }}
             className="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary hover:bg-primary-hover transition cursor-pointer"
           >
@@ -260,7 +259,7 @@ export function SmartTransitFleetTelemetry({ onBack }: Props) {
               onClick={() => {
                 setView("planned");
                 setSearchQuery("");
-                setSelectedCity("Sahiwal");
+                setSelectedCity(campus);
               }}
               aria-label="Planned Routes"
               className="rounded-3xl border border-line bg-panel p-4 sm:p-5 text-left shadow-sm hover:shadow-md hover:border-primary/40 transition flex flex-col justify-between min-h-[144px] cursor-pointer group"
@@ -323,7 +322,7 @@ export function SmartTransitFleetTelemetry({ onBack }: Props) {
   // ================= VIEW 2A: PLANNED ROUTES -> TRANSPORT SCHEDULE =================
   if (view === "planned") {
     const cityBusCount = PLANNED_CITY_BUSES.filter(
-      (b) => selectedCity === "All" || b.city === selectedCity
+      (b) => selectedCity === "All" || b.campus === selectedCity
     ).length;
 
     return (

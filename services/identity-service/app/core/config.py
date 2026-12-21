@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    APP_NAME: str = "Smart Education Identity Service"
+    APP_NAME: str = "IUB Identity Service"
     ENVIRONMENT: str = "development"
     API_V1_PREFIX: str = "/api/v1"
     DATABASE_URL: str = "postgresql+psycopg://identity:identity@localhost:5434/identity_db"
@@ -22,9 +22,6 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_MINUTES: int = Field(default=15, ge=1, le=60)
     REFRESH_TOKEN_DAYS: int = Field(default=14, ge=1, le=90)
     CORS_ORIGINS: list[str] = ["http://localhost:5173"]
-    BOOTSTRAP_ADMIN_EMAIL: str | None = None
-    BOOTSTRAP_ADMIN_PASSWORD: str | None = None
-    BOOTSTRAP_ADMIN_NAME: str = "Platform Administrator"
 
     model_config = SettingsConfigDict(
         env_file=".env",

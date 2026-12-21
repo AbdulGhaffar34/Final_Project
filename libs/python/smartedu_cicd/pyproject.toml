@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "smartedu-cicd"
 version = "0.1.0"
-description = "CI/CD planning and immutable release utilities for Smart Education Platform."
+description = "CI/CD planning and immutable release utilities for IUB Academic Portal."
 requires-python = ">=3.11"
 dependencies = ["pydantic>=2.8,<3", "PyYAML>=6,<7"]
 

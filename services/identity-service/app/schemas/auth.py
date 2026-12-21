@@ -3,11 +3,11 @@ from pydantic import AliasChoices, BaseModel, Field
 
 class LoginRequest(BaseModel):
     email: str = Field(
-        min_length=1,
+        default="",
         max_length=255,
         validation_alias=AliasChoices("identifier", "email"),
     )
-    password: str = Field(min_length=1, max_length=128)
+    password: str = Field(default="", max_length=128)
 
 
 class RefreshRequest(BaseModel):

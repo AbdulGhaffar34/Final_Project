@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    APP_NAME: str = "Smart Education Platform Operations Service"
+    APP_NAME: str = "IUB Academic Portal Operations Service"
     ENVIRONMENT: str = "development"
     API_V1_PREFIX: str = "/api/v1"
 

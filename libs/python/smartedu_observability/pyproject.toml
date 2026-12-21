@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "smartedu-observability"
 version = "0.1.0"
-description = "Metrics, structured logging, tracing, and operational instrumentation for Smart Education Platform."
+description = "Metrics, structured logging, tracing, and operational instrumentation for IUB Academic Portal."
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.115,<1",

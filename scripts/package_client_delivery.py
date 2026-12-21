@@ -1,4 +1,4 @@
-"""Package clean client delivery archive for SmartEdu Platform (Wave 17).
+"""Package clean client delivery archive for IUB Academic Portal (Wave 17).
 
 Excludes:
 - Version control metadata (.git)
@@ -18,7 +18,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT_ZIP = ROOT.parent / "SmartEdu_Client_Delivery_Wave17.zip"
+OUTPUT_ZIP = ROOT.parent / "IUB_Academic_Portal_Delivery.zip"
 
 EXCLUDE_DIRS = {
     ".git",

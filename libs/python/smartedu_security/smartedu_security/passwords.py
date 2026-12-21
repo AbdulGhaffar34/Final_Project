@@ -17,7 +17,7 @@ COMMON_PASSWORDS = frozenset(
         "welcome123",
         "student123",
         "teacher123",
-        "comsats123",
+        "iubdemo123",
     }
 )
 

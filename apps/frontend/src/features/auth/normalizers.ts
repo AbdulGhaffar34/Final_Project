@@ -1,3 +1,4 @@
+import { isCampusName } from "../campuses/catalog";
 import type { AppRole, AuthUser, TokenPair } from "./types";
 
 const allowedRoles = new Set<AppRole>(["student", "teacher", "admin"]);
@@ -38,7 +39,8 @@ export function normalizeUser(payload: Record<string, unknown>): AuthUser {
           : typeof payload.name === "string"
             ? payload.name
             : undefined,
-    roles: normalizeRoles(payload.roles)
+    roles: normalizeRoles(payload.roles),
+    campus: typeof payload.campus === "string" && isCampusName(payload.campus) ? payload.campus : null
   };
 }
 

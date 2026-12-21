@@ -36,7 +36,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: notification-service
-        image: smartedu.local/notification-service:bootstrap
+        image: registry.example.invalid/iub/notification-service:bootstrap
         imagePullPolicy: IfNotPresent
         ports:
         - name: http

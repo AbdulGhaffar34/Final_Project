@@ -1,3 +1,4 @@
+import { UniversityCrest, universityName } from "../ui/UniversityBrand";
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { ArrowLeft, Camera, X } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -53,30 +54,12 @@ async function optimizeProfilePhotoDataUrl(
   });
 }
 
-function formatStudentRegistration(email?: string): string {
-  if (!email) {
-    return "CIIT/SP23-BCS-155/SWL";
-  }
-
-  const normalized = email.trim().toUpperCase();
-  if (normalized.startsWith("CIIT/")) {
-    return normalized;
-  }
-
-  const localPart = normalized.split("@")[0]?.trim() ?? "";
-  if (/^[A-Z]{2,6}-\d{2,4}$/.test(localPart)) {
-    return `CIIT/SP23-${localPart}/SWL`;
-  }
-
-  return "CIIT/SP23-BCS-155/SWL";
-}
-
-function readStoredPhoto(): string | null {
-  if (typeof window === "undefined") {
+function readStoredPhoto(storageKey?: string): string | null {
+  if (!storageKey || typeof window === "undefined") {
     return null;
   }
   try {
-    return window.localStorage.getItem(STUDENT_PHOTO_STORAGE_KEY);
+    return window.localStorage.getItem(storageKey);
   } catch {
     return null;
   }
@@ -90,8 +73,7 @@ export interface StudentPortalHeaderProps {
 }
 
 /**
- * Shared curved header for student portal screens showing student ID, Active badge,
- * university subtitle, and persistent local Profile Photo upload/preview control.
+ * Shared student portal header with the authenticated profile and local avatar.
  */
 export function StudentPortalHeader({
   backTo,
@@ -100,14 +82,13 @@ export function StudentPortalHeader({
   const { user } = useAuth();
   const inputId = useId();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [photoUrl, setPhotoUrl] = useState<string | null>(() => readStoredPhoto());
+  const storageKey = user?.id ? STUDENT_PHOTO_STORAGE_KEY + ":" + user.id : undefined;
+  const [photoUrl, setPhotoUrl] = useState<string | null>(() => readStoredPhoto(storageKey));
   const [photoError, setPhotoError] = useState<string | null>(null);
 
   useEffect(() => {
-    setPhotoUrl(readStoredPhoto());
-  }, []);
-
-  const registrationId = formatStudentRegistration(user?.email);
+    setPhotoUrl(readStoredPhoto(storageKey));
+  }, [storageKey]);
 
   function handleTriggerUpload() {
     setPhotoError(null);
@@ -142,7 +123,7 @@ export function StudentPortalHeader({
         setPhotoUrl(optimizedUrl);
         setPhotoError(null);
         try {
-          window.localStorage.setItem(STUDENT_PHOTO_STORAGE_KEY, optimizedUrl);
+          if (storageKey) window.localStorage.setItem(storageKey, optimizedUrl);
         } catch {
           setPhotoError("Photo preview updated, but browser storage is full.");
         }
@@ -158,7 +139,7 @@ export function StudentPortalHeader({
     setPhotoUrl(null);
     setPhotoError(null);
     try {
-      window.localStorage.removeItem(STUDENT_PHOTO_STORAGE_KEY);
+      if (storageKey) window.localStorage.removeItem(storageKey);
     } catch {
       // Ignore storage removal errors in restricted browsing contexts.
     }
@@ -196,10 +177,10 @@ export function StudentPortalHeader({
                 </span>
               </div>
               <h1 className="mt-1.5 break-words text-[13px] font-bold leading-snug tracking-tight text-hero-fg sm:text-xl">
-                Welcome: {registrationId}
+                Welcome{user?.fullName ? ", " + user.fullName : ""}
               </h1>
               <p className="mt-0.5 text-xs font-medium text-hero-muted sm:text-sm">
-                COMSATS University Islamabad
+                <UniversityCrest /> {user?.campus ?? universityName}
               </p>
             </div>
           </div>

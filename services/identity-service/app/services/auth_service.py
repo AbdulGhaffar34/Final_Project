@@ -1,4 +1,6 @@
 import uuid
+from functools import lru_cache
+from secrets import token_urlsafe
 
 import jwt
 from sqlalchemy.orm import Session
@@ -16,6 +18,11 @@ from app.security.jwt import create_access_token, create_refresh_token, decode_t
 from app.security.password import hash_password, verify_password
 from app.sprint18 import security_settings
 from app.sprint18_security.registration import enforce_registration_password
+
+
+@lru_cache(maxsize=1)
+def _unmatched_password_hash() -> str:
+    return hash_password(token_urlsafe(32))
 
 
 class AuthService:
@@ -45,6 +52,7 @@ class AuthService:
                 full_name=payload.full_name.strip(),
                 password_hash=hash_password(payload.password),
                 roles=[student_role],
+                campus=payload.campus,
             )
             self.audit.record(action="user.registered", user_id=user.id, ip_address=ip_address)
         return user
@@ -53,11 +61,13 @@ class AuthService:
         pair = None
         with transaction(self.db):
             user = self.users.get_by_identifier(email)
+            stored_hash = user.password_hash if user else _unmatched_password_hash()
+            password_matches = verify_password(password, stored_hash)
             if (
                 user is None
                 or not user.is_active
                 or (security_settings().require_email_verification and not user.is_verified)
-                or not verify_password(password, user.password_hash)
+                or not password_matches
             ):
                 self.audit.record(
                     action="auth.login_failed",

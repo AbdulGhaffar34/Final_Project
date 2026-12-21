@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "smartedu-stabilization"
 version = "0.1.0"
-description = "Production stabilization, issue tracking, SLO checkpoints, and operational closure utilities for Smart Education Platform."
+description = "Production stabilization, issue tracking, SLO checkpoints, and operational closure utilities for IUB Academic Portal."
 requires-python = ">=3.11"
 dependencies = [
   "pydantic>=2.8,<3",

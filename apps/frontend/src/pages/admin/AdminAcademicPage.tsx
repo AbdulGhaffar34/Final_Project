@@ -1,3 +1,4 @@
+import { campuses as officialCampuses } from "../../features/campuses/catalog";
 import { useState, type FormEvent } from "react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -54,7 +55,7 @@ export function AdminAcademicPage() {
   const createEnrollment = useAdminMutation(api.createEnrollment, adminKeys.enrollments);
   const createTeaching = useAdminMutation(api.createTeachingAssignment, adminKeys.teachingAssignments);
 
-  const [departmentForm, setDepartmentForm] = useState({ code: "", name: "" });
+  const [departmentForm, setDepartmentForm] = useState({ code: "", name: "", campus_id: "" });
   const [programForm, setProgramForm] = useState({ code: "", name: "", department_id: "", duration_semesters: 8 });
   const [yearForm, setYearForm] = useState({ code: "", name: "", starts_on: "", ends_on: "" });
   const [semesterForm, setSemesterForm] = useState({
@@ -203,9 +204,23 @@ export function AdminAcademicPage() {
             event.preventDefault();
             void perform(() => createCampus.mutateAsync(campusForm), "Campus created.").then(ok => ok && setCampusForm({ code: "", name: "", is_active: true }));
           }}>
-            <Input label="Campus code" value={campusForm.code} onChange={e => setCampusForm(f => ({...f, code:e.target.value}))} />
-            <Input label="Campus name" value={campusForm.name} onChange={e => setCampusForm(f => ({...f, name:e.target.value}))} />
-            <Button type="submit" disabled={createCampus.isPending}>Create campus</Button>
+            <label className="grid gap-1 text-sm font-medium">
+              Campus
+              <select className="rounded-xl border border-line bg-panel p-2" required value={campusForm.code}
+                onChange={(event) => {
+                  const campus = officialCampuses.find((item) => item.code === event.target.value);
+                  setCampusForm({ code: campus?.code ?? "", name: campus?.name ?? "", is_active: true });
+                }}>
+                <option value="">Select a campus</option>
+                {officialCampuses.map((campus) => (
+                  <option key={campus.code} value={campus.code}
+                    disabled={campuses.data?.some((item) => item.code === campus.code)}>
+                    {campus.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Button type="submit" disabled={createCampus.isPending || !campusForm.code}>Create campus</Button>
           </form>
           <div className="mt-6 border-t border-line/70 pt-4">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-muted mb-2">Existing Campuses</h4>
@@ -226,9 +241,9 @@ export function AdminAcademicPage() {
             onSubmit={(event: FormEvent) => {
               event.preventDefault();
               void perform(
-                () => createDepartment.mutateAsync(departmentForm),
+                () => createDepartment.mutateAsync({ ...departmentForm, campus_id: departmentForm.campus_id || null }),
                 "Department created."
-              ).then((ok) => ok && setDepartmentForm({ code: "", name: "" }));
+              ).then((ok) => ok && setDepartmentForm({ code: "", name: "", campus_id: "" }));
             }}
           >
             <Input
@@ -241,6 +256,16 @@ export function AdminAcademicPage() {
               value={departmentForm.name}
               onChange={(e) => setDepartmentForm((f) => ({ ...f, name: e.target.value }))}
             />
+            <label className="grid gap-1 text-sm">
+              Department campus
+              <select className="rounded-xl border border-line bg-panel p-2" value={departmentForm.campus_id}
+                onChange={(event) => setDepartmentForm((current) => ({ ...current, campus_id: event.target.value }))}>
+                <option value="">Unassigned</option>
+                {campuses.data?.filter((campus) => campus.isActive).map((campus) => (
+                  <option key={campus.id} value={campus.id}>{campus.name}</option>
+                ))}
+              </select>
+            </label>
             <Button className="self-end" type="submit">Add</Button>
           </form>
 

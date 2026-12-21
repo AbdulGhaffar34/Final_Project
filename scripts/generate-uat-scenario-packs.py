@@ -50,7 +50,7 @@ def render_scenario(scenario) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--scenarios", default="config/uat/scenarios")
-    parser.add_argument("--output-dir", default="uat/scenario-packs")
+    parser.add_argument("--output-dir", default="artifacts/uat/scenario-packs")
     args = parser.parse_args()
 
     scenarios = load_scenarios(args.scenarios)

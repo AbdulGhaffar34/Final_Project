@@ -26,7 +26,7 @@ describe("OfficesDirectoryBrowser", () => {
     fireEvent.click(screen.getByRole("button", { name: "Faculty Offices" }));
     expect(screen.getByRole("heading", { name: "Faculty Offices" })).toBeInTheDocument();
     expect(screen.getByText("DIRECTORY")).toBeInTheDocument();
-    expect(screen.getByText("Mr. Bilal Shabir Qaisar")).toBeInTheDocument();
+    expect(screen.getByText("Demo Faculty 22")).toBeInTheDocument();
 
     // Return to Offices Directory -> open Administrative Offices
     fireEvent.click(screen.getByLabelText("Back to Offices Directory"));
@@ -40,7 +40,7 @@ describe("OfficesDirectoryBrowser", () => {
     // Minimal cards show name, block-floor, and phone cleanly
     expect(screen.getByText("Admission Office")).toBeInTheDocument();
     expect(screen.getByText("A Block — 1st Floor")).toBeInTheDocument();
-    expect(screen.getByText("+92 300 1234567")).toBeInTheDocument();
+    expect(screen.getAllByText("0000-0000000").length).toBeGreaterThan(0);
     expect(screen.getByText("Exam Office")).toBeInTheDocument();
     expect(screen.getByText("Accounts Office")).toBeInTheDocument();
     expect(screen.getByText("Registrar Office")).toBeInTheDocument();

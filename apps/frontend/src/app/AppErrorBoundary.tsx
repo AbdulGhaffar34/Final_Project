@@ -1,3 +1,4 @@
+import { UniversityBrand } from "../components/ui/UniversityBrand";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { ServerCrash, RotateCcw, Home } from "lucide-react";
 
@@ -26,6 +27,7 @@ export class AppErrorBoundary extends Component<
             <p className="mt-4 text-xs font-bold tracking-widest text-danger-ink uppercase">
               HTTP 500
             </p>
+            <UniversityBrand subtitle="Academic portal" />
             <h1 className="mt-2 text-2xl font-bold">Something went wrong</h1>
             <p className="mt-3 text-sm leading-6 text-muted">
               An unexpected interface error occurred. Reload the application or return to Campus Explorer.

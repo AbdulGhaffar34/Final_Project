@@ -1,3 +1,4 @@
+import { apiRequest } from "../../lib/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   cancelBooking,
@@ -147,3 +148,19 @@ export const useUpdateNotificationPreferences = () => {
       queryClient.invalidateQueries({ queryKey: studentKeys.preferences })
   });
 };
+
+type EnrolledSection = {
+  id: string;
+  code: string;
+  course_id: string;
+  course_code: string;
+  course_title: string;
+  course_credits: number;
+};
+
+export function useEnrolledSections() {
+  return useQuery({
+    queryKey: ["student", "enrolled-sections"],
+    queryFn: ({ signal }) => apiRequest<EnrolledSection[]>("/api/v1/academic/students/me/sections", { signal })
+  });
+}

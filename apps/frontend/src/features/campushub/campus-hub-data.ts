@@ -115,480 +115,480 @@ export const CAMPUS_TOTAL_TEACHERS = 72;
 export const FACULTY_DIRECTORY: FacultyProfile[] = [
   {
     id: "fac-1",
-    name: "Prof. Dr. Saleem Farooq Shaukat",
+    name: "Demo Faculty 01",
     designation: "Campus Director",
     department: "Physics & Engineering",
-    officeRoom: "Room A-301 (Directorate Wing)",
+    officeRoom: "Demo room",
     block: "Block A",
     floor: "3rd Floor",
-    email: "director@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 101",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Tue / Thu: 02:30 PM – 04:00 PM (By Appointment)",
     researchFocus: "Condensed Matter Physics, Semiconductor Materials & Nano-optics",
     isAvailableToday: true,
-    avatarInitials: "SS"
+    avatarInitials: "DF"
   },
   {
     id: "fac-2",
-    name: "Dr. Munir Ahmad (Sir Munir)",
+    name: "Demo Faculty 02",
     designation: "Head of Department (HOD)",
     department: "Computer Science",
-    officeRoom: "Room A-301 (CS Faculty Wing)",
+    officeRoom: "Demo room",
     block: "Block A",
     floor: "3rd Floor",
-    email: "munir@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 201",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Mon / Wed: 11:30 AM – 01:00 PM",
     researchFocus: "Compiler Optimization, High Performance Computing & Software Engineering",
     isAvailableToday: true,
-    avatarInitials: "MA"
+    avatarInitials: "DF"
   },
   {
     id: "fac-3",
-    name: "Dr. Muhammad Asim",
+    name: "Demo Faculty 03",
     designation: "Head of Department (HOD)",
     department: "Electrical Engineering",
-    officeRoom: "Room B-302 (EE Secretariat)",
+    officeRoom: "Demo room",
     block: "Block B",
     floor: "3rd Floor",
-    email: "hod-ee@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 301",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Wed / Fri: 10:00 AM – 11:30 AM",
     researchFocus: "Power Electronics, Renewable Micro-grids & Digital Signal Processing",
     isAvailableToday: true,
-    avatarInitials: "MA"
+    avatarInitials: "DF"
   },
   {
     id: "fac-4",
-    name: "Dr. Javed Iqbal",
+    name: "Demo Faculty 04",
     designation: "Batch Advisor",
     department: "Computer Science",
-    advisoryBatch: "Fa22-BCS",
+    advisoryBatch: "Demo Cohort 01",
     advisorySeason: "Fall",
-    officeRoom: "Room C-205",
+    officeRoom: "Demo room",
     block: "Block C",
     floor: "2nd Floor",
-    email: "javed.iqbal@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 215",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Mon – Thu: 01:30 PM – 03:00 PM",
     researchFocus: "Senior Batch Academic Advising (BCS-7), Distributed Systems",
     isAvailableToday: true,
-    avatarInitials: "JI"
+    avatarInitials: "DF"
   },
   {
     id: "fac-5",
-    name: "Dr. Raja Rizwan",
+    name: "Demo Faculty 05",
     designation: "Dean of Faculty",
     department: "Management Sciences",
-    officeRoom: "Room D-104 (Dean's Complex)",
+    officeRoom: "Demo room",
     block: "Block D",
     floor: "1st Floor",
-    email: "studentaffairs@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 401",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Mon – Fri: 10:00 AM – 12:30 PM",
     researchFocus: "Corporate Strategy, Student Affairs & Organizational Dynamics",
     isAvailableToday: true,
-    avatarInitials: "RR"
+    avatarInitials: "DF"
   },
   {
     id: "fac-6",
-    name: "Dr. Ayesha Malik",
+    name: "Demo Faculty 06",
     designation: "Associate Professor",
     department: "Computer Science",
-    officeRoom: "Room C-208",
+    officeRoom: "Demo room",
     block: "Block C",
     floor: "2nd Floor",
-    email: "ayesha.malik@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 224",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Tue / Thu: 10:15 AM – 12:00 PM",
     researchFocus: "Database Tuning, Natural Language Processing & Big Data Analytics",
     isAvailableToday: true,
-    avatarInitials: "AM"
+    avatarInitials: "DF"
   },
   {
     id: "fac-7",
-    name: "Engr. Bilal Khalid",
+    name: "Demo Faculty 07",
     designation: "Lecturer",
     department: "Electrical Engineering",
-    officeRoom: "Room B-105",
+    officeRoom: "Demo room",
     block: "Block B",
     floor: "1st Floor",
-    email: "bilal.khalid@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 312",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Mon / Wed: 02:00 PM – 03:30 PM",
     researchFocus: "FPGA Design, Embedded IoT Architectures & Robotics Control",
     isAvailableToday: false,
-    avatarInitials: "BK"
+    avatarInitials: "DF"
   },
   {
     id: "fac-8",
-    name: "Ms. Hina Qaiser",
+    name: "Demo Faculty 08",
     designation: "Lecturer",
     department: "Computer Science",
-    officeRoom: "Room C-107",
+    officeRoom: "Demo room",
     block: "Block C",
     floor: "1st Floor",
-    email: "hina.qaiser@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 235",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Wed / Fri: 09:00 AM – 11:00 AM",
     researchFocus: "Automata Theory, Formal Methods & Programming Fundamentals",
     isAvailableToday: true,
-    avatarInitials: "HQ"
+    avatarInitials: "DF"
   },
   {
     id: "fac-9",
-    name: "Dr. Majid Hussain",
+    name: "Demo Faculty 09",
     designation: "Head of Department (HOD)",
     department: "Software Engineering",
-    officeRoom: "Room A-302 (SE Faculty Wing)",
+    officeRoom: "Demo room",
     block: "Block A",
     floor: "3rd Floor",
-    email: "majid.hussain@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 204",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Tue / Thu: 11:00 AM – 01:00 PM",
     researchFocus: "Software Architecture, Quality Engineering & Agile Systems",
     isAvailableToday: true,
-    avatarInitials: "MH"
+    avatarInitials: "DF"
   },
   {
     id: "fac-10",
-    name: "Dr. Sadia Mahmood",
+    name: "Demo Faculty 10",
     designation: "Head of Department (HOD)",
     department: "Management Sciences",
-    officeRoom: "Room D-102 (MS Secretariat)",
+    officeRoom: "Demo room",
     block: "Block D",
     floor: "1st Floor",
-    email: "sadia.mahmood@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 405",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Mon / Wed: 12:00 PM – 02:00 PM",
     researchFocus: "Organizational Leadership, Corporate Finance & Policy",
     isAvailableToday: true,
-    avatarInitials: "SM"
+    avatarInitials: "DF"
   },
   {
     id: "fac-11",
-    name: "Engr. Tariq Mehmood",
+    name: "Demo Faculty 11",
     designation: "Assistant Professor",
     department: "Computer Science",
-    officeRoom: "Room A-103",
+    officeRoom: "Demo room",
     block: "Block A",
     floor: "1st Floor",
-    email: "tariq.mehmood@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 219",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Tue / Thu: 01:30 PM – 03:00 PM",
     researchFocus: "Database Systems, Distributed Warehousing & Cloud Indexing",
     isAvailableToday: true,
-    avatarInitials: "TM"
+    avatarInitials: "DF"
   },
   {
     id: "fac-12",
-    name: "Engr. Bilal Khan",
+    name: "Demo Faculty 12",
     designation: "Lecturer",
     department: "Computer Science",
-    officeRoom: "Room C-02",
+    officeRoom: "Demo room",
     block: "Block C",
     floor: "Ground Floor",
-    email: "bilal.khan@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 241",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Wed / Fri: 02:00 PM – 03:30 PM",
     researchFocus: "Applied Artificial Intelligence, Computer Vision & Machine Learning",
     isAvailableToday: true,
-    avatarInitials: "BK"
+    avatarInitials: "DF"
   },
   {
     id: "fac-13",
-    name: "Ms. Amna Tariq",
+    name: "Demo Faculty 13",
     designation: "Batch Advisor",
     department: "Software Engineering",
-    advisoryBatch: "SP24-BSE",
+    advisoryBatch: "Demo Cohort 02",
     advisorySeason: "Spring",
-    officeRoom: "Room A-206",
+    officeRoom: "Demo room",
     block: "Block A",
     floor: "2nd Floor",
-    email: "amna.tariq@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 248",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Mon – Thu: 11:00 AM – 01:00 PM",
     researchFocus: "Student Academic Advising (BSE-5) & Software Verification",
     isAvailableToday: true,
-    avatarInitials: "AT"
+    avatarInitials: "DF"
   },
   {
     id: "fac-14",
-    name: "Engr. Saad Mahmood",
+    name: "Demo Faculty 14",
     designation: "Batch Advisor",
     department: "Food Science",
-    advisoryBatch: "Fa23-FSN",
+    advisoryBatch: "Demo Cohort 03",
     advisorySeason: "Fall",
-    officeRoom: "Room B-204",
+    officeRoom: "Demo room",
     block: "Block B",
     floor: "2nd Floor",
-    email: "saad.mahmood@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 318",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Tue – Fri: 10:30 AM – 12:30 PM",
-    researchFocus: "Student Academic Advising (Fa23-FSN) & Quality Assurance",
+    researchFocus: "Student Academic Advising (Demo Cohort) & Quality Assurance",
     isAvailableToday: true,
-    avatarInitials: "SM"
+    avatarInitials: "DF"
   },
   {
     id: "fac-15",
-    name: "Mr. Usman Khalid",
+    name: "Demo Faculty 15",
     designation: "Batch Advisor",
     department: "Management Sciences",
-    advisoryBatch: "SP25-BBA",
+    advisoryBatch: "Demo Cohort 04",
     advisorySeason: "Spring",
-    officeRoom: "Room D-203",
+    officeRoom: "Demo room",
     block: "Block D",
     floor: "2nd Floor",
-    email: "usman.khalid@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 418",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Mon / Wed / Fri: 01:00 PM – 03:00 PM",
     researchFocus: "Student Academic Advising (BBA-6) & Business Analytics",
     isAvailableToday: false,
-    avatarInitials: "UK"
+    avatarInitials: "DF"
   },
   {
     id: "fac-30",
-    name: "Mr. Arslan Sarwar",
+    name: "Demo Faculty 16",
     designation: "Batch Advisor",
     department: "Computer Science",
-    advisoryBatch: "SP23-BCS",
+    advisoryBatch: "Demo Cohort 05",
     advisorySeason: "Spring",
-    officeRoom: "Room C-104",
+    officeRoom: "Demo room",
     block: "Block C",
     floor: "1st Floor",
-    email: "arslan.sarwar@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 212",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Mon – Thu: 10:00 AM – 12:00 PM",
-    researchFocus: "Batch Academic Advising (SP23-BCS) & Core Programming",
+    researchFocus: "Batch Academic Advising (Demo Cohort) & Core Programming",
     isAvailableToday: true,
-    avatarInitials: "AS"
+    avatarInitials: "DF"
   },
   {
     id: "fac-31",
-    name: "Dr. Ahmed Sarwar",
+    name: "Demo Faculty 17",
     designation: "Batch Advisor",
     department: "Computer Science",
-    advisoryBatch: "Fa24-BCS",
+    advisoryBatch: "Demo Cohort 06",
     advisorySeason: "Fall",
-    officeRoom: "Room C-202",
+    officeRoom: "Demo room",
     block: "Block C",
     floor: "2nd Floor",
-    email: "ahmed.sarwar@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 214",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Tue / Thu: 11:30 AM – 01:30 PM",
-    researchFocus: "Batch Academic Advising (Fa24-BCS) & Machine Learning",
+    researchFocus: "Batch Academic Advising (Demo Cohort) & Machine Learning",
     isAvailableToday: true,
-    avatarInitials: "AS"
+    avatarInitials: "DF"
   },
   {
     id: "fac-16",
-    name: "Dr. Ahmed Bilal",
+    name: "Demo Faculty 18",
     designation: "Head of Department (HOD)",
     department: "Food Science",
-    officeRoom: "Room D-201 (Biosciences Wing)",
+    officeRoom: "Demo room",
     block: "Block D",
     floor: "2nd Floor",
-    email: "hod-fs@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 501",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Tue / Thu: 11:00 AM – 01:00 PM",
     researchFocus: "Food Preservation, Nutritional Biochemistry & Safety",
     isAvailableToday: true,
-    avatarInitials: "AB"
+    avatarInitials: "DF"
   },
   {
     id: "fac-17",
-    name: "Dr. Ali Raza",
+    name: "Demo Faculty 19",
     designation: "Head of Department (HOD)",
     department: "Chemistry",
-    officeRoom: "Room B-102 (Sciences Secretariat)",
+    officeRoom: "Demo room",
     block: "Block B",
     floor: "1st Floor",
-    email: "hod-chem@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 512",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Mon / Wed: 10:00 AM – 12:00 PM",
     researchFocus: "Analytical Chemistry, Catalysis & Polymer Synthesis",
     isAvailableToday: true,
-    avatarInitials: "AR"
+    avatarInitials: "DF"
   },
   {
     id: "fac-18",
-    name: "Dr. Akbar Siddiqui",
+    name: "Demo Faculty 20",
     designation: "Head of Department (HOD)",
     department: "Civil Engineering",
-    officeRoom: "Room B-201 (Civil Engg Wing)",
+    officeRoom: "Demo room",
     block: "Block B",
     floor: "2nd Floor",
-    email: "hod-civil@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 524",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Wed / Fri: 11:30 AM – 01:30 PM",
     researchFocus: "Structural Concrete Design & Geotechnical Infrastructure",
     isAvailableToday: true,
-    avatarInitials: "AS"
+    avatarInitials: "DF"
   },
   {
     id: "fac-19",
-    name: "Dr. Kamran Haider",
+    name: "Demo Faculty 21",
     designation: "Head of Department (HOD)",
     department: "Mathematics",
-    officeRoom: "Room A-204 (Math Faculty Office)",
+    officeRoom: "Demo room",
     block: "Block A",
     floor: "2nd Floor",
-    email: "hod-math@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 535",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Tue / Thu: 01:30 PM – 03:00 PM",
     researchFocus: "Computational Fluid Dynamics & Applied Differential Equations",
     isAvailableToday: true,
-    avatarInitials: "KH"
+    avatarInitials: "DF"
   },
   {
     id: "fac-20",
-    name: "Ms. Saima Noor",
+    name: "Demo Faculty 22",
     designation: "Lecturer",
     department: "Food Science",
-    officeRoom: "Room D-108",
+    officeRoom: "Demo room",
     block: "Block D",
     floor: "1st Floor",
-    email: "saima.noor@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 506",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Mon / Thu: 12:00 PM – 02:00 PM",
     researchFocus: "Dairy Processing & Clinical Nutrition Lab Courses",
     isAvailableToday: true,
-    avatarInitials: "SN"
+    avatarInitials: "DF"
   },
   {
     id: "fac-21",
-    name: "Mr. Bilal Shabir Qaisar",
+    name: "Demo Faculty 23",
     designation: "Lecturer",
     department: "Computer Science",
-    officeRoom: "Room C-109",
+    officeRoom: "Demo room",
     block: "Block C",
     floor: "1st Floor",
-    email: "bilal.shabir@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 252",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Mon / Wed: 10:00 AM – 12:00 PM",
     researchFocus: "Object-Oriented Software Design & Web Engineering",
     isAvailableToday: true,
-    avatarInitials: "BS"
+    avatarInitials: "DF"
   },
   {
     id: "fac-26",
-    name: "Ms. Ayesha Tariq",
+    name: "Demo Faculty 24",
     designation: "Lecturer",
     department: "Software Engineering",
-    officeRoom: "Room A-107",
+    officeRoom: "Demo room",
     block: "Block A",
     floor: "1st Floor",
-    email: "ayesha.tariq@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 254",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Tue / Thu: 11:00 AM – 01:00 PM",
     researchFocus: "Requirements Engineering & Human-Computer Interaction",
     isAvailableToday: true,
-    avatarInitials: "AT"
+    avatarInitials: "DF"
   },
   {
     id: "fac-27",
-    name: "Mr. Hassan Raza",
+    name: "Demo Faculty 25",
     designation: "Lecturer",
     department: "Electrical Engineering",
-    officeRoom: "Room B-106",
+    officeRoom: "Demo room",
     block: "Block B",
     floor: "1st Floor",
-    email: "hassan.raza@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 319",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Mon / Wed: 01:30 PM – 03:00 PM",
     researchFocus: "Circuit Analysis, Power Systems & Control Lab",
     isAvailableToday: true,
-    avatarInitials: "HR"
+    avatarInitials: "DF"
   },
   {
     id: "fac-28",
-    name: "Ms. Sana Malik",
+    name: "Demo Faculty 26",
     designation: "Lecturer",
     department: "Computer Science",
-    officeRoom: "Room C-110",
+    officeRoom: "Demo room",
     block: "Block C",
     floor: "1st Floor",
-    email: "sana.malik@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 258",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Wed / Fri: 10:30 AM – 12:30 PM",
     researchFocus: "Data Structures, Algorithms & Competitive Programming",
     isAvailableToday: true,
-    avatarInitials: "SM"
+    avatarInitials: "DF"
   },
   {
     id: "fac-29",
-    name: "Mr. Ali Shahzad",
+    name: "Demo Faculty 27",
     designation: "Lecturer",
     department: "Mechanical Engineering",
-    officeRoom: "Room B-108",
+    officeRoom: "Demo room",
     block: "Block B",
     floor: "1st Floor",
-    email: "ali.shahzad@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 545",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Tue / Thu: 09:30 AM – 11:30 AM",
     researchFocus: "Thermodynamics, CAD Modeling & Manufacturing Systems",
     isAvailableToday: true,
-    avatarInitials: "AS"
+    avatarInitials: "DF"
   },
   {
     id: "fac-22",
-    name: "Dr. Farah Naz",
+    name: "Demo Faculty 28",
     designation: "Associate Professor",
     department: "Chemistry",
-    officeRoom: "Room B-206",
+    officeRoom: "Demo room",
     block: "Block B",
     floor: "2nd Floor",
-    email: "farah.naz@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 518",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Mon / Wed: 01:00 PM – 02:30 PM",
     researchFocus: "Organic Reaction Mechanisms & Pharmaceutical Chemistry",
     isAvailableToday: true,
-    avatarInitials: "FN"
+    avatarInitials: "DF"
   },
   {
     id: "fac-23",
-    name: "Dr. Salman Qureshi",
+    name: "Demo Faculty 29",
     designation: "Tenured Professor",
     department: "Civil Engineering",
-    officeRoom: "Room B-208",
+    officeRoom: "Demo room",
     block: "Block B",
     floor: "2nd Floor",
-    email: "salman.qureshi@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 529",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Tue / Thu: 10:00 AM – 12:00 PM",
     researchFocus: "Transportation Geometrics & Urban Water Hydrology",
     isAvailableToday: true,
-    avatarInitials: "SQ"
+    avatarInitials: "DF"
   },
   {
     id: "fac-24",
-    name: "Dr. Zainab Bibi",
+    name: "Demo Faculty 30",
     designation: "Associate Professor",
     department: "Food Science",
-    officeRoom: "Room D-205",
+    officeRoom: "Demo room",
     block: "Block D",
     floor: "2nd Floor",
-    email: "zainab.bibi@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 509",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Wed / Fri: 09:30 AM – 11:30 AM",
     researchFocus: "Post-Harvest Food Biotechnology & Functional Foods",
     isAvailableToday: false,
-    avatarInitials: "ZB"
+    avatarInitials: "DF"
   },
   {
     id: "fac-25",
-    name: "Dr. Nasir Mehmood",
+    name: "Demo Faculty 31",
     designation: "Tenured Professor",
     department: "Mathematics",
-    officeRoom: "Room A-209",
+    officeRoom: "Demo room",
     block: "Block A",
     floor: "2nd Floor",
-    email: "nasir.mehmood@cuisahiwal.edu.pk",
-    phoneExtension: "Ext. 541",
+    email: "demo@example.edu.pk",
+    phoneExtension: "Not provided",
     consultationHours: "Mon / Thu: 11:00 AM – 01:00 PM",
     researchFocus: "Numerical Analysis, Linear Algebra & Cryptography",
     isAvailableToday: true,
-    avatarInitials: "NM"
+    avatarInitials: "DF"
   }
 ];
 
@@ -602,14 +602,14 @@ export const ADMINISTRATIVE_OFFICES: AdministrativeOffice[] = [
     id: "adm-6",
     name: "Admission Office",
     category: "Administration",
-    officeRoom: "Room A-102 (Admissions Wing)",
+    officeRoom: "Demo room",
     block: "Block A",
     floor: "1st Floor",
-    headOfficer: "Mr. Kamran Javed",
+    headOfficer: "Demo Office Contact",
     headTitle: "Admissions Officer",
-    email: "admissions@cuisahiwal.edu.pk",
-    phone: "+92 300 1234567",
-    phoneExtension: "Ext. 105",
+    email: "demo@example.edu.pk",
+    phone: "0000-0000000",
+    phoneExtension: "Not provided",
     workingHours: "08:30 AM – 04:30 PM (Mon – Fri)",
     currentTicketServing: 18,
     queueLength: 3,
@@ -625,14 +625,14 @@ export const ADMINISTRATIVE_OFFICES: AdministrativeOffice[] = [
     id: "adm-3",
     name: "Exam Office",
     category: "Academic Records",
-    officeRoom: "Room B-02 (Examinations Wing)",
+    officeRoom: "Demo room",
     block: "Block B",
     floor: "Ground Floor",
-    headOfficer: "Dr. Farooq Tariq",
+    headOfficer: "Demo Office Contact",
     headTitle: "Controller of Examinations",
-    email: "exams@cuisahiwal.edu.pk",
-    phone: "+92 311 9876543",
-    phoneExtension: "Ext. 410",
+    email: "demo@example.edu.pk",
+    phone: "0000-0000000",
+    phoneExtension: "Not provided",
     workingHours: "08:30 AM – 04:30 PM (Mon – Fri)",
     currentTicketServing: 19,
     queueLength: 2,
@@ -649,14 +649,14 @@ export const ADMINISTRATIVE_OFFICES: AdministrativeOffice[] = [
     id: "adm-2",
     name: "Accounts Office",
     category: "Finance & Accounts",
-    officeRoom: "Room AD-201 (Finance Arcade)",
+    officeRoom: "Demo room",
     block: "Admin Block",
     floor: "2nd Floor",
-    headOfficer: "Mr. Khurram Shahzad",
+    headOfficer: "Demo Office Contact",
     headTitle: "Treasurer & Accounts Officer",
-    email: "accounts@cuisahiwal.edu.pk",
-    phone: "+92 322 7654321",
-    phoneExtension: "Ext. 115",
+    email: "demo@example.edu.pk",
+    phone: "0000-0000000",
+    phoneExtension: "Not provided",
     workingHours: "09:00 AM – 03:30 PM (Mon – Fri)",
     currentTicketServing: 88,
     queueLength: 9,
@@ -673,14 +673,14 @@ export const ADMINISTRATIVE_OFFICES: AdministrativeOffice[] = [
     id: "adm-1",
     name: "Registrar Office",
     category: "Academic Records",
-    officeRoom: "Room C-101 (Academic Records)",
+    officeRoom: "Demo room",
     block: "Block C",
     floor: "1st Floor",
-    headOfficer: "Mr. Muhammad Nawaz",
+    headOfficer: "Demo Office Contact",
     headTitle: "Deputy Registrar",
-    email: "registrar@cuisahiwal.edu.pk",
-    phone: "+92 333 4567890",
-    phoneExtension: "Ext. 110",
+    email: "demo@example.edu.pk",
+    phone: "0000-0000000",
+    phoneExtension: "Not provided",
     workingHours: "08:30 AM – 04:30 PM (Mon – Fri)",
     currentTicketServing: 42,
     queueLength: 4,
@@ -697,14 +697,14 @@ export const ADMINISTRATIVE_OFFICES: AdministrativeOffice[] = [
     id: "adm-4",
     name: "Career Placement Cell",
     category: "Student Support",
-    officeRoom: "Room D-106",
+    officeRoom: "Demo room",
     block: "Block D",
     floor: "1st Floor",
-    headOfficer: "Ms. Sadia Perveen",
+    headOfficer: "Demo Office Contact",
     headTitle: "Director Career Services",
-    email: "careers@cuisahiwal.edu.pk",
-    phone: "+92 301 2345678",
-    phoneExtension: "Ext. 420",
+    email: "demo@example.edu.pk",
+    phone: "0000-0000000",
+    phoneExtension: "Not provided",
     workingHours: "09:00 AM – 04:00 PM (Mon – Fri)",
     currentTicketServing: 11,
     queueLength: 1,
@@ -721,14 +721,14 @@ export const ADMINISTRATIVE_OFFICES: AdministrativeOffice[] = [
     id: "adm-5",
     name: "Campus Medical Center",
     category: "Health & Safety",
-    officeRoom: "Room B-Ground-01 (Medical Dispensary)",
+    officeRoom: "Demo room",
     block: "Block B",
     floor: "Ground Floor",
-    headOfficer: "Dr. Zahida Khan",
+    headOfficer: "Demo Office Contact",
     headTitle: "Chief Medical Officer",
-    email: "medical@cuisahiwal.edu.pk",
-    phone: "+92 304 5550119",
-    phoneExtension: "Ext. 119",
+    email: "demo@example.edu.pk",
+    phone: "0000-0000000",
+    phoneExtension: "Not provided",
     workingHours: "24/7 On-Call Emergency Service",
     currentTicketServing: 6,
     queueLength: 0,
@@ -762,7 +762,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       hasSmartPodium: true
     },
     currentActivity: "CSC-354 Compiler Construction Lecture",
-    inCharge: "Dr. Munir Ahmad"
+    inCharge: "Demo Facility Contact"
   },
   {
     id: "rm-c201",
@@ -781,7 +781,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       hasSmartPodium: true
     },
     currentActivity: "Available / Free for Study",
-    inCharge: "Dr. Javed Iqbal"
+    inCharge: "Demo Facility Contact"
   },
   {
     id: "rm-c301",
@@ -801,7 +801,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       specialGear: "Dual 4K Laser Projectors, Ceiling Array Microphones, Video Conferencing"
     },
     currentActivity: "MS-CS Thesis Defense Colloquium",
-    inCharge: "CS Department Office"
+    inCharge: "Demo Facility Contact"
   },
 
   // Engineering Labs
@@ -823,7 +823,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       specialGear: "Core i7 Workstations, Dual Monitors, Linux/Windows Dual-boot"
     },
     currentActivity: "SE-4A Agile Scrum Lab",
-    inCharge: "Engr. Farhan Tariq"
+    inCharge: "Demo Facility Contact"
   },
   {
     id: "lab-ai-gpu",
@@ -843,7 +843,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       specialGear: "8x NVIDIA RTX 4090 Workstations, TurtleBot ROS Hardware, CUDA Cluster"
     },
     currentActivity: "Available for Student AI Research",
-    inCharge: "Dr. Ayesha Malik"
+    inCharge: "Demo Facility Contact"
   },
   {
     id: "lab-cisco",
@@ -863,7 +863,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       specialGear: "Cisco 2900 Series Routers & Catalysts Racks, Packet Sniffing Bench"
     },
     currentActivity: "CNS-411 Ethical Hacking Practical",
-    inCharge: "Engr. Bilal Khalid"
+    inCharge: "Demo Facility Contact"
   },
 
   // Block A - Natural Sciences & Engineering
@@ -884,7 +884,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       hasSmartPodium: true
     },
     currentActivity: "Available for Study",
-    inCharge: "Natural Sciences Dept"
+    inCharge: "Demo Facility Contact"
   },
   {
     id: "rm-a201",
@@ -903,7 +903,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       hasSmartPodium: false
     },
     currentActivity: "EEE-211 Electronic Devices",
-    inCharge: "Electrical Eng Dept"
+    inCharge: "Demo Facility Contact"
   },
 
   // Block D - Management Sciences & Central Concourse
@@ -924,11 +924,11 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       hasSmartPodium: true
     },
     currentActivity: "Available / Free for Study",
-    inCharge: "Management Sciences Dept"
+    inCharge: "Demo Facility Contact"
   },
   {
     id: "rm-d-aud",
-    roomCode: "Main Campus Auditorium",
+    roomCode: "Demo Auditorium",
     name: "Quaid-e-Azam Grand Auditorium",
     type: "Auditorium",
     block: "Block D",
@@ -944,7 +944,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       specialGear: "Concert PA System, Motorized 20-Foot Drop Screen, Theatrical Stage Lights"
     },
     currentActivity: "Sports Week 2026 Orientation Prep",
-    inCharge: "Directorate of Student Affairs"
+    inCharge: "Demo Facility Contact"
   },
   // Additional Block A, B, C, D Classrooms for complete floor-by-floor directory
   {
@@ -964,7 +964,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       hasSmartPodium: false
     },
     currentActivity: "PHY-101 Applied Physics",
-    inCharge: "Natural Sciences Dept"
+    inCharge: "Demo Facility Contact"
   },
   {
     id: "rm-b01",
@@ -983,7 +983,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       hasSmartPodium: true
     },
     currentActivity: "BEE-1A Basic Electronics",
-    inCharge: "Electrical Eng Dept"
+    inCharge: "Demo Facility Contact"
   },
   {
     id: "rm-b101",
@@ -1002,7 +1002,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       hasSmartPodium: true
     },
     currentActivity: "BEE-3A Circuits Analysis",
-    inCharge: "Electrical Eng Dept"
+    inCharge: "Demo Facility Contact"
   },
   {
     id: "rm-b202",
@@ -1022,7 +1022,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       specialGear: "SolidWorks & AutoCAD Workstations"
     },
     currentActivity: "Mechanical Modeling Practical",
-    inCharge: "Mechanical Eng Dept"
+    inCharge: "Demo Facility Contact"
   },
   {
     id: "rm-c101",
@@ -1041,7 +1041,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       hasSmartPodium: true
     },
     currentActivity: "CSC-322 Operating Systems",
-    inCharge: "Dr. Muhammad Asim"
+    inCharge: "Demo Facility Contact"
   },
   {
     id: "rm-c102",
@@ -1060,7 +1060,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       hasSmartPodium: false
     },
     currentActivity: "CSC-371 Software Engineering",
-    inCharge: "Dr. Majid Hussain"
+    inCharge: "Demo Facility Contact"
   },
   {
     id: "rm-d202",
@@ -1079,7 +1079,7 @@ export const CLASSROOMS_LABS: ClassroomLab[] = [
       hasSmartPodium: true
     },
     currentActivity: "BBA-6A Quantitative Methods",
-    inCharge: "Management Sciences Dept"
+    inCharge: "Demo Facility Contact"
   }
 ];
 
@@ -1089,13 +1089,13 @@ export const LIBRARY_INTELLIGENCE: LibraryStatus = {
   collaborativePodsTotal: 6,
   collaborativePodsAvailable: 2,
   openingHours: "08:00 AM – 09:30 PM (Mon – Sat)",
-  librarianOnDuty: "Mr. Tariq Bashir (Chief Librarian)",
+  librarianOnDuty: "Demo Library Contact",
   catalog: [
     {
       id: "bk-1",
       isbn: "978-0321486813",
       title: "Compilers: Principles, Techniques, and Tools (Dragon Book)",
-      authors: "Alfred V. Aho, Monica S. Lam, Ravi Sethi, Jeffrey D. Ullman",
+      authors: "Demo Authors",
       edition: "2nd Edition (Pearson)",
       category: "Computer Science",
       shelfLocation: "Shelf CS-04 (2nd Floor)",
@@ -1109,7 +1109,7 @@ export const LIBRARY_INTELLIGENCE: LibraryStatus = {
       id: "bk-2",
       isbn: "978-1119800361",
       title: "Operating System Concepts",
-      authors: "Abraham Silberschatz, Peter B. Galvin, Greg Gagne",
+      authors: "Demo Authors",
       edition: "10th Edition (Wiley)",
       category: "Computer Science",
       shelfLocation: "Shelf CS-08 (2nd Floor)",
@@ -1123,7 +1123,7 @@ export const LIBRARY_INTELLIGENCE: LibraryStatus = {
       id: "bk-3",
       isbn: "978-0262033848",
       title: "Introduction to Algorithms (CLRS)",
-      authors: "Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest, Clifford Stein",
+      authors: "Demo Authors",
       edition: "3rd Edition (MIT Press)",
       category: "Computer Science",
       shelfLocation: "Shelf CS-02 (2nd Floor)",
@@ -1137,7 +1137,7 @@ export const LIBRARY_INTELLIGENCE: LibraryStatus = {
       id: "bk-4",
       isbn: "978-0132350884",
       title: "Clean Code: A Handbook of Agile Software Craftsmanship",
-      authors: "Robert C. Martin",
+      authors: "Demo Authors",
       edition: "1st Edition (Prentice Hall)",
       category: "Computer Science",
       shelfLocation: "Shelf CS-11 (2nd Floor)",
@@ -1151,7 +1151,7 @@ export const LIBRARY_INTELLIGENCE: LibraryStatus = {
       id: "bk-5",
       isbn: "978-0262035613",
       title: "Deep Learning",
-      authors: "Ian Goodfellow, Yoshua Bengio, Aaron Courville",
+      authors: "Demo Authors",
       edition: "Adaptive Computation (MIT Press)",
       category: "Computer Science",
       shelfLocation: "Shelf CS-15 (2nd Floor)",
@@ -1165,7 +1165,7 @@ export const LIBRARY_INTELLIGENCE: LibraryStatus = {
       id: "bk-6",
       isbn: "978-0073380445",
       title: "Fundamentals of Electric Circuits",
-      authors: "Charles K. Alexander, Matthew N.O. Sadiku",
+      authors: "Demo Authors",
       edition: "5th Edition (McGraw-Hill)",
       category: "Electrical Eng",
       shelfLocation: "Shelf EE-03 (1st Floor)",
@@ -1192,8 +1192,8 @@ export const FLOOR_BLUEPRINTS: Record<string, FloorBlueprintLayout> = {
       { code: "Restrooms", name: "Faculty & Student Restrooms", type: "amenity", gridCol: "col-span-1" },
       { code: "Room C-202", name: "BCS-5A Lecture Room", type: "classroom", gridCol: "col-span-2", statusText: "Class in Session" },
       { code: "Room C-204", name: "Smart Lecture Hall (BCS-7C)", type: "classroom", gridCol: "col-span-2", statusText: "Compiler Construction" },
-      { code: "Room C-205", name: "Dr. Javed Iqbal (Batch Advisor)", type: "office", gridCol: "col-span-1", statusText: "Office Open" },
-      { code: "Room C-208", name: "Dr. Ayesha Malik (Faculty Office)", type: "office", gridCol: "col-span-1", statusText: "Office Open" },
+      { code: "Room C-205", name: "Demo Faculty 04 (Batch Advisor)", type: "office", gridCol: "col-span-1", statusText: "Office Open" },
+      { code: "Room C-208", name: "Demo Faculty 06 (Faculty Office)", type: "office", gridCol: "col-span-1", statusText: "Office Open" },
       { code: "Student Lounge", name: "CS Collaborative Quad Hub", type: "hall", gridCol: "col-span-2", statusText: "Open 24/7" }
     ]
   },
@@ -1204,7 +1204,7 @@ export const FLOOR_BLUEPRINTS: Record<string, FloorBlueprintLayout> = {
     emergencyExits: "East Fire Stairwell",
     rooms: [
       { code: "Stairs / Lobby", name: "Central Staircase Access", type: "amenity", gridCol: "col-span-1" },
-      { code: "Room C-301", name: "HOD Secretariat & Dr. Munir Office", type: "office", gridCol: "col-span-2", statusText: "In Office" },
+      { code: "Room C-301", name: "Demo faculty office", type: "office", gridCol: "col-span-2", statusText: "In Office" },
       { code: "Room C-302", name: "Postgraduate Research Suite", type: "lab", gridCol: "col-span-2", statusText: "MS-CS Research" },
       { code: "Executive Hall", name: "Executive Seminar Hall C-301", type: "hall", gridCol: "col-span-3", statusText: "Thesis Defense" }
     ]
@@ -1261,7 +1261,7 @@ export const CAMPUS_STATISTICS: {
     { label: "Classrooms & Theaters", value: "68", sublabel: "Multimedia & smart lecture rooms" },
     { label: "Specialized Labs", value: "24", sublabel: "Computing, AI/GPU, Cisco & Engineering" },
     { label: "Central Library Capacity", value: "140 Desks", sublabel: "Plus 6 collaborative study pods & 42k+ volumes" },
-    { label: "University Fleet", value: "18 Buses", sublabel: "City commuter lines & intra-campus shuttles" },
+    { label: "Demo fleet", value: "18 Buses", sublabel: "City commuter lines & intra-campus shuttles" },
     { label: "Student Societies", value: "16 Active", sublabel: "Tech, Sports, Literary & Entrepreneurship" }
   ],
   departments: [
@@ -1405,7 +1405,7 @@ export const CAMPUS_LABS_DIRECTORY: CampusLabItem[] = [
     floor: "1st Floor",
     seats: 50,
     computersCount: 50,
-    inCharge: "Engr. Farhan Tariq",
+    inCharge: "Demo Facility Contact",
     description: "Computer lab for coding classes, software practice, and student lab exams.",
     hasWifi: true,
     hasAC: true,
@@ -1418,7 +1418,7 @@ export const CAMPUS_LABS_DIRECTORY: CampusLabItem[] = [
     floor: "G Floor",
     seats: 45,
     computersCount: 45,
-    inCharge: "Dr. Ayesha Malik",
+    inCharge: "Demo Facility Contact",
     description: "Ground floor computer lab with fast campus internet and dual-boot systems.",
     hasWifi: true,
     hasAC: true,
@@ -1431,7 +1431,7 @@ export const CAMPUS_LABS_DIRECTORY: CampusLabItem[] = [
     floor: "2nd Floor",
     seats: 40,
     computersCount: 0,
-    inCharge: "Dr. Tariq Mehmood",
+    inCharge: "Demo Facility Contact",
     description: "Physics experiment benches for optics, mechanics, and basic circuits.",
     hasWifi: true,
     hasAC: true,
@@ -1444,7 +1444,7 @@ export const CAMPUS_LABS_DIRECTORY: CampusLabItem[] = [
     floor: "1st Floor",
     seats: 36,
     computersCount: 0,
-    inCharge: "Dr. Sanaullah",
+    inCharge: "Demo Facility Contact",
     description: "Life sciences laboratory equipped with microscopes and clean lab benches.",
     hasWifi: true,
     hasAC: true,
@@ -1457,7 +1457,7 @@ export const CAMPUS_LABS_DIRECTORY: CampusLabItem[] = [
     floor: "1st Floor",
     seats: 38,
     computersCount: 0,
-    inCharge: "Dr. Nadia Bibi",
+    inCharge: "Demo Facility Contact",
     description: "Chemistry practical hall with safety hoods, glassware, and water stations.",
     hasWifi: true,
     hasAC: true,
@@ -1470,7 +1470,7 @@ export const CAMPUS_LABS_DIRECTORY: CampusLabItem[] = [
     floor: "G Floor",
     seats: 50,
     computersCount: 50,
-    inCharge: "Engr. Bilal Khan",
+    inCharge: "Demo Facility Contact",
     description: "Software and artificial intelligence lab used for senior projects.",
     hasWifi: true,
     hasAC: true,
@@ -1483,7 +1483,7 @@ export const CAMPUS_LABS_DIRECTORY: CampusLabItem[] = [
     floor: "2nd Floor",
     seats: 45,
     computersCount: 45,
-    inCharge: "Engr. Bilal Khalid",
+    inCharge: "Demo Facility Contact",
     description: "Networking lab with routers, switches, and computer security test racks.",
     hasWifi: true,
     hasAC: true,

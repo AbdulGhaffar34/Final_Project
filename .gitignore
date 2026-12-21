@@ -139,3 +139,6 @@ playwright-report/
 /SmartEdu_*.zip
 /SmartEdu_*_Hotfix/
 /scratch/
+
+# Private staff provisioning files
+seed_staff.local.*

@@ -1,3 +1,4 @@
+import { UniversityBrand } from "../components/ui/UniversityBrand";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -59,6 +60,7 @@ export function VerifyEmailPage() {
   return (
     <main className="subtle-grid flex min-h-dvh items-center justify-center px-4 py-10">
       <section className="panel w-full max-w-md p-7 sm:p-8">
+        <UniversityBrand />
         <h1 className="text-2xl font-bold">Email verification</h1>
         <div
           className={`mt-6 rounded-xl border p-4 text-sm ${

@@ -1,7 +1,7 @@
 """Fail-closed identity state validation for all distributed user API requests.
 
 Service JWTs and public routes remain validated by existing application dependencies.
-Production ALWAYS enforces the check; local tests opt in with SMARTEDU_LIVE_AUTH_CHECK=1.
+Application runtimes enforce the check; isolated tests opt in with SMARTEDU_LIVE_AUTH_CHECK=1.
 """
 from __future__ import annotations
 import os
@@ -12,14 +12,14 @@ from starlette.responses import JSONResponse
 
 class LiveAccessMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
-        production = os.getenv("ENVIRONMENT", "development").lower() in {"production", "prod", "staging"}
-        enabled = production or os.getenv("SMARTEDU_LIVE_AUTH_CHECK", "0").lower() in {"1", "true", "yes"}
+        test = os.getenv("ENVIRONMENT", "development").lower() == "test"
+        enabled = not test or os.getenv("SMARTEDU_LIVE_AUTH_CHECK", "0").lower() in {"1", "true", "yes"}
         if not enabled:
             return await call_next(request)
         authorization = request.headers.get("authorization", "")
-        if not authorization.startswith("Bearer "):
+        scheme, _, token = authorization.partition(" ")
+        if scheme.lower() != "bearer":
             return await call_next(request)
-        token = authorization.partition(" ")[2]
         try:
             header = jwt.get_unverified_header(token)
         except jwt.PyJWTError:
@@ -38,9 +38,7 @@ class LiveAccessMiddleware(BaseHTTPMiddleware):
             if response.status_code != 200:
                 return JSONResponse({"detail": "Live identity verification unavailable"}, status_code=503)
             body = response.json()
-            claims = jwt.decode(token, options={"verify_signature": False, "verify_aud": False})
-            if body.get("active") is not True or body.get("user_id") != claims.get("sub") or \
-                sorted(body.get("roles", [])) != sorted(str(x).lower() for x in claims.get("roles", [])):
+            if body.get("active") is not True:
                 return JSONResponse({"detail": "Access was revoked"}, status_code=401)
         except (httpx.HTTPError, ValueError, KeyError, TypeError, jwt.PyJWTError):
             return JSONResponse({"detail": "Live identity verification unavailable"}, status_code=503)

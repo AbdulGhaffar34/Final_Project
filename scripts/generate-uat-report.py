@@ -42,7 +42,7 @@ def main() -> int:
     )
 
     lines = [
-        "# Smart Education Platform — UAT Report",
+        "# IUB Academic Portal — UAT Report",
         "",
         f"- **Run ID:** `{run.run_id}`",
         f"- **Release:** `{run.release_tag}`",

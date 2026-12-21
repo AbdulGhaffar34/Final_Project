@@ -3,7 +3,6 @@ const path = require('node:path');
 const { chromium, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
 const root = path.resolve(__dirname, '../../..');
-const secrets = JSON.parse(fs.readFileSync(path.join(root, '.integration/runtime/secrets.json'), 'utf8'));
 const fixtures = JSON.parse(fs.readFileSync(path.join(root, '.integration/runtime/demo-fixtures.json'), 'utf8'));
 const output = path.join(root, 'artifacts/browser');
 const base = process.env.SMARTEDU_FRONTEND_URL || 'http://localhost:5173';
@@ -23,8 +22,12 @@ const routes = {
     page.on('pageerror', error => errors.push(error.message));
     page.on('response', response => { if (response.status() >= 400 && !response.url().includes('/auth/refresh')) errors.push(`${response.status()} ${new URL(response.url()).pathname}`); });
     await page.goto(`${base}/login`);
-    await page.getByLabel('Email').fill(`${role}@demo.example.edu`);
-    await page.getByLabel('Password').fill(secrets[role === 'admin' ? 'DEMO_PASSWORD' : `${role.toUpperCase()}_PASSWORD`]);
+    const prefix = 'SMARTEDU_E2E_' + role.toUpperCase();
+    const email = process.env[prefix + '_EMAIL'];
+    const password = process.env[prefix + '_PASSWORD'];
+    if (!email || !password) throw new Error('Supply private ' + role + ' verification credentials.');
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill(password);
     await page.getByRole('button', { name: /sign in/i }).click();
     await page.waitForURL(`**/app/${role}`, { timeout: 20000 });
     for (const route of [...routes[role].map(suffix => `/app/${role}${suffix}`), '/app/notifications', '/app/profile']) {

@@ -29,38 +29,38 @@ export const FACULTY_TIME_SLOTS: ClassAttendanceSlotOption[] = [
 ];
 
 const BCS_7C_STUDENTS: FacultyClassRosterStudent[] = [
-  { studentId: "stu-7c-101", rollNo: "SP23-BCS-101", name: "Hamza Tariq", email: "sp23-bcs-101@cuisahiwal.edu.pk" },
-  { studentId: "stu-7c-112", rollNo: "SP23-BCS-112", name: "Ayesha Siddiqa", email: "sp23-bcs-112@cuisahiwal.edu.pk" },
-  { studentId: "stu-7c-118", rollNo: "SP23-BCS-118", name: "Bilal Ahmed Raza", email: "sp23-bcs-118@cuisahiwal.edu.pk" },
-  { studentId: "stu-7c-124", rollNo: "SP23-BCS-124", name: "Fatima Noor", email: "sp23-bcs-124@cuisahiwal.edu.pk" },
-  { studentId: "stu-7c-131", rollNo: "SP23-BCS-131", name: "Usman Ghani", email: "sp23-bcs-131@cuisahiwal.edu.pk" },
-  { studentId: "stu-7c-139", rollNo: "SP23-BCS-139", name: "Zainab Khalid", email: "sp23-bcs-139@cuisahiwal.edu.pk" },
-  { studentId: "stu-7c-145", rollNo: "SP23-BCS-145", name: "Muhammad Saad", email: "sp23-bcs-145@cuisahiwal.edu.pk" },
-  { studentId: "stu-7c-155", rollNo: "SP23-BCS-155", name: "Hira Mansoor", email: "sp23-bcs-155@cuisahiwal.edu.pk" },
-  { studentId: "stu-7c-162", rollNo: "SP23-BCS-162", name: "Daniyal Farooq", email: "sp23-bcs-162@cuisahiwal.edu.pk" },
-  { studentId: "stu-7c-170", rollNo: "SP23-BCS-170", name: "Maryam Nawazish", email: "sp23-bcs-170@cuisahiwal.edu.pk" }
+  { studentId: "stu-7c-101", rollNo: "IUB-DEMO-101", name: "Demo Student 101", email: "demo-student-101@example.edu.pk" },
+  { studentId: "stu-7c-112", rollNo: "IUB-DEMO-102", name: "Demo Student 102", email: "demo-student-102@example.edu.pk" },
+  { studentId: "stu-7c-118", rollNo: "IUB-DEMO-103", name: "Demo Student 103", email: "demo-student-103@example.edu.pk" },
+  { studentId: "stu-7c-124", rollNo: "IUB-DEMO-104", name: "Demo Student 104", email: "demo-student-104@example.edu.pk" },
+  { studentId: "stu-7c-131", rollNo: "IUB-DEMO-105", name: "Demo Student 105", email: "demo-student-105@example.edu.pk" },
+  { studentId: "stu-7c-139", rollNo: "IUB-DEMO-106", name: "Demo Student 106", email: "demo-student-106@example.edu.pk" },
+  { studentId: "stu-7c-145", rollNo: "IUB-DEMO-107", name: "Demo Student 107", email: "demo-student-107@example.edu.pk" },
+  { studentId: "stu-7c-155", rollNo: "IUB-DEMO-108", name: "Demo Student 108", email: "demo-student-108@example.edu.pk" },
+  { studentId: "stu-7c-162", rollNo: "IUB-DEMO-109", name: "Demo Student 109", email: "demo-student-109@example.edu.pk" },
+  { studentId: "stu-7c-170", rollNo: "IUB-DEMO-110", name: "Demo Student 110", email: "demo-student-110@example.edu.pk" }
 ];
 
 const BCS_7A_STUDENTS: FacultyClassRosterStudent[] = [
-  { studentId: "stu-7a-004", rollNo: "SP23-BCS-004", name: "Ali Hassan Bajwa", email: "sp23-bcs-004@cuisahiwal.edu.pk" },
-  { studentId: "stu-7a-011", rollNo: "SP23-BCS-011", name: "Maham Javed", email: "sp23-bcs-011@cuisahiwal.edu.pk" },
-  { studentId: "stu-7a-019", rollNo: "SP23-BCS-019", name: "Talha Mehmood", email: "sp23-bcs-019@cuisahiwal.edu.pk" },
-  { studentId: "stu-7a-027", rollNo: "SP23-BCS-027", name: "Sana Waqar", email: "sp23-bcs-027@cuisahiwal.edu.pk" },
-  { studentId: "stu-7a-034", rollNo: "SP23-BCS-034", name: "Fawad Irshad", email: "sp23-bcs-034@cuisahiwal.edu.pk" },
-  { studentId: "stu-7a-042", rollNo: "SP23-BCS-042", name: "Amina Sohail", email: "sp23-bcs-042@cuisahiwal.edu.pk" },
-  { studentId: "stu-7a-049", rollNo: "SP23-BCS-049", name: "Zohaib Akhtar", email: "sp23-bcs-049@cuisahiwal.edu.pk" },
-  { studentId: "stu-7a-056", rollNo: "SP23-BCS-056", name: "Laiba Arshad", email: "sp23-bcs-056@cuisahiwal.edu.pk" }
+  { studentId: "stu-7a-004", rollNo: "IUB-DEMO-111", name: "Demo Student 111", email: "demo-student-111@example.edu.pk" },
+  { studentId: "stu-7a-011", rollNo: "IUB-DEMO-112", name: "Demo Student 112", email: "demo-student-112@example.edu.pk" },
+  { studentId: "stu-7a-019", rollNo: "IUB-DEMO-113", name: "Demo Student 113", email: "demo-student-113@example.edu.pk" },
+  { studentId: "stu-7a-027", rollNo: "IUB-DEMO-114", name: "Demo Student 114", email: "demo-student-114@example.edu.pk" },
+  { studentId: "stu-7a-034", rollNo: "IUB-DEMO-115", name: "Demo Student 115", email: "demo-student-115@example.edu.pk" },
+  { studentId: "stu-7a-042", rollNo: "IUB-DEMO-116", name: "Demo Student 116", email: "demo-student-116@example.edu.pk" },
+  { studentId: "stu-7a-049", rollNo: "IUB-DEMO-117", name: "Demo Student 117", email: "demo-student-117@example.edu.pk" },
+  { studentId: "stu-7a-056", rollNo: "IUB-DEMO-118", name: "Demo Student 118", email: "demo-student-118@example.edu.pk" }
 ];
 
 const BCS_8B_STUDENTS: FacultyClassRosterStudent[] = [
-  { studentId: "stu-8b-203", rollNo: "FA22-BCS-203", name: "Omer Hayat", email: "fa22-bcs-203@cuisahiwal.edu.pk" },
-  { studentId: "stu-8b-210", rollNo: "FA22-BCS-210", name: "Khadija Nadeem", email: "fa22-bcs-210@cuisahiwal.edu.pk" },
-  { studentId: "stu-8b-216", rollNo: "FA22-BCS-216", name: "Rehan Aslam", email: "fa22-bcs-216@cuisahiwal.edu.pk" },
-  { studentId: "stu-8b-225", rollNo: "FA22-BCS-225", name: "Noor-ul-Ain", email: "fa22-bcs-225@cuisahiwal.edu.pk" },
-  { studentId: "stu-8b-233", rollNo: "FA22-BCS-233", name: "Salman Haider", email: "fa22-bcs-233@cuisahiwal.edu.pk" },
-  { studentId: "stu-8b-241", rollNo: "FA22-BCS-241", name: "Iqra Riaz", email: "fa22-bcs-241@cuisahiwal.edu.pk" },
-  { studentId: "stu-8b-248", rollNo: "FA22-BCS-248", name: "Waleed Zafar", email: "fa22-bcs-248@cuisahiwal.edu.pk" },
-  { studentId: "stu-8b-259", rollNo: "FA22-BCS-259", name: "Mahnoor Tariq", email: "fa22-bcs-259@cuisahiwal.edu.pk" }
+  { studentId: "stu-8b-203", rollNo: "IUB-DEMO-119", name: "Demo Student 119", email: "demo-student-119@example.edu.pk" },
+  { studentId: "stu-8b-210", rollNo: "IUB-DEMO-120", name: "Demo Student 120", email: "demo-student-120@example.edu.pk" },
+  { studentId: "stu-8b-216", rollNo: "IUB-DEMO-121", name: "Demo Student 121", email: "demo-student-121@example.edu.pk" },
+  { studentId: "stu-8b-225", rollNo: "IUB-DEMO-122", name: "Demo Student 122", email: "demo-student-122@example.edu.pk" },
+  { studentId: "stu-8b-233", rollNo: "IUB-DEMO-123", name: "Demo Student 123", email: "demo-student-123@example.edu.pk" },
+  { studentId: "stu-8b-241", rollNo: "IUB-DEMO-124", name: "Demo Student 124", email: "demo-student-124@example.edu.pk" },
+  { studentId: "stu-8b-248", rollNo: "IUB-DEMO-125", name: "Demo Student 125", email: "demo-student-125@example.edu.pk" },
+  { studentId: "stu-8b-259", rollNo: "IUB-DEMO-126", name: "Demo Student 126", email: "demo-student-126@example.edu.pk" }
 ];
 
 export const FACULTY_CLASSES: FacultyClassInfo[] = [

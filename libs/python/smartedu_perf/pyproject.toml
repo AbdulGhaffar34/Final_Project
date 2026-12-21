@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "smartedu-perf"
 version = "0.1.0"
-description = "Performance and scalability utilities for Smart Education Platform."
+description = "Performance and scalability utilities for IUB Academic Portal."
 requires-python = ">=3.11"
 dependencies = [
   "pydantic>=2.8,<3",

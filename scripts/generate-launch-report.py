@@ -20,7 +20,7 @@ def main() -> int:
     gate = evaluate_launch(launch)
 
     lines = [
-        "# Smart Education Platform — Production Launch Report",
+        "# IUB Academic Portal — Production Launch Report",
         "",
         f"- **Launch ID:** `{launch.launch_id}`",
         f"- **Release:** `{launch.release_tag}`",

@@ -46,7 +46,7 @@ class SecuritySettings(BaseSettings):
     refresh_cookie_name: str = Field(default="sep_refresh", alias="REFRESH_COOKIE_NAME")
     refresh_cookie_path: str = Field(default="/api/v1/identity/auth", alias="REFRESH_COOKIE_PATH")
     refresh_cookie_secure: bool = Field(default=False, alias="REFRESH_COOKIE_SECURE")
-    refresh_cookie_samesite: str = Field(default="strict", alias="REFRESH_COOKIE_SAMESITE")
+    refresh_cookie_samesite: str = Field(default="lax", alias="REFRESH_COOKIE_SAMESITE")
     refresh_cookie_max_age_seconds: int = Field(
         default=604800, ge=300, alias="REFRESH_COOKIE_MAX_AGE_SECONDS"
     )

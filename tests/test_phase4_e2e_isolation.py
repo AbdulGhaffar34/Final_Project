@@ -9,44 +9,24 @@ Verifies strict multi-tenant boundary on student_id across:
 """
 
 import io
-import os
+import secrets
 import uuid
-from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
-import jwt
 import pytest
 from fastapi.testclient import TestClient
 
-STUDENT_A_ID = uuid.UUID("11111111-1111-1111-1111-111111111111")
-STUDENT_B_ID = uuid.UUID("22222222-2222-2222-2222-222222222222")
-
-
-def mint_token(user_id: uuid.UUID, roles: list[str] | None = None) -> str:
-    now = datetime.now(UTC)
-    payload = {
-        "sub": str(user_id),
-        "type": "access",
-        "roles": roles or ["student"],
-        "permissions": [],
-        "jti": uuid.uuid4().hex,
-        "iss": "http://localhost:8001",
-        "aud": "smart-education-api",
-        "iat": now,
-        "nbf": now,
-        "exp": now + timedelta(hours=2),
-    }
-    return jwt.encode(
-        payload,
-        Path(os.environ["JWT_PRIVATE_KEY_FILE"]).read_bytes(),
-        algorithm="RS256",
-        headers={"kid": os.environ["JWT_KEY_ID"], "typ": "at+jwt"},
+def register_student(client: TestClient) -> dict[str, str]:
+    response = client.post(
+        "/api/v1/identity/auth/register",
+        json={
+            "email": f"isolation-{uuid.uuid4().hex}@example.edu",
+            "full_name": "Isolation Test",
+            "password": secrets.token_urlsafe(24) + "!Aa7",
+            "campus": "Abbasia Campus",
+        },
     )
-
-
-def auth_header(user_id: uuid.UUID) -> dict[str, str]:
-    token = mint_token(user_id)
-    return {"Authorization": f"Bearer {token}"}
+    assert response.status_code == 201
+    return {"Authorization": "Bearer " + response.json()["access_token"]}
 
 
 @pytest.fixture
@@ -60,8 +40,8 @@ def test_student_data_isolation(client):
     print("PHASE 4 SECURITY VERIFICATION: STRICT MULTI-TENANT ISOLATION")
     print("========================================================")
 
-    headers_a = auth_header(STUDENT_A_ID)
-    headers_b = auth_header(STUDENT_B_ID)
+    headers_a = register_student(client)
+    headers_b = register_student(client)
 
     test_run_id = uuid.uuid4().hex[:6]
 

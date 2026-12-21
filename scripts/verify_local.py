@@ -44,7 +44,7 @@ def main():
     records = {record["component"]: record for record in previous + results}
     lines += [f"| {r['component']} | {r['status']} | {r['seconds']}s | {r['summary'].replace('|', '/')} |" for r in records.values()]
     lines += ["", "Exact commands/environment: `artifacts/verification/results.json`. Full failure reasons and skip reasons: `artifacts/verification/<component>.log`."]
-    (ROOT / "docs/integration/TEST_RESULTS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (output / "TEST_RESULTS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return int(any(r["status"] == "FAIL" for r in results))
 
 

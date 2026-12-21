@@ -1,3 +1,4 @@
+import { UniversityBrand } from "../components/ui/UniversityBrand";
 import { Link } from "react-router-dom";
 import { Compass, ArrowLeft, Home } from "lucide-react";
 
@@ -9,6 +10,7 @@ export function NotFoundPage() {
           <Compass size={32} aria-hidden="true" />
         </div>
         <p className="mt-4 text-xs font-bold tracking-widest text-primary-ink uppercase">HTTP 404</p>
+        <UniversityBrand />
         <h1 className="mt-2 text-2xl font-bold">Page Not Found</h1>
         <p className="mt-3 text-sm leading-6 text-muted">
           The requested route or resource does not exist, has been archived, or moved to a new address.

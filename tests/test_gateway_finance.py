@@ -20,8 +20,8 @@ def test_bulk_billing_and_student_payment(gateway):
             assert response.status_code == 200, response.text
             return {**origin, "Authorization": f"Bearer {response.json()['access_token']}"}
 
-        admin = login("admin@smartedu.local", "AdminPass123!")
-        student = login("BCS-155", "StudentPass123!")
+        admin = login(*gateway.test_credentials["admin"])
+        student = login(*gateway.test_credentials["student"])
         overview = client.get(f"{root}/portal/my-account", headers=student)
         assert overview.status_code == 200, overview.text
         student_id = overview.json()["account"]["student_user_id"]

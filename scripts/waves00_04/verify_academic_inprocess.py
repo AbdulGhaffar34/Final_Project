@@ -23,7 +23,7 @@ with sessionmaker(bind=engine,expire_on_commit=False)() as db:
     sem=svc.create(Semester,SemesterWrite(academic_year_id=y.id,number=1,name='Fall',starts_on=date(2026,8,10),ends_on=date(2026,12,31)))
     c=svc.create(Course,CourseWrite(program_id=p.id,code='CSE101',title='Intro to Computing',credits=3,semester_number=1))
     section=svc.create(Section,SectionWrite(course_id=c.id,semester_id=sem.id,code='A',capacity=55))
-    st=svc.create(StudentAcademicProfile,StudentProfileWrite(external_user_id=uuid.uuid4(),student_number='CIIT-001',program_id=p.id,admission_year_id=y.id,current_semester=1))
+    st=svc.create(StudentAcademicProfile,StudentProfileWrite(external_user_id=uuid.uuid4(),student_number='IUB-DEMO-001',program_id=p.id,admission_year_id=y.id,current_semester=1))
     tch=svc.create(TeacherAcademicProfile,TeacherProfileWrite(external_user_id=uuid.uuid4(),employee_number='T-1',department_id=d.id,designation='Lecturer'))
     enrolled=svc.enroll(st.id,section.id)
     assigned=svc.assign(tch.id,section.id)

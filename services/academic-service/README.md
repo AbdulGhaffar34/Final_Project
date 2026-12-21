@@ -66,8 +66,9 @@ cached key. Production uses an HTTPS issuer and trusted transport for JWKS.
 
 ## API and domain
 
-See the [Academic API contract](../../docs/api/academic-service.md) for routes,
-authorization, identifiers, validation, and status transitions.
+Open the local Academic service's `/docs` for endpoint schemas. The
+[route definitions](app/api/v1/) and [schemas](app/schemas/academic.py) are
+the source of truth for academic records and relationships.
 
 ```text
 app/api/          HTTP routing and dependencies

@@ -169,7 +169,7 @@ export function TimetableSlotModal({ slot, mode, signedInRole = null, onClose }:
   const googleDetails = encodeURIComponent(
     `Teacher: ${slot.instructorName}\nRoom: ${slot.room} (${slot.block}, ${slot.floor})`
   );
-  const googleLocation = encodeURIComponent(`${slot.room}, ${slot.block}, COMSATS Sahiwal`);
+  const googleLocation = encodeURIComponent("The Islamia University of Bahawalpur");
   const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${googleTitle}&details=${googleDetails}&location=${googleLocation}`;
 
   return (

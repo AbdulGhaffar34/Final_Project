@@ -151,7 +151,7 @@ export const SPORTS_FIXTURES: TournamentMatch[] = [
     },
     status: "COMPLETED",
     summaryResult: "CS Cyber Knights won by 6 wickets with 5 balls remaining",
-    mvpPlayer: "Hamza Tariq (CS) — 68 runs (41b) & 2 wickets"
+    mvpPlayer: "Demo Player 01 (CS) — 68 runs (41b) & 2 wickets"
   },
   {
     id: "match-futsal-semi",
@@ -177,7 +177,7 @@ export const SPORTS_FIXTURES: TournamentMatch[] = [
     },
     status: "COMPLETED",
     summaryResult: "SE Agile Strikers advance to Grand Final (3 - 1)",
-    mvpPlayer: "Daniyal Shah (SE) — 2 Goals, 1 Assist"
+    mvpPlayer: "Demo Player 02 (SE) — 2 Goals, 1 Assist"
   },
   {
     id: "match-cricket-live",
@@ -225,7 +225,7 @@ export const SPORTS_FIXTURES: TournamentMatch[] = [
     },
     status: "LIVE_NOW",
     summaryResult: "Set 3 deciding set currently in play at Court 2",
-    mvpPlayer: "Aiman Noor (CS)"
+    mvpPlayer: "Demo Player 03 (CS)"
   },
   {
     id: "match-basketball-up",
@@ -397,14 +397,14 @@ export const TOURNAMENT_BRACKETS: BracketNode[] = [
 export const TECH_GALA_EVENTS: TechGalaCompetition[] = [
   {
     id: "tg-1",
-    title: "HackCOMSATS 2026: 48-Hour AI Product Sprint",
+    title: "Demo Technology Challenge 2026: 48-Hour AI Product Sprint",
     category: "Hackathon 48h",
     venue: "Software Engineering Lab 1 & 2 (Engineering Labs Ground Floor)",
     timeWindow: "Friday 05:00 PM – Sunday 05:00 PM",
     prizePool: "PKR 250,000 + Incubation Grant",
     registeredTeams: 28,
     status: "HACKING_IN_PROGRESS",
-    mentor: "Dr. Munir Ahmad & Industry Mentors from Systems Ltd"
+    mentor: "Demo Mentor"
   },
   {
     id: "tg-2",
@@ -415,7 +415,7 @@ export const TECH_GALA_EVENTS: TechGalaCompetition[] = [
     prizePool: "PKR 100,000 + Fast-Track Job Offers",
     registeredTeams: 45,
     status: "REGISTRATION_OPEN",
-    mentor: "Dr. Javed Iqbal"
+    mentor: "Demo Mentor"
   },
   {
     id: "tg-3",
@@ -426,7 +426,7 @@ export const TECH_GALA_EVENTS: TechGalaCompetition[] = [
     prizePool: "PKR 80,000 + Cisco Certified Vouchers",
     registeredTeams: 18,
     status: "REGISTRATION_OPEN",
-    mentor: "Engr. Bilal Khalid"
+    mentor: "Demo Mentor"
   },
   {
     id: "tg-4",
@@ -437,7 +437,7 @@ export const TECH_GALA_EVENTS: TechGalaCompetition[] = [
     prizePool: "PKR 70,000 + Design Agency Contracts",
     registeredTeams: 22,
     status: "REGISTRATION_OPEN",
-    mentor: "Ms. Hina Qaiser"
+    mentor: "Demo Mentor"
   }
 ];
 

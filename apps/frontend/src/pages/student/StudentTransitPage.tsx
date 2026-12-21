@@ -7,7 +7,7 @@ export function StudentTransitPage() {
       <PageHeader
         eyebrow="Campus Logistics & Fleet Operations"
         title="Smart Transit & Fleet Telemetry"
-        description="Monitor real-time city commuter buses, stop-by-stop arrival ETAs across Sahiwal, high-frequency intra-day campus shuttles, and instant disruption bulletins."
+        description="Explore example commuter and shuttle schedules for the five IUB campuses. Times and stops are demonstration data."
       />
 
       <SmartTransitFleetTelemetry initialCategory="CITY_ROUTE" />

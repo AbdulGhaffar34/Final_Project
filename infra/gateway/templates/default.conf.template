@@ -19,7 +19,7 @@ limit_req_zone $binary_remote_addr zone=recovery_api:10m rate=${RECOVERY_RATE_LI
 limit_conn_zone $binary_remote_addr zone=per_ip_connections:10m;
 
 # ---------------------------------------------------------
-# Smart Education Platform API Gateway
+# IUB Academic Portal API Gateway
 # Public HTTP listener for local/staging use.
 # Production should terminate TLS here or at a trusted LB.
 # ---------------------------------------------------------

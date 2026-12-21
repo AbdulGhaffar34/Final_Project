@@ -1,4 +1,4 @@
-﻿# Identity Service
+# Identity Service
 
 Independent FastAPI service for authentication, user identity, refresh sessions and RBAC.
 
@@ -34,8 +34,7 @@ with `JWT_ALGORITHM=RS256`, remove `JWT_SECRET_KEY`, and configure the key file,
 key ID, issuer, and audiences. Keep any unrelated local configuration.
 Generate keys only if none exist. Previously issued HS256 tokens are rejected;
 users must sign in again. No database schema migration is needed for this change.
-Do not rerun the historical root `sprint_identity_service.ps1` generator: it
-contains the old service implementation and overwrites current files.
+See [IUB authentication](../../docs/IUB_AUTHENTICATION.md) for staff provisioning and local sign-in setup.
 
 ## Docker development
 
@@ -49,8 +48,7 @@ docker compose -f docker-compose.identity.yml run --rm identity-service python -
 docker compose -f docker-compose.identity.yml up -d identity-service
 ```
 
-Configure bootstrap administrator credentials explicitly when needed; Compose
-does not read the service's local `.env`. The private key is mounted at runtime
+Provision staff with the private CLI in the [authentication guide](../../docs/IUB_AUTHENTICATION.md). The private key is mounted at runtime
 through a Compose secret and excluded from the image. Do not put it in the image
 or supply it to another domain service. Local Compose is development configuration.
 
@@ -74,5 +72,6 @@ PostgreSQL tests apply the existing Alembic migration and clear identity tables
 in that dedicated test database. They check concurrent rotation and rollback.
 The remaining tests use SQLite and temporary RSA keys.
 
-The [authentication contract](../../docs/api/identity-authentication.md) defines
-consumer validation, authorization freshness, and signing-key rotation.
+The local OpenAPI interface at `/docs` describes the authentication endpoints
+and request schemas. The [session and provisioning guide](../../docs/IUB_AUTHENTICATION.md)
+covers staff setup and campus data.

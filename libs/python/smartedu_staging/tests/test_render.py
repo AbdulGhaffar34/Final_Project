@@ -26,7 +26,7 @@ def test_renderer_replaces_image_host_and_migration_selection(tmp_path: Path):
                         "containers": [
                             {
                                 "name": "identity-service",
-                                "image": "smartedu.local/identity-service:bootstrap",
+                                "image": "registry.example.invalid/iub/identity-service:bootstrap",
                             }
                         ]
                     }
@@ -47,7 +47,7 @@ def test_renderer_replaces_image_host_and_migration_selection(tmp_path: Path):
                         "containers": [
                             {
                                 "name": "migration",
-                                "image": "smartedu.local/identity-service:bootstrap",
+                                "image": "registry.example.invalid/iub/identity-service:bootstrap",
                             }
                         ]
                     }

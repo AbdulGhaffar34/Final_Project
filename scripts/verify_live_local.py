@@ -22,6 +22,7 @@ import httpx
 from botocore.exceptions import ClientError
 from dotenv import dotenv_values
 from local_stack import NAMES, ROOT, RUNTIME
+from verify_credentials import credentials
 from smartedu_contracts import InternalTokenSigner
 from sqlalchemy import create_engine
 from sqlalchemy import text as sql_text
@@ -109,27 +110,22 @@ def main():
         @case(f"{role}: real login and cookie security")
         def login(role=role):
             clients[role] = httpx.Client(base_url=BASE, timeout=20)
-            password = (
-                secrets["DEMO_PASSWORD"]
-                if role == "admin"
-                else secrets[f"{role.upper()}_PASSWORD"]
-            )
             response = request(
                 role,
                 "POST",
                 "/api/v1/identity/auth/login",
-                {"email": f"{role}@demo.example.edu", "password": password},
+                credentials(role),
             )
             tokens[role] = response.json()["access_token"]
             assert "refresh_token" not in response.json()
             cookie = response.headers["set-cookie"].lower()
             assert (
                 "httponly" in cookie
-                and "samesite=strict" in cookie
+                and "samesite=lax" in cookie
                 and "path=/api/v1/identity/auth" in cookie
             )
             assert response.headers.get("Cache-Control", "").startswith("no-store")
-            return "Access token in memory; rotating refresh credential is HttpOnly and SameSite=Strict"
+            return "Access token in memory; rotating refresh credential is HttpOnly and SameSite=Lax"
 
     @case("Gateway: cross-service CORS preflights and private route blocking")
     def cors():

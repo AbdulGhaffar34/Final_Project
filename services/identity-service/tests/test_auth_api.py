@@ -4,6 +4,7 @@ def test_register_login_and_me(client):
         json={
             "email": "student@example.edu",
             "full_name": "Test Student",
+            "campus": "Abbasia Campus",
             "password": "StrongPass123!",
         },
     )
@@ -29,6 +30,7 @@ def test_duplicate_registration_rejected(client):
     payload = {
         "email": "duplicate@example.edu",
         "full_name": "Duplicate Student",
+        "campus": "Abbasia Campus",
         "password": "StrongPass123!",
     }
     assert client.post("/api/v1/auth/register", json=payload).status_code == 201
@@ -39,6 +41,7 @@ def test_refresh_logout_and_wrong_token_types(client):
     payload = {
         "email": "rotate@example.edu",
         "full_name": "Rotate Student",
+        "campus": "Abbasia Campus",
         "password": "StrongPass123!",
     }
     assert client.post("/api/v1/auth/register", json=payload).status_code == 201
@@ -46,7 +49,7 @@ def test_refresh_logout_and_wrong_token_types(client):
     assert login.status_code == 200
     assert "refresh_token" not in login.json()
     assert "HttpOnly" in login.headers["set-cookie"]
-    assert "SameSite=strict" in login.headers["set-cookie"]
+    assert "SameSite=lax" in login.headers["set-cookie"]
     original = client.cookies.get("sep_refresh")
     assert (
         client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {original}"}).status_code
@@ -95,7 +98,7 @@ def test_login_account_lockout_applies_to_unknown_accounts(client):
 def test_weak_registration_password_is_rejected(client):
     result = client.post(
         "/api/v1/auth/register",
-        json={"email": "weak@example.edu", "full_name": "Weak User", "password": "password123"},
+        json={"email": "weak@example.edu", "full_name": "Weak User", "password": "password123", "campus": "Abbasia Campus"},
     )
     assert result.status_code == 422
 
@@ -109,6 +112,7 @@ def test_admin_user_and_role_writes_commit(client, db):
     registration = {
         "email": "admin-test@example.edu",
         "full_name": "Test Admin",
+        "campus": "Abbasia Campus",
         "password": "StrongPass123!",
     }
     assert client.post("/api/v1/auth/register", json=registration).status_code == 201
@@ -123,6 +127,7 @@ def test_admin_user_and_role_writes_commit(client, db):
         json={
             "email": "managed@example.edu",
             "full_name": "Managed Student",
+            "campus": "Abbasia Campus",
             "password": "StrongPass123!",
         },
     )
@@ -134,6 +139,7 @@ def test_admin_user_and_role_writes_commit(client, db):
             headers=headers,
             json={
                 "full_name": "Updated Student",
+                "campus": "Abbasia Campus",
             },
         ).status_code
         == 200

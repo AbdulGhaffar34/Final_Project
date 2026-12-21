@@ -2,7 +2,7 @@
 set -eu
 
 API_BASE_URL_VALUE="${API_BASE_URL:-http://localhost:8080}"
-APP_NAME_VALUE="${APP_NAME:-Smart Education Platform}"
+APP_NAME_VALUE="${APP_NAME:-IUB Academic Portal}"
 
 case "$API_BASE_URL_VALUE" in
     http://*|https://*) ;;

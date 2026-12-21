@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: worker
-        image: smartedu.local/learning-service:bootstrap
+        image: registry.example.invalid/iub/learning-service:bootstrap
         imagePullPolicy: IfNotPresent
         command:
         - python

@@ -1,4 +1,4 @@
-# Sprint 21 Alert Runbooks
+# IUB Alert Runbooks
 
 Use the correlation/trace IDs from the failing request when available.
 

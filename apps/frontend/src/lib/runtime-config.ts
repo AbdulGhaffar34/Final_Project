@@ -41,5 +41,5 @@ export const runtimeConfig = {
   appName:
     window.__APP_CONFIG__?.APP_NAME ??
     import.meta.env.VITE_APP_NAME ??
-    "Smart Education Platform"
+    "IUB Academic Portal"
 };

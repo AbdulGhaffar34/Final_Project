@@ -9,6 +9,7 @@ from sqlalchemy import select, union
 
 from app.api.dependencies import Limit, Offset, Service
 from app.domain.models import (
+    Course,
     Department,
     Enrollment,
     EnrollmentStatus,
@@ -17,7 +18,7 @@ from app.domain.models import (
     StudentAcademicProfile,
     TeacherAcademicProfile,
 )
-from app.schemas.academic import RosterEntry, SectionRead, SectionRoster
+from app.schemas.academic import RosterEntry, SectionRead, SectionRoster, StudentSectionRead
 from app.security.dependencies import get_principal
 from app.security.jwt import Principal
 from app.sprint16 import internal_token_verifier
@@ -78,11 +79,25 @@ def student_enrollment(user_id: UUID, section_id: UUID, service: Service, princi
     }
 
 
-@router.get("/students/me/sections", response_model=list[SectionRead])
+@router.get("/students/me/sections", response_model=list[StudentSectionRead])
 def my_sections(service: Service, principal: Actor):
+    if "student" not in principal.roles:
+        raise HTTPException(403, "Student access required.")
+    enrolled = student_sections(service, principal.user_id)
+    courses = {
+        course.id: course
+        for course in service.db.scalars(
+            select(Course).where(Course.id.in_({section.course_id for section in enrolled}))
+        )
+    }
     return [
-        SectionRead.model_validate(section)
-        for section in student_sections(service, principal.user_id)
+        StudentSectionRead(
+            **SectionRead.model_validate(section).model_dump(),
+            course_code=courses[section.course_id].code,
+            course_title=courses[section.course_id].title,
+            course_credits=courses[section.course_id].credits,
+        )
+        for section in enrolled
     ]
 
 

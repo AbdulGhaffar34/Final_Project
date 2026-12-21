@@ -1,3 +1,4 @@
+import { UniversityBrand, UniversityCrest, universityName } from "../ui/UniversityBrand";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ArrowUpRight, Banknote, Bell, BookOpen, CalendarDays, ChevronDown, ClipboardCheck, CreditCard, GraduationCap, LayoutDashboard, LifeBuoy, LogOut, Menu, Search, Settings2, ShieldCheck, Users, X, Compass } from "lucide-react";
@@ -55,6 +56,7 @@ export function WorkspaceShell() {
     if (location.pathname.includes("/notifications")) return "Notifications";
     return "Workspace";
   }, [items, location.pathname]);
+  const roleLabel = role ? role.charAt(0).toUpperCase() + role.slice(1) : "";
   const name = user?.fullName ?? "Your workspace";
   const initials = name.split(" ").map(word => word[0]).slice(0, 2).join("").toUpperCase();
 
@@ -78,18 +80,17 @@ export function WorkspaceShell() {
   const nav = (
     <>
       <Link to={`/app/${role}`} className="workspace-brand" onClick={closeMenus}>
-        <span className="brand-mark"><GraduationCap size={23} /></span>
-        <span className="brand-copy">EduSphere<span>SMART EDUCATION</span></span>
+        <UniversityBrand subtitle="Academic portal" />
       </Link>
-      <div className="workspace-label">YOUR WORKSPACE <span className="role-pill">{role}</span></div>
+      <div className="workspace-label">YOUR WORKSPACE <span className="role-pill">{roleLabel}</span></div>
       <nav aria-label="Primary navigation" className="workspace-nav">
         {items.map(item => {
           const Icon = iconFor(item.label);
           return <NavLink key={item.path} to={item.path} end={item.path === `/app/${role}`} onClick={closeMenus} title={collapsed ? item.label : undefined} className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}><Icon size={18} /><span>{item.label}</span>{item.label === "Notifications" && Boolean(unread.data) && <small>{unread.data}</small>}</NavLink>;
         })}
       </nav>
-      <div className="workspace-help"><LifeBuoy size={20} /><strong>A little help goes a long way.</strong><p>Find your profile and account details in one place.</p><Link to="/app/profile" onClick={closeMenus}>Account settings <ArrowUpRight size={15} /></Link></div>
-      <div className="workspace-footer"><span className="avatar">{initials}</span><div><strong>{name}</strong><span>{user?.email}</span></div><button onClick={() => void logout()} className="icon-button" aria-label="Sign out" title="Sign out"><LogOut size={17} /></button></div>
+      <div className="workspace-help"><LifeBuoy size={20} /><strong>Account support</strong><p>Find your profile and account details in one place.</p><Link to="/app/profile" onClick={closeMenus}>Account settings <ArrowUpRight size={15} /></Link></div>
+      <div className="workspace-footer"><span className="avatar">{initials}</span><div><strong>{name}</strong><span>{user?.campus ?? user?.email}</span></div><button onClick={() => void logout().catch(() => undefined)} className="icon-button" aria-label="Sign out" title="Sign out"><LogOut size={17} /></button></div>
     </>
   );
 
@@ -105,11 +106,15 @@ export function WorkspaceShell() {
           <div className="topbar-actions">
             <button className="search-trigger" aria-label="Search pages" onClick={() => { searchDialog.current?.showModal(); searchInput.current?.focus(); }}><Search size={16} /><span>Find a page…</span><kbd>Ctrl K</kbd></button>
             <Link to="/app/notifications" className="icon-button notification-button" aria-label={`Notifications${unread.data ? `, ${unread.data} unread` : ""}`}><Bell size={18} />{Boolean(unread.data) && <span className="notification-dot" />}</Link>
-            <details ref={profileMenuRef} className="profile-menu"><summary aria-label="Account menu"><span className="avatar small">{initials}</span><ChevronDown size={14} /></summary><div><strong>{name}</strong><Link to="/app/profile">Manage profile</Link><button onClick={() => void logout()}>Sign out</button></div></details>
+            <details ref={profileMenuRef} className="profile-menu"><summary aria-label="Account menu"><span className="avatar small">{initials}</span><ChevronDown size={14} /></summary><div><strong>{name}</strong><span className="role-pill">{roleLabel}</span>{user?.campus && <p className="px-2 text-xs text-muted">{user.campus}</p>}<Link to="/app/profile">Manage profile</Link><button onClick={() => void logout().catch(() => undefined)}>Sign out</button></div></details>
           </div>
         </header>
         <main id="main-content" tabIndex={-1}><div key={location.pathname} className="route-enter"><Outlet /></div></main>
-        <footer className="content-footer"><span>EduSphere · Smart Education Platform</span><span>COMSATS · Sahiwal Campus</span></footer>
+        <footer className="content-footer">
+          <UniversityCrest />
+          <span>{universityName}</span>
+          <Link to="/explore">Explore campuses</Link>
+        </footer>
       </div>
       <dialog ref={drawer} className="navigation-dialog" aria-label="Navigation"><button className="icon-button dialog-close" aria-label="Close navigation" onClick={() => drawer.current?.close()}><X size={20} /></button>{nav}</dialog>
       <dialog ref={searchDialog} className="search-dialog" aria-labelledby="search-title"><div className="flex items-center justify-between gap-3"><h2 id="search-title">Find your next page</h2><button className="icon-button" aria-label="Close search" onClick={() => searchDialog.current?.close()}><X size={20} /></button></div><label className="search-field"><Search size={18} /><input ref={searchInput} value={search} onChange={event => setSearch(event.target.value)} placeholder="Search your workspace…" aria-label="Search workspace pages" /></label><nav aria-label="Search results">{items.filter(item => item.label.toLowerCase().includes(search.toLowerCase())).map(item => <Link key={item.path} to={item.path} onClick={closeMenus}>{item.label}<ArrowUpRight size={16} /></Link>)}</nav><p className="text-xs text-muted mt-4">Search pages available to your role. Press Escape to close.</p></dialog>

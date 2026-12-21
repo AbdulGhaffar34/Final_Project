@@ -23,7 +23,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: migration
-        image: smartedu.local/payroll-service:bootstrap
+        image: registry.example.invalid/iub/payroll-service:bootstrap
         command:
         - python
         - -m

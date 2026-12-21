@@ -1,16 +1,19 @@
 import os
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from pydantic import ValidationError
 from smartedu_security import LoginSecurityGuard, PasswordPolicyError, require_trusted_origin
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.core.exceptions import AuthenticationError, ConflictError
 from app.db.session import SessionLocal, get_db
+from app.domain.entities.user import User
 from app.repositories.user_repository import UserRepository
 from app.schemas.auth import LoginRequest
-from app.schemas.user import UserOut, UserRegister
+from app.schemas.user import PublicUserRegister, RegistrationResult, SignedInUser, UserOut
 from app.security.dependencies import get_current_user
+from app.security.validation import PrivateInputRoute
 from app.services.auth_service import AuthService
 from app.sprint18 import identity_rate_limiter, login_lockout_store, security_settings
 from app.sprint18_security.cookie_auth import (
@@ -21,7 +24,7 @@ from app.sprint18_security.cookie_auth import (
 )
 from app.sprint18_security.throttle_store import DatabaseFixedWindowLimiter, DatabaseLockoutStore
 
-router = APIRouter(prefix="/auth", tags=["Authentication"])
+router = APIRouter(prefix="/auth", tags=["Authentication"], route_class=PrivateInputRoute)
 
 
 def client_ip(request: Request) -> str | None:
@@ -87,23 +90,52 @@ async def register_get_help():
     return {
         "message": (
             "Please send a POST request with {'email': '...', "
-            "'full_name': '...', 'password': '...'} to register."
+            "'full_name': '...', 'password': '...', 'campus': '...'} to register."
         )
     }
 
 
-@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-@router.post("/register/", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-async def register(payload: UserRegister, request: Request, db: Session = Depends(get_db)):
+@router.post("/register", response_model=RegistrationResult, status_code=status.HTTP_201_CREATED)
+@router.post("/register/", response_model=RegistrationResult, status_code=status.HTTP_201_CREATED)
+async def register(
+    payload: dict,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    check_browser_origin(request)
     await _throttle_register(request, db)
+    if "role" in payload or "roles" in payload:
+        raise HTTPException(status_code=400, detail="Public registration creates student accounts.")
     try:
-        return await run_in_threadpool(AuthService(db).register, payload, client_ip(request))
+        registration = PublicUserRegister.model_validate(payload)
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=exc.errors(include_url=False, include_context=False, include_input=False),
+        ) from exc
+    service = AuthService(db)
+    try:
+        user = await run_in_threadpool(service.register, registration, client_ip(request))
     except ConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except PasswordPolicyError as exc:
         raise HTTPException(
             status_code=422, detail={"code": "password_policy_failed", "reasons": exc.reasons}
         ) from exc
+    response.headers["Cache-Control"] = "no-store"
+    profile = UserOut.model_validate(user).model_dump()
+    if security_settings().require_email_verification:
+        return {**profile, "email_verification_required": True}
+    pair = await run_in_threadpool(
+        service.login, str(registration.email), registration.password, client_ip(request)
+    )
+    return {**profile, **browser_pair(response, pair)}
+
+
+def check_browser_origin(request: Request) -> None:
+    if request.headers.get("origin") or request.headers.get("referer"):
+        require_trusted_origin(request, security_settings().frontend_origins)
 
 
 @router.get("/login")
@@ -111,22 +143,24 @@ async def register(payload: UserRegister, request: Request, db: Session = Depend
 async def login_get_help():
     return {
         "message": (
-            "Please send a POST request with {'email': "
-            "'...', 'password': '...'} to authenticate."
+            "Please send a POST request with {'email': '...', 'password': '...'} to authenticate."
         )
     }
 
 
-@router.post("/login")
-@router.post("/login/")
+@router.post("/login", response_model=SignedInUser)
+@router.post("/login/", response_model=SignedInUser)
 async def login(
-    payload: LoginRequest,
     request: Request,
     response: Response,
+    payload: LoginRequest | None = None,
     db: Session = Depends(get_db),
     guard: LoginSecurityGuard = Depends(login_guard),
 ):
-    identifier = str(payload.email).strip().casefold()
+    check_browser_origin(request)
+    identifier = payload.email.strip().lower() if payload else ""
+    if not identifier or payload is None or not payload.password:
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
     matched = await run_in_threadpool(UserRepository(db).get_by_identifier, identifier)
     subjects = [identifier]
     if matched is not None:
@@ -150,7 +184,19 @@ async def login(
         raise HTTPException(status_code=401, detail=str(exc)) from exc
     for subject in subjects:
         await guard.succeeded(subject)
-    return browser_pair(response, pair)
+    profile = await run_in_threadpool(UserRepository(db).get_by_identifier, identifier)
+    if profile is None:
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+    return {
+        **UserOut.model_validate(profile).model_dump(),
+        **browser_pair(response, pair),
+    }
+
+
+@router.get("/me", response_model=UserOut)
+def current_user(response: Response, user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    return user
 
 
 @router.get("/refresh")

@@ -65,7 +65,7 @@ export function TimetableHub({
   const [selectedSection, setSelectedSection] = useState<string>("SP23-BCS-7C");
   const [classSearchQuery, setClassSearchQuery] = useState<string>("");
   const [showClassSuggestions, setShowClassSuggestions] = useState<boolean>(false);
-  const [selectedTeacher, setSelectedTeacher] = useState<string>("Sir Munir (Dr. Munir Ahmad)");
+  const [selectedTeacher, setSelectedTeacher] = useState<string>("Demo Faculty 02");
   const [viewStyle, setViewStyle] = useState<"list" | "table">("list");
   const [selectedDay, setSelectedDay] = useState<"All Days" | Weekday>("All Days");
   const [searchQuery, setSearchQuery] = useState<string>("");

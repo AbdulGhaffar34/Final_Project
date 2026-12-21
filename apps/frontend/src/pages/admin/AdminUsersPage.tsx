@@ -1,3 +1,4 @@
+import { campuses, isCampusName } from "../../features/campuses/catalog";
 import { useMemo, useState, type FormEvent } from "react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -34,6 +35,7 @@ export function AdminUsersPage() {
   const [query, setQuery] = useState("");
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
+  const [campus, setCampus] = useState("");
   const [password, setPassword] = useState("");
   const [userRole, setUserRole] = useState("student");
 
@@ -89,16 +91,22 @@ export function AdminUsersPage() {
       setUserFormError("Enter a valid email, full name (min 2 chars), and a 12+ character password.");
       return;
     }
+    if (!isCampusName(campus)) {
+      setUserFormError("Choose an IUB campus.");
+      return;
+    }
     try {
       await createUser.mutateAsync({
         email: cleanEmail,
         full_name: cleanName,
         password,
+        campus,
         role: userRole
       });
       setEmail("");
       setFullName("");
       setPassword("");
+      setCampus("");
       toast.push("User account created.", "success");
     } catch (error) {
       const msg = error instanceof Error ? error.message : "Could not create user.";
@@ -187,6 +195,14 @@ export function AdminUsersPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
+            <label className="block text-sm font-medium">
+              Campus
+              <select className="mt-2 min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2.5"
+                value={campus} onChange={(event) => setCampus(event.target.value)}>
+                <option value="">Select campus</option>
+                {campuses.map(({ code, name }) => <option key={code} value={name}>{name}</option>)}
+              </select>
+            </label>
             <label className="block text-sm font-medium">
               Initial role
               <select

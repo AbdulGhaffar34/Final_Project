@@ -609,7 +609,7 @@ checks:
   mandatory: true
   owner_role: ProjectSupervisor
   evidence_required:
-  - GO_LIVE_RUNBOOK.md execution copy
+  - Production operations guide execution copy
   source_refs:
   - Sprint26
   description: Production launch runbook has named step owners and checkpoints

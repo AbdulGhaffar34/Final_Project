@@ -60,7 +60,7 @@ def test_render_replaces_bootstrap_images_and_public_host(tmp_path: Path):
                             "containers": [
                                 {
                                     "name": "identity-service",
-                                    "image": "smartedu.local/identity-service:bootstrap",
+                                    "image": "registry.example.invalid/iub/identity-service:bootstrap",
                                 }
                             ]
                         }

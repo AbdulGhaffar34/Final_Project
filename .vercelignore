@@ -51,8 +51,6 @@ scripts
 **/*.docx
 **/*.pdf
 **/*.md
-ref_p*.png
-test_diagram.docx
 ~$*
 *.bak
 *.backup-*

@@ -9,6 +9,7 @@ const guestAuth: AuthContextValue = {
   state: "anonymous",
   user: null,
   login: async () => {},
+  registerStudent: async () => ({ emailVerificationRequired: false }),
   logout: async () => {},
   reloadUser: async () => {},
 };
@@ -26,12 +27,16 @@ function renderExplorer(initialEntry = "/") {
 }
 
 describe("CampusExplorerPage overview dashboard", () => {
-  it("renders Welcome!, COMSATS University Islamabad, Student Portal banner, and only the 7 Quick Access cards", () => {
+  it("renders The Islamia University of Bahawalpur, Student Portal banner, and only the 7 Quick Access cards", () => {
     renderExplorer("/");
 
-    expect(screen.getByRole("heading", { name: /Welcome!/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /The Islamia University of Bahawalpur/i })).toBeInTheDocument();
+    const campusSelector = screen.getByRole("combobox", { name: "Campus" });
+    expect(campusSelector).toHaveValue("IUB-BJ");
+    expect(screen.getByRole("option", { name: "Rahim Yar Khan Sub-Campus" })).toBeInTheDocument();
+    expect(screen.getAllByRole("option")).toHaveLength(5);
     expect(
-      screen.getAllByText(/COMSATS University Islamabad/i).length
+      screen.getAllByText(/The Islamia University of Bahawalpur/i).length
     ).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/QUICK ACCESS/i)).toBeInTheDocument();
 

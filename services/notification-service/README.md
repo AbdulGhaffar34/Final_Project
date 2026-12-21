@@ -1,6 +1,6 @@
 # Sprint 5 — Notification Service
 
-Independent notification and delivery service for the Smart Education Platform.
+Independent notification and delivery service for the IUB Academic Portal.
 
 ## Responsibilities
 

@@ -15,13 +15,15 @@ from app.services.academic import AcademicService
 
 def test_campus_hierarchy_and_invalid_links(db):
     service = AcademicService(db)
-    campus = service.create(Campus, CampusWrite(code="SWL", name="Sahiwal"))
+    campus = service.create(Campus, CampusWrite(code="IUB-BJ", name="Baghdad-ul-Jadeed Campus"))
     dep = service.create(
         Department, DepartmentWrite(code="MATH", name="Mathematics", campus_id=campus.id)
     )
     assert dep.campus_id == campus.id
     campus = service.replace(
-        Campus, campus.id, CampusWrite(code="SWL", name="Sahiwal", is_active=False)
+        Campus,
+        campus.id,
+        CampusWrite(code="IUB-BJ", name="Baghdad-ul-Jadeed Campus", is_active=False),
     )
     with pytest.raises(ConflictError):
         service.create(Department, DepartmentWrite(code="PHY", name="Physics", campus_id=campus.id))
@@ -76,3 +78,16 @@ def test_bulk_capacity_rolls_back_all(db, academic):
     with pytest.raises(ConflictError):
         service.bulk_enroll(academic.section.id, ids)
     assert db.scalar(select(Enrollment.id)) is None
+
+
+def test_campus_catalog_accepts_only_matching_campus_names_and_codes():
+    from pydantic import ValidationError
+
+    from app.domain.campus_catalog import IUB_CAMPUSES
+
+    for code, name in IUB_CAMPUSES.items():
+        assert CampusWrite(code=code, name=name).name == name
+    with pytest.raises(ValidationError):
+        CampusWrite(code="UNKNOWN", name="Demo location")
+    with pytest.raises(ValidationError):
+        CampusWrite(code="IUB-BJ", name=IUB_CAMPUSES["IUB-AB"])

@@ -40,6 +40,7 @@ class UserService:
                 full_name=payload.full_name.strip(),
                 password_hash=hash_password(payload.password),
                 roles=[role],
+                campus=payload.campus,
                 is_verified=True,
             )
 
@@ -76,6 +77,8 @@ class UserService:
             user.full_name = payload.full_name.strip()
         before_active = user.is_active
         before_roles = {role.name.lower() for role in user.roles}
+        if payload.campus is not None:
+            user.campus = payload.campus
         if payload.is_active is not None:
             user.is_active = payload.is_active
         if payload.is_verified is not None:

@@ -1,3 +1,4 @@
+import { UniversityBrand } from "../components/ui/UniversityBrand";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -74,6 +75,7 @@ export function ResetPasswordPage() {
   return (
     <main className="subtle-grid flex min-h-dvh items-center justify-center px-4 py-10">
       <section className="panel w-full max-w-md p-7 sm:p-8">
+        <UniversityBrand />
         <h1 className="text-2xl font-bold">Choose a new password</h1>
         <p className="mt-2 text-sm leading-6 text-muted">
           Use 12–128 characters with uppercase, lowercase, a number, and a symbol.

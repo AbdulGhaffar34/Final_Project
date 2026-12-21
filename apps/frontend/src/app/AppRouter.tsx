@@ -80,7 +80,7 @@ export function AppRouter() {
           <Route element={<ProtectedRoute roles={["student"]} />}>
             <Route path="student" element={<StudentDashboardPage />} />
             <Route path="student/courses/:courseId" element={<StudentCourseDetailPage />} />
-            <Route path="student/courses" element={<Navigate to="/app/student/courses/compiler" replace />} />
+            <Route path="student/courses" element={<Navigate to="/app/student" replace />} />
             <Route path="student/attendance" element={<StudentAttendancePage />} />
             <Route path="student/timetable" element={<StudentTimetablePage />} />
             <Route path="student/learning" element={<StudentLearningPage />} />

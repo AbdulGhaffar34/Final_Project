@@ -1,16 +1,16 @@
+import { UniversityBrand } from "../components/ui/UniversityBrand";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { z } from "zod";
-import { Check, X as XIcon, Eye, EyeOff, GraduationCap } from "lucide-react";
+import { Check, X as XIcon, Eye, EyeOff } from "lucide-react";
 
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
-import {
-  register as registerAccount,
-  requestEmailVerification
-} from "../features/auth/auth-api";
+import { useAuth } from "../features/auth/useAuth";
+import { ApiError } from "../lib/api-client";
+import { campuses, isCampusName, type CampusName } from "../features/campuses/catalog";
 
 const strongPassword = z
   .string()
@@ -23,9 +23,10 @@ const strongPassword = z
 
 const schema = z
   .object({
-    full_name: z.string().min(2, "Enter your full name.").max(120),
-    email: z.string().email("Enter a valid email address."),
+    full_name: z.string().trim().min(2, "Enter your full name.").max(160),
+    email: z.string().trim().email("Enter a valid email address."),
     password: strongPassword,
+    campus: z.custom<CampusName>((value) => typeof value === "string" && isCampusName(value), "Choose your campus."),
     confirmPassword: z.string()
   })
   .refine((values) => values.password === values.confirmPassword, {
@@ -37,6 +38,7 @@ type FormValues = z.infer<typeof schema>;
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const { registerStudent, state } = useAuth();
   const [serverError, setServerError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -47,6 +49,8 @@ export function RegisterPage() {
     watch,
     formState: { errors, isSubmitting }
   } = useForm<FormValues>({ resolver: zodResolver(schema), mode: "onChange" });
+
+  if (state === "authenticated") return <Navigate to="/app" replace />;
 
   const watchedPassword = watch("password") || "";
 
@@ -59,25 +63,18 @@ export function RegisterPage() {
   ];
 
   const onSubmit = handleSubmit(async (input) => {
-    const values = { full_name: input.full_name, email: input.email, password: input.password };
+    const { full_name, email, password, campus } = input;
     setServerError("");
     try {
-      await registerAccount(values);
-
-      try {
-        await requestEmailVerification(values.email);
-      } catch {
-        // Do not turn an already-successful registration into a visible failure.
-      }
-
-      navigate(
-        `/verify-email/request?email=${encodeURIComponent(values.email)}`,
-        { replace: true }
-      );
+      const { emailVerificationRequired } = await registerStudent({ full_name, email, password, campus });
+      navigate(emailVerificationRequired
+        ? "/verify-email/request?email=" + encodeURIComponent(email)
+        : "/app/student", { replace: true });
     } catch (error) {
-      setServerError(
-        error instanceof Error ? error.message : "Registration failed."
-      );
+      const details = error instanceof ApiError
+        ? (error.body as { detail?: { reasons?: string[] } } | undefined)?.detail
+        : undefined;
+      setServerError(details?.reasons?.join(". ") || (error instanceof Error ? error.message : "Registration failed."));
     }
   });
 
@@ -85,8 +82,7 @@ export function RegisterPage() {
     <main className="subtle-grid relative flex min-h-dvh items-center justify-center px-4 py-10">
       <section className="panel w-full max-w-md p-7 sm:p-8 shadow-md">
         <div className="flex items-center gap-2 mb-4 text-primary-ink">
-          <GraduationCap size={28} />
-          <span className="font-bold text-xl tracking-tight text-ink">EduSphere</span>
+          <UniversityBrand subtitle="Create your account" />
         </div>
 
         <h1 className="text-2xl font-bold">Create student account</h1>
@@ -109,6 +105,17 @@ export function RegisterPage() {
             error={errors.email?.message}
             {...register("email")}
           />
+
+          <div>
+            <label htmlFor="registration-campus" className="mb-1.5 block text-sm font-medium">Campus</label>
+            <select id="registration-campus" className="min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-ink"
+              defaultValue="" aria-invalid={!!errors.campus} aria-describedby={errors.campus ? "registration-campus-error" : undefined}
+              {...register("campus")}>
+              <option value="" disabled>Select your campus</option>
+              {campuses.map(({ code, name }) => <option key={code} value={name}>{name}</option>)}
+            </select>
+            {errors.campus && <p id="registration-campus-error" className="mt-1 text-sm text-danger-ink">{errors.campus.message}</p>}
+          </div>
 
           <div className="relative">
             <Input
@@ -179,7 +186,7 @@ export function RegisterPage() {
             </div>
           ) : null}
 
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" className="w-full" disabled={isSubmitting || state === "booting"}>
             {isSubmitting ? "Creating account…" : "Register"}
           </Button>
         </form>

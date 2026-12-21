@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "smartedu-readiness"
 version = "0.1.0"
-description = "Production-readiness evidence, risk, approval, and go/no-go utilities for Smart Education Platform."
+description = "Production-readiness evidence, risk, approval, and go/no-go utilities for IUB Academic Portal."
 requires-python = ">=3.11"
 dependencies = [
   "pydantic>=2.8,<3",

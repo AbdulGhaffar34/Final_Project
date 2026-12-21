@@ -84,7 +84,7 @@ def test_payroll_unauthenticated_employee_idor_and_admin_rbac(payroll_env):
 
     profile_b = EmployeePayrollProfile(
         user_id=emp_b,
-        employee_number="EMP-002",
+        employee_number="IUB-DEMO-001",
         full_name="Employee B",
         email="empb@example.edu",
         designation="Lecturer",

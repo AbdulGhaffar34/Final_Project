@@ -25,7 +25,7 @@ def test_hours_closed_window_and_timezone_boundaries():
     f = SimpleNamespace(
         opens_at_local=time(9), closes_at_local=time(17), operating_timezone="Asia/Karachi"
     )
-    # UTC 04:00–12:00 is local 09:00–17:00 at Sahiwal.
+    # UTC 04:00–12:00 is local 09:00–17:00 at Baghdad-ul-Jadeed Campus.
     assert inside_operating_hours(
         f, datetime(2026, 10, 18, 4, tzinfo=UTC), datetime(2026, 10, 18, 12, tzinfo=UTC)
     )

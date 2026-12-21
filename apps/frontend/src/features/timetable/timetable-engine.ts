@@ -86,7 +86,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "10:00",
     courseCode: "CSC-322",
     courseTitle: "Operating Systems",
-    instructorName: "Dr. Muhammad Asim",
+    instructorName: "Demo Faculty 03",
     instructorOffice: "C Block, 2nd Floor, Room C-203",
     section: "BCS-7C",
     room: "Room C-101",
@@ -105,7 +105,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "10:00",
     courseCode: "CSC-371",
     courseTitle: "Software Engineering",
-    instructorName: "Dr. Majid Hussain",
+    instructorName: "Demo Faculty 09",
     instructorOffice: "A Block, 3rd Floor, Room A-302",
     section: "BCS-7B",
     room: "Room A-102",
@@ -124,7 +124,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "11:45",
     courseCode: "CSC-354",
     courseTitle: "Compiler Construction",
-    instructorName: "Dr. Munir Ahmad",
+    instructorName: "Demo Faculty 02",
     instructorOffice: "A Block, 3rd Floor, Room A-301",
     section: "BCS-7C",
     room: "Room C-204",
@@ -143,7 +143,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "13:30",
     courseCode: "CSC-322",
     courseTitle: "Operating Systems",
-    instructorName: "Dr. Muhammad Asim",
+    instructorName: "Demo Faculty 03",
     instructorOffice: "C Block, 2nd Floor, Room C-203",
     section: "BCS-7A",
     room: "Room C-103",
@@ -162,7 +162,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "15:30",
     courseCode: "CSC-354",
     courseTitle: "Compiler Construction Lab",
-    instructorName: "Dr. Munir Ahmad",
+    instructorName: "Demo Faculty 02",
     instructorOffice: "A Block, 3rd Floor, Room A-301",
     section: "BCS-7A",
     room: "Software Lab 2",
@@ -183,7 +183,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "10:00",
     courseCode: "CSC-331",
     courseTitle: "Database Systems",
-    instructorName: "Engr. Tariq Mehmood",
+    instructorName: "Demo Faculty 11",
     instructorOffice: "A Block, 1st Floor, Room A-103",
     section: "BCS-7A",
     room: "Room A-201",
@@ -202,7 +202,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "11:45",
     courseCode: "CSC-371",
     courseTitle: "Software Engineering",
-    instructorName: "Dr. Majid Hussain",
+    instructorName: "Demo Faculty 09",
     instructorOffice: "A Block, 3rd Floor, Room A-302",
     section: "BCS-7C",
     room: "Room C-102",
@@ -221,7 +221,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "13:30",
     courseCode: "CSC-322",
     courseTitle: "Operating Systems Lab",
-    instructorName: "Dr. Muhammad Asim",
+    instructorName: "Demo Faculty 03",
     instructorOffice: "C Block, 2nd Floor, Room C-203",
     section: "BCS-7B",
     room: "Computer Lab 2",
@@ -240,7 +240,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "15:30",
     courseCode: "CSC-462",
     courseTitle: "Artificial Intelligence Lab",
-    instructorName: "Engr. Bilal Khan",
+    instructorName: "Demo Faculty 12",
     instructorOffice: "C Block, Ground Floor, Room C-02",
     section: "BCS-7C",
     room: "Software Lab 1",
@@ -267,7 +267,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "10:00",
     courseCode: "CSC-354",
     courseTitle: "Compiler Construction",
-    instructorName: "Dr. Munir Ahmad",
+    instructorName: "Demo Faculty 02",
     instructorOffice: "A Block, 3rd Floor, Room A-301",
     section: "BCS-7A",
     room: "Room C-201",
@@ -286,7 +286,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "11:45",
     courseCode: "CSC-354",
     courseTitle: "Compiler Construction",
-    instructorName: "Dr. Munir Ahmad",
+    instructorName: "Demo Faculty 02",
     instructorOffice: "A Block, 3rd Floor, Room A-301",
     section: "BCS-7C",
     room: "Room C-204",
@@ -305,7 +305,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "13:30",
     courseCode: "CSC-331",
     courseTitle: "Database Systems",
-    instructorName: "Engr. Tariq Mehmood",
+    instructorName: "Demo Faculty 11",
     instructorOffice: "A Block, 1st Floor, Room A-103",
     section: "BCS-7C",
     room: "Room A-201",
@@ -324,7 +324,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "15:30",
     courseCode: "CSC-462",
     courseTitle: "Artificial Intelligence",
-    instructorName: "Engr. Bilal Khan",
+    instructorName: "Demo Faculty 12",
     instructorOffice: "C Block, Ground Floor, Room C-02",
     section: "BCS-7B",
     room: "Room D-101",
@@ -345,7 +345,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "10:00",
     courseCode: "CSC-322",
     courseTitle: "Operating Systems",
-    instructorName: "Dr. Muhammad Asim",
+    instructorName: "Demo Faculty 03",
     instructorOffice: "C Block, 2nd Floor, Room C-203",
     section: "BCS-7C",
     room: "Room C-101",
@@ -364,7 +364,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "11:45",
     courseCode: "CSC-322",
     courseTitle: "Operating Systems Lab",
-    instructorName: "Dr. Muhammad Asim",
+    instructorName: "Demo Faculty 03",
     instructorOffice: "C Block, 2nd Floor, Room C-203",
     section: "BCS-7A",
     room: "Computer Lab 2",
@@ -383,7 +383,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "13:30",
     courseCode: "CSC-331",
     courseTitle: "Database Systems Lab",
-    instructorName: "Engr. Tariq Mehmood",
+    instructorName: "Demo Faculty 11",
     instructorOffice: "A Block, 1st Floor, Room A-103",
     section: "BCS-7C",
     room: "Computer Lab 1",
@@ -402,7 +402,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "13:30",
     courseCode: "CSC-371",
     courseTitle: "Software Engineering",
-    instructorName: "Dr. Majid Hussain",
+    instructorName: "Demo Faculty 09",
     instructorOffice: "A Block, 3rd Floor, Room A-302",
     section: "BCS-7B",
     room: "Room A-102",
@@ -421,7 +421,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "15:30",
     courseCode: "CSC-354",
     courseTitle: "Advanced Compiler Design",
-    instructorName: "Dr. Munir Ahmad",
+    instructorName: "Demo Faculty 02",
     instructorOffice: "A Block, 3rd Floor, Room A-301",
     section: "MCS-2A",
     room: "Room A-203",
@@ -442,7 +442,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "10:00",
     courseCode: "CSC-462",
     courseTitle: "Artificial Intelligence",
-    instructorName: "Engr. Bilal Khan",
+    instructorName: "Demo Faculty 12",
     instructorOffice: "C Block, Ground Floor, Room C-02",
     section: "BCS-7A",
     room: "Room D-101",
@@ -461,7 +461,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "11:45",
     courseCode: "CSC-331",
     courseTitle: "Database Systems Lab",
-    instructorName: "Engr. Tariq Mehmood",
+    instructorName: "Demo Faculty 11",
     instructorOffice: "A Block, 1st Floor, Room A-103",
     section: "BCS-7B",
     room: "Computer Lab 1",
@@ -480,7 +480,7 @@ const MASTER_SLOTS: TimetableSlot[] = [
     endTime: "15:30",
     courseCode: "CSC-371",
     courseTitle: "Software Engineering",
-    instructorName: "Dr. Majid Hussain",
+    instructorName: "Demo Faculty 09",
     instructorOffice: "A Block, 3rd Floor, Room A-302",
     section: "BCS-7C",
     room: "Room C-102",
@@ -510,7 +510,7 @@ const EXTRA_STUDENT_SLOTS: TimetableSlot[] = [
     endTime: "10:00",
     courseCode: "CSC-301",
     courseTitle: "Design & Analysis of Algorithms",
-    instructorName: "Dr. Muhammad Asim",
+    instructorName: "Demo Faculty 03",
     instructorOffice: "C Block, 2nd Floor, Room C-203",
     section: "FA24-BCS-5B",
     room: "Room B-202",
@@ -529,7 +529,7 @@ const EXTRA_STUDENT_SLOTS: TimetableSlot[] = [
     endTime: "11:45",
     courseCode: "CSC-322",
     courseTitle: "Operating Systems",
-    instructorName: "Engr. Tariq Mehmood",
+    instructorName: "Demo Faculty 11",
     instructorOffice: "C Block, 1st Floor, Room C-108",
     section: "FA24-BCS-5B",
     room: "Room C-105",
@@ -548,7 +548,7 @@ const EXTRA_STUDENT_SLOTS: TimetableSlot[] = [
     endTime: "13:30",
     courseCode: "CSC-336",
     courseTitle: "Web Engineering",
-    instructorName: "Engr. Bilal Khan",
+    instructorName: "Demo Faculty 12",
     instructorOffice: "C Block, Ground Floor, Room C-02",
     section: "FA24-BCS-5B",
     room: "Software Lab 1",
@@ -567,7 +567,7 @@ const EXTRA_STUDENT_SLOTS: TimetableSlot[] = [
     endTime: "10:00",
     courseCode: "CSC-312",
     courseTitle: "Theory of Automata",
-    instructorName: "Dr. Munir Ahmad",
+    instructorName: "Demo Faculty 02",
     instructorOffice: "C Block, 2nd Floor, Room C-201",
     section: "FA24-BCS-5B",
     room: "Room A-104",
@@ -586,7 +586,7 @@ const EXTRA_STUDENT_SLOTS: TimetableSlot[] = [
     endTime: "11:45",
     courseCode: "CSC-331",
     courseTitle: "Database Systems",
-    instructorName: "Dr. Majid Hussain",
+    instructorName: "Demo Faculty 09",
     instructorOffice: "A Block, 3rd Floor, Room A-302",
     section: "SP25-BCS-4A",
     room: "Room A-201",
@@ -605,7 +605,7 @@ const EXTRA_STUDENT_SLOTS: TimetableSlot[] = [
     endTime: "10:00",
     courseCode: "CSC-371",
     courseTitle: "Software Engineering",
-    instructorName: "Dr. Majid Hussain",
+    instructorName: "Demo Faculty 09",
     instructorOffice: "A Block, 3rd Floor, Room A-302",
     section: "SP25-BCS-4A",
     room: "Room C-102",
@@ -624,7 +624,7 @@ const EXTRA_STUDENT_SLOTS: TimetableSlot[] = [
     endTime: "11:45",
     courseCode: "CSC-291",
     courseTitle: "Computer Organization",
-    instructorName: "Engr. Tariq Mehmood",
+    instructorName: "Demo Faculty 11",
     instructorOffice: "C Block, 1st Floor, Room C-108",
     section: "SP25-BCS-4A",
     room: "Room C-103",
@@ -643,7 +643,7 @@ const EXTRA_STUDENT_SLOTS: TimetableSlot[] = [
     endTime: "10:00",
     courseCode: "CSC-211",
     courseTitle: "Data Structures & Algorithms",
-    instructorName: "Engr. Bilal Khan",
+    instructorName: "Demo Faculty 12",
     instructorOffice: "C Block, Ground Floor, Room C-02",
     section: "FA25-BCS-3C",
     room: "Room A-101",
@@ -662,7 +662,7 @@ const EXTRA_STUDENT_SLOTS: TimetableSlot[] = [
     endTime: "13:30",
     courseCode: "MTH-231",
     courseTitle: "Discrete Structures",
-    instructorName: "Dr. Muhammad Asim",
+    instructorName: "Demo Faculty 03",
     instructorOffice: "C Block, 2nd Floor, Room C-203",
     section: "FA25-BCS-3C",
     room: "Room D-104",
@@ -678,7 +678,7 @@ const EXTRA_STUDENT_SLOTS: TimetableSlot[] = [
 export const STUDENT_SCHEDULE: TimetableSlot[] = mapSectionSlots("BCS-7C", "SP23-BCS-7C");
 
 export const TEACHER_SCHEDULE: TimetableSlot[] = MASTER_SLOTS.filter(
-  (s) => s.instructorName === "Dr. Munir Ahmad"
+  (s) => s.instructorName === "Demo Faculty 02"
 );
 
 export const STUDENT_TIMETABLES_BY_SECTION: Record<string, TimetableSlot[]> = {
@@ -691,11 +691,11 @@ export const STUDENT_TIMETABLES_BY_SECTION: Record<string, TimetableSlot[]> = {
 };
 
 export const TEACHER_TIMETABLES_BY_NAME: Record<string, TimetableSlot[]> = {
-  "Sir Munir (Dr. Munir Ahmad)": MASTER_SLOTS.filter((s) => s.instructorName === "Dr. Munir Ahmad"),
-  "Dr. Muhammad Asim": MASTER_SLOTS.filter((s) => s.instructorName === "Dr. Muhammad Asim"),
-  "Dr. Majid Hussain": MASTER_SLOTS.filter((s) => s.instructorName === "Dr. Majid Hussain"),
-  "Engr. Tariq Mehmood": MASTER_SLOTS.filter((s) => s.instructorName === "Engr. Tariq Mehmood"),
-  "Engr. Bilal Khan": MASTER_SLOTS.filter((s) => s.instructorName === "Engr. Bilal Khan")
+  "Demo Faculty 02": MASTER_SLOTS.filter((s) => s.instructorName === "Demo Faculty 02"),
+  "Demo Faculty 03": MASTER_SLOTS.filter((s) => s.instructorName === "Demo Faculty 03"),
+  "Demo Faculty 09": MASTER_SLOTS.filter((s) => s.instructorName === "Demo Faculty 09"),
+  "Demo Faculty 11": MASTER_SLOTS.filter((s) => s.instructorName === "Demo Faculty 11"),
+  "Demo Faculty 12": MASTER_SLOTS.filter((s) => s.instructorName === "Demo Faculty 12")
 };
 
 const COURSE_CODE_TO_ROUTE_SLUG: Record<string, string> = {
@@ -723,7 +723,7 @@ export function generateICS(slots: TimetableSlot[], calendarName = "Class Timeta
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//COMSATS SmartEdu Platform//Timetable//EN",
+    "PRODID:-//IUB Academic Portal//Timetable//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${calendarName}`,
@@ -734,14 +734,14 @@ export function generateICS(slots: TimetableSlot[], calendarName = "Class Timeta
     const dayCode = dayCodeMap[slot.day] || "MO";
     const startHourMin = slot.startTime.replace(":", "") + "00";
     const endHourMin = slot.endTime.replace(":", "") + "00";
-    const uid = `${slot.id}@smartedu.cuisahiwal.edu.pk`;
+    const uid = `${slot.id}@example.invalid`;
 
     lines.push(
       "BEGIN:VEVENT",
       `UID:${uid}`,
       `SUMMARY:${slot.courseCode}: ${slot.courseTitle} (${slot.section})`,
       `DESCRIPTION:Teacher: ${slot.instructorName}\\nOffice: ${slot.instructorOffice}\\nClass: ${slot.section}\\nRoom: ${slot.room} (${slot.block}, ${slot.floor})\\nSeats: ${slot.enrolledStudents} of ${slot.capacity}`,
-      `LOCATION:${slot.room}, ${slot.block}, ${slot.floor}, COMSATS University Sahiwal`,
+      `LOCATION:${slot.room}, ${slot.block}, ${slot.floor}, The Islamia University of Bahawalpur`,
       `DTSTART;TZID=Asia/Karachi:20261116T${startHourMin}`,
       `DTEND;TZID=Asia/Karachi:20261116T${endHourMin}`,
       `RRULE:FREQ=WEEKLY;BYDAY=${dayCode};UNTIL=20270131T235959Z`,
@@ -754,7 +754,7 @@ export function generateICS(slots: TimetableSlot[], calendarName = "Class Timeta
   return lines.join("\r\n");
 }
 
-export function downloadICSFile(slots: TimetableSlot[], filename = "COMSATS_Timetable.ics") {
+export function downloadICSFile(slots: TimetableSlot[], filename = "IUB_Timetable.ics") {
   const icsData = generateICS(slots);
   const blob = new Blob([icsData], { type: "text/calendar;charset=utf-8" });
   const url = URL.createObjectURL(blob);

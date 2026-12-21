@@ -1,5 +1,7 @@
 """Normalize only the obsolete fixture created by this integration run."""
 
+import os
+
 from sqlalchemy import select
 
 from app.db.session import SessionLocal
@@ -19,10 +21,15 @@ def main():
         or url.port not in (55432, 15432)
     ):
         raise SystemExit("Local demo repair only supports the isolated integration database.")
+    old_email = os.getenv("LEGACY_DEMO_ADMIN_EMAIL", "").strip().lower()
+    if not old_email:
+        return
+    if not old_email.endswith((".test", ".invalid")):
+        raise SystemExit("Use a reserved demo email domain for local fixture repair.")
     with SessionLocal() as db:
         old = db.scalar(
             select(User).where(
-                User.email == "admin@demo.smartedu.test", User.full_name == "Demo Administrator"
+                User.email == old_email, User.full_name == "Demo Administrator"
             )
         )
         if old:

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "smartedu-staging"
 version = "0.1.0"
-description = "Staging environment rendering and acceptance utilities for Smart Education Platform."
+description = "Staging environment rendering and acceptance utilities for IUB Academic Portal."
 requires-python = ">=3.11"
 dependencies = [
   "pydantic>=2.8,<3",

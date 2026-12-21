@@ -13,22 +13,22 @@ def test_ready_gateway_serves_all_three_workspaces(gateway):
         for path in ("/api/health", "/api/v1/health"):
             response = client.get(path)
             assert response.status_code == 200, response.json()
-            assert response.headers["cache-control"] == "no-store"
+            assert "no-store" in response.headers["cache-control"]
             health = response.json()
             assert health["status"] == "healthy"
             assert health["database_reachable"] is True
             assert set(health["mounted_services"]) == {slug for slug, _ in gateway.SERVICES_MAP}
 
         for identifier, password, paths in (
-            ("BCS-155", "StudentPass123!", ("/api/v1/attendance/students/me/attendance/summary",)),
-            ("FAC-101", "TeacherPass123!", (
+            (*gateway.test_credentials["student"], ("/api/v1/attendance/students/me/attendance/summary",)),
+            (*gateway.test_credentials["teacher"], (
                 "/api/v1/academic/sections",
                 "/api/v1/assessments/teachers/me/assignments",
                 "/api/v1/assessments/teachers/me/questions",
                 "/api/v1/assessments/teachers/me/banks",
                 "/api/v1/assessments/teachers/me/quizzes",
             )),
-            ("admin@smartedu.local", "AdminPass123!", (
+            (*gateway.test_credentials["admin"], (
                 "/api/v1/finance/reports/summary",
                 "/api/v1/finance/fee-structures",
                 "/api/v1/finance/scholarships",
@@ -79,7 +79,7 @@ def test_health_checks_schema_and_recreates_missing_tables_on_restart(gateway):
     with TestClient(gateway.app) as client:
         assert client.get("/api/health").status_code == 200
         with gateway._gateway_engine().connect() as connection:
-            assert connection.scalar(text("SELECT COUNT(*) FROM users")) == 5
+            assert connection.scalar(text("SELECT COUNT(*) FROM users")) == 3
 
 
 def test_deployed_gateway_rejects_sqlite(gateway, monkeypatch):

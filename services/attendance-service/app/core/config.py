@@ -11,7 +11,7 @@ from sqlalchemy.engine import make_url
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    APP_NAME: str = "Smart Education Attendance Service"
+    APP_NAME: str = "IUB Attendance Service"
     ENVIRONMENT: str = "development"
     ALLOW_LOCAL_GATEWAY_SQLITE: bool = False
     API_V1_PREFIX: str = "/api/v1"

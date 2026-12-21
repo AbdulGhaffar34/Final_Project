@@ -1,3 +1,5 @@
+import { UniversityBrand } from "./UniversityBrand";
+
 export function FullPageLoader({ label = "Loading…" }: { label?: string }) {
   return (
     <div
@@ -7,6 +9,7 @@ export function FullPageLoader({ label = "Loading…" }: { label?: string }) {
     >
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="panel p-6 space-y-4">
+          <UniversityBrand />
           <div className="flex items-center gap-3">
             <span
               className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600"

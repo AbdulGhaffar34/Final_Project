@@ -151,12 +151,12 @@ export const COURSES_CATALOG: EnrolledCourse[] = [
     section: "BCS 7 C",
     semester: "Spring 2025",
     teacher: {
-      name: "Prof. Mr. Bilal",
+      name: "Demo Faculty 22",
       role: "Senior Lecturer / Compiler Architect",
       avatar: "MB",
       status: "Available in Office",
       office: "C Block, 1st Floor, Room C-109",
-      email: "bilal.shabir@cuisahiwal.edu.pk",
+      email: "demo@example.edu.pk",
       officeHours: "Mon & Wed: 10:00 AM – 12:00 PM",
       bio: "Faculty member in Computer Science specializing in lexical analysis, LL/LR parsing, and runtime compiler optimization."
     },
@@ -194,8 +194,8 @@ export const COURSES_CATALOG: EnrolledCourse[] = [
       ],
       prerequisites: "Theory of Automata (CSC-312)",
       textbooks: [
-        { title: "Compilers: Principles, Techniques, and Tools", author: "Aho, Lam, Sethi, Ullman", edition: "2nd Edition" },
-        { title: "Engineering a Compiler", author: "Cooper & Torczon", edition: "2nd Edition" }
+        { title: "Compilers: Principles, Techniques, and Tools", author: "Demo Author", edition: "2nd Edition" },
+        { title: "Engineering a Compiler", author: "Demo Author", edition: "2nd Edition" }
       ],
       gradingPolicy: [
         { item: "Quizzes", weight: "15%", description: "Short conceptual quizzes." },
@@ -356,12 +356,12 @@ export const COURSES_CATALOG: EnrolledCourse[] = [
     section: "BCS 7 C",
     semester: "Spring 2025",
     teacher: {
-      name: "Dr. Ayesha Malik",
+      name: "Demo Faculty 06",
       role: "Associate Professor",
       avatar: "AM",
       status: "Available in Office",
       office: "C Block, 2nd Floor, Room C-208",
-      email: "ayesha.malik@cuisahiwal.edu.pk",
+      email: "demo@example.edu.pk",
       officeHours: "Tue & Thu: 10:15 AM – 12:00 PM",
       bio: "Research specialist in applied cryptography, network defense, and web security auditing."
     },
@@ -394,7 +394,7 @@ export const COURSES_CATALOG: EnrolledCourse[] = [
       ],
       objectives: ["Understand AES and RSA mechanisms", "Evaluate cryptographic protocols"],
       prerequisites: "Computer Networks",
-      textbooks: [{ title: "Cryptography and Network Security", author: "William Stallings", edition: "8th Edition" }],
+      textbooks: [{ title: "Cryptography and Network Security", author: "Demo Author", edition: "8th Edition" }],
       gradingPolicy: [
         { item: "Quizzes", weight: "15%", description: "Weekly quizzes." },
         { item: "Assignments", weight: "15%", description: "Security labs." },
@@ -407,7 +407,7 @@ export const COURSES_CATALOG: EnrolledCourse[] = [
           title: "AES Lab Walkthrough Posted",
           date: "09 Jan 2025",
           content: "Please download the starter guide before Thursday's lab session.",
-          author: "Dr. Ayesha Malik"
+          author: "Demo Faculty 06"
         }
       ]
     },
@@ -450,12 +450,12 @@ export const COURSES_CATALOG: EnrolledCourse[] = [
     section: "BCS 7 C",
     semester: "Spring 2025",
     teacher: {
-      name: "Engr. Bilal Khan",
+      name: "Demo Faculty 12",
       role: "Lecturer / AI Lab Lead",
       avatar: "BK",
       status: "In Lecture",
       office: "C Block, Ground Floor, Room C-02",
-      email: "bilal.khan@cuisahiwal.edu.pk",
+      email: "demo@example.edu.pk",
       officeHours: "Wed & Fri: 02:00 PM – 03:30 PM",
       bio: "Focused on statistical learning, gradient optimization, and computer vision models."
     },
@@ -483,7 +483,7 @@ export const COURSES_CATALOG: EnrolledCourse[] = [
       ],
       objectives: ["Train and validate classification models", "Implement gradient descent workflows"],
       prerequisites: "Linear Algebra & Probability",
-      textbooks: [{ title: "Pattern Recognition and Machine Learning", author: "Christopher Bishop", edition: "1st Edition" }],
+      textbooks: [{ title: "Pattern Recognition and Machine Learning", author: "Demo Author", edition: "1st Edition" }],
       gradingPolicy: [
         { item: "Quizzes", weight: "15%", description: "Concept checks." },
         { item: "Assignments", weight: "15%", description: "Python notebooks." },
@@ -530,12 +530,12 @@ export const COURSES_CATALOG: EnrolledCourse[] = [
     section: "BCS 7 C",
     semester: "Spring 2025",
     teacher: {
-      name: "Dr. Sadia Mahmood",
+      name: "Demo Faculty 10",
       role: "Head of Department — Management",
       avatar: "SM",
       status: "Available in Office",
       office: "D Block, 1st Floor, Room D-102",
-      email: "sadia.mahmood@cuisahiwal.edu.pk",
+      email: "demo@example.edu.pk",
       officeHours: "Mon & Wed: 12:00 PM – 02:00 PM",
       bio: "Teaches organizational leadership, HR strategy, and workplace policy."
     },
@@ -555,7 +555,7 @@ export const COURSES_CATALOG: EnrolledCourse[] = [
       ],
       objectives: ["Draft job descriptions", "Conduct structured appraisal reviews"],
       prerequisites: "Principles of Management",
-      textbooks: [{ title: "Human Resource Management", author: "Gary Dessler", edition: "16th Edition" }],
+      textbooks: [{ title: "Human Resource Management", author: "Demo Author", edition: "16th Edition" }],
       gradingPolicy: [
         { item: "Quizzes", weight: "15%", description: "Case study quizzes." },
         { item: "Assignments", weight: "15%", description: "Policy briefs." },
@@ -597,12 +597,12 @@ export const COURSES_CATALOG: EnrolledCourse[] = [
     section: "BCS 7 C",
     semester: "Spring 2025",
     teacher: {
-      name: "Ms. Hina Qaiser",
+      name: "Demo Faculty 08",
       role: "Lecturer",
       avatar: "HQ",
       status: "Available in Office",
       office: "C Block, 1st Floor, Room C-107",
-      email: "hina.qaiser@cuisahiwal.edu.pk",
+      email: "demo@example.edu.pk",
       officeHours: "Wed & Fri: 09:00 AM – 11:00 AM",
       bio: "Focuses on human-computer interaction, usability heuristics, and accessible interaction design."
     },
@@ -622,7 +622,7 @@ export const COURSES_CATALOG: EnrolledCourse[] = [
       ],
       objectives: ["Conduct heuristic evaluations", "Build accessible UI prototypes"],
       prerequisites: "Software Engineering",
-      textbooks: [{ title: "The Design of Everyday Things", author: "Don Norman", edition: "Revised" }],
+      textbooks: [{ title: "The Design of Everyday Things", author: "Demo Author", edition: "Revised" }],
       gradingPolicy: [
         { item: "Quizzes", weight: "15%", description: "Short theory quizzes." },
         { item: "Assignments", weight: "15%", description: "UI audits." },
@@ -664,12 +664,12 @@ export const COURSES_CATALOG: EnrolledCourse[] = [
     section: "BCS 7 C",
     semester: "Spring 2025",
     teacher: {
-      name: "Dr. Nasir Mehmood",
+      name: "Demo Faculty 31",
       role: "Tenured Professor",
       avatar: "NM",
       status: "Consultation Hours",
       office: "A Block, 2nd Floor, Room A-209",
-      email: "nasir.mehmood@cuisahiwal.edu.pk",
+      email: "demo@example.edu.pk",
       officeHours: "Mon & Thu: 11:00 AM – 01:00 PM",
       bio: "Mathematician working on combinatorics, graph theory, and discrete algorithmic proofs."
     },
@@ -689,7 +689,7 @@ export const COURSES_CATALOG: EnrolledCourse[] = [
       ],
       objectives: ["Write rigorous inductive proofs", "Solve recurrence and graph problems"],
       prerequisites: "None",
-      textbooks: [{ title: "Discrete Mathematics and Its Applications", author: "Kenneth H. Rosen", edition: "8th Edition" }],
+      textbooks: [{ title: "Discrete Mathematics and Its Applications", author: "Demo Author", edition: "8th Edition" }],
       gradingPolicy: [
         { item: "Quizzes", weight: "15%", description: "Proof quizzes." },
         { item: "Assignments", weight: "15%", description: "Problem sets." },

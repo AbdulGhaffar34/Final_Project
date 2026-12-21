@@ -36,7 +36,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: scheduling-service
-        image: smartedu.local/scheduling-service:bootstrap
+        image: registry.example.invalid/iub/scheduling-service:bootstrap
         imagePullPolicy: IfNotPresent
         ports:
         - name: http

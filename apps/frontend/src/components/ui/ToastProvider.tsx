@@ -34,7 +34,7 @@ export function ToastProvider({ children }: PropsWithChildren) {
                 ? "border-danger/40 bg-danger-soft text-danger-ink"
                 : toast.tone === "success"
                 ? "border-success/40 bg-success-soft text-success-ink"
-                : "border-line bg-panel text-ink"
+                : "border-line border-l-4 border-l-accent bg-panel text-ink"
             }`}
           >
             {toast.message}

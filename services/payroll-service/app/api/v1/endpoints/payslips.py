@@ -105,7 +105,7 @@ def download_payslip(
     emp_no = profile.employee_number if profile else "N/A"
 
     text_slip = f"""==================================================
-           SMART EDUCATION PLATFORM
+           IUB Academic Portal
               OFFICIAL SALARY PAYSLIP
 ==================================================
 Payslip Number:  {payslip.payslip_number}
@@ -119,7 +119,7 @@ Gross Salary:    PKR {payslip.gross_salary}
 Net Salary:      PKR {payslip.net_salary}
 --------------------------------------------------
 Status: {"PUBLISHED" if payslip.is_published else "PENDING"}
-Generated electronically by SmartEdu Payroll System.
+Generated electronically by IUB Academic Portal.
 ==================================================
 """
     return PlainTextResponse(

@@ -6,21 +6,28 @@ fixture IDs are retained under ignored .integration/runtime for repeatable QA.
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
+import os
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import httpx
-from local_stack import ROOT, RUNTIME, environment
+from dotenv import dotenv_values
+from local_stack import ROOT, RUNTIME
 
 BASE = "http://localhost:18080"
 
 
 def main():
     secrets = json.loads((RUNTIME / "secrets.json").read_text())
-    subprocess.run([sys.executable, "-m", "app.scripts.repair_local_demo"], cwd=ROOT / "services/identity-service", env=environment("identity"), check=True)
-    subprocess.run([sys.executable, "-m", "app.scripts.seed_rbac"], cwd=ROOT / "services/identity-service", env=environment("identity"), check=True)
+    account_env = {**dotenv_values(ROOT / ".env.local"), **os.environ}
+    personnel = {
+        role: (
+            account_env.get(f"SEED_{role.upper()}_EMAIL"),
+            account_env.get(f"SEED_{role.upper()}_PASSWORD"),
+        )
+        for role in ("admin", "teacher", "checker")
+    }
+    if not all(email and password for email, password in personnel.values()):
+        raise SystemExit("Privately provision the demo administrator, teacher, and finance checker first. See docs/IUB_AUTHENTICATION.md.")
     client = httpx.Client(base_url=BASE, timeout=20, headers={"Origin": "http://localhost:5173"})
     fixture_file = RUNTIME / "demo-fixtures.json"
     fixtures = json.loads(fixture_file.read_text()) if fixture_file.exists() else {}
@@ -35,10 +42,11 @@ def main():
         return response.json() if response.status_code != 204 else None
 
     def login(role):
-        password = secrets["DEMO_PASSWORD"] if role == "admin" else secrets[f"{role.upper()}_PASSWORD"]
-        return request("POST", "identity", "auth/login", {"email": f"{role}@demo.example.edu", "password": password})["access_token"]
+        email, password = personnel[role]
+        return request("POST", "identity", "auth/login", {"email": email, "password": password})
 
-    tokens = {"admin": login("admin")}
+    sessions = {role: login(role) for role in personnel}
+    tokens = {role: session["access_token"] for role, session in sessions.items()}
 
     def create(key, service, path, payload, role="admin"):
         if key not in fixtures:
@@ -47,9 +55,19 @@ def main():
             print(f"Created demo fixture: {key}", flush=True)
         return fixtures[key]
 
-    for role, name in (("teacher", "Demo Teacher"), ("student", "Demo Student")):
-        create(role, "identity", "users", {"email": f"{role}@demo.example.edu", "full_name": name, "password": secrets[f"{role.upper()}_PASSWORD"], "role": role})
-        tokens[role] = login(role)
+    if "teacher-profile" in fixtures and fixtures.get("teacher", {}).get("id") != sessions["teacher"]["id"]:
+        raise SystemExit("Existing demo fixtures use another teacher. Run against a fresh local QA database.")
+    fixtures["teacher"] = {"id": sessions["teacher"]["id"]}
+    create("student", "identity", "users", {
+        "email": "student@demo.example.edu",
+        "full_name": "Demo Student",
+        "password": secrets["STUDENT_PASSWORD"],
+        "role": "student",
+        "campus": "Abbasia Campus",
+    })
+    tokens["student"] = request("POST", "identity", "auth/login", {
+        "email": fixtures["student"]["email"], "password": secrets["STUDENT_PASSWORD"],
+    })["access_token"]
     department = create("department", "academic", "departments", {"code": "DEMO-CS", "name": "Demo · Computer Science"})
     program = create("program", "academic", "programs", {"department_id": department["id"], "code": "DEMO-BSCS", "name": "Demo · BS Computer Science", "duration_semesters": 8})
     year = create("year", "academic", "academic-years", {"code": "DEMO-2026", "name": "Demo · Academic Year 2026", "starts_on": "2026-01-01", "ends_on": "2026-12-31"})
@@ -84,11 +102,7 @@ def main():
     create("support-ticket", "platform", "support/tickets", {"subject": "Demo · Workspace feedback", "description": "This labelled support ticket verifies the service-owned help workflow."}, "student")
 
     # Wave 17: Finance & Payroll Seed Fixtures
-    checker_password = secrets["CHECKER_PASSWORD"]
-    create("checker", "identity", "users", {"email": "checker@demo.example.edu", "full_name": "Demo Finance Checker", "password": checker_password, "role": "admin"})
-    tokens["checker"] = request("POST", "identity", "auth/login", {"email": "checker@demo.example.edu", "password": checker_password})["access_token"]
-
-    fee_structure = create("fee-structure", "finance", "fee-structures", {
+    create("fee-structure", "finance", "fee-structures", {
         "name": "Demo · BSCS Autumn 2026",
         "program_id": program["id"],
         "academic_year_id": year["id"],
@@ -140,9 +154,9 @@ def main():
 
     teacher_payroll = create("teacher-payroll-profile", "payroll", "profiles", {
         "user_id": fixtures["teacher"]["id"],
-        "employee_number": "DEMO-EMP-001",
-        "full_name": "Demo Teacher",
-        "email": "teacher@demo.example.edu",
+        "employee_number": "DEMO-IUB-DEMO-001",
+        "full_name": sessions["teacher"]["full_name"],
+        "email": sessions["teacher"]["email"],
         "department_id": department["id"],
         "designation": "Assistant Professor",
         "employment_type": "FULL_TIME",

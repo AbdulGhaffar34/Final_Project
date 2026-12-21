@@ -1,4 +1,4 @@
-# Smart Education Platform — Facility Service (Sprint 6)
+# IUB Academic Portal — Facility Service (Sprint 6)
 
 Independent FastAPI service for campus facilities, equipment, availability, booking approvals,
 administrative blocks, scheduling reservations, booking history and notification-ready outbox events.

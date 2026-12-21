@@ -53,14 +53,12 @@ def main():
                 "REPORTING_S3_SECRET",
                 "INTERNAL_EVENT_TOKEN",
                 "SECURITY_TOKEN_PEPPER",
-                "DEMO_PASSWORD",
             ]
             + [f"{name.upper()}_DB_PASSWORD" for name in NAMES]
         }
         values["SECURITY_NOTIFICATION_ENCRYPTION_KEY"] = base64.urlsafe_b64encode(
             secrets.token_bytes(32)
         ).decode()
-        values["DEMO_PASSWORD"] = "Demo!" + secrets.token_urlsafe(18) + "7aZ"
         secret_file.write_text(json.dumps(values, indent=2))
     for name in NAMES:
         db_key = f"{name.upper()}_DB_PASSWORD"
@@ -69,9 +67,7 @@ def main():
     for key in (
         "REDIS_CACHE_PASSWORD",
         "REDIS_DURABLE_PASSWORD",
-        "TEACHER_PASSWORD",
         "STUDENT_PASSWORD",
-        "CHECKER_PASSWORD",
         "PAYMENT_WEBHOOK_SECRET",
     ):
         if key not in values:
@@ -178,9 +174,6 @@ def main():
             "EMAIL_PROVIDER": "smtp",
             "SMTP_HOST": "127.0.0.1",
             "SMTP_PORT": "11025",
-            "BOOTSTRAP_ADMIN_EMAIL": "admin@demo.example.edu",
-            "BOOTSTRAP_ADMIN_PASSWORD": values["DEMO_PASSWORD"],
-            "BOOTSTRAP_ADMIN_NAME": "Demo Administrator",
         }
         if name == "finance":
             common["PAYMENT_WEBHOOK_SECRET"] = values["PAYMENT_WEBHOOK_SECRET"]
@@ -188,9 +181,6 @@ def main():
             for field in (
                 "JWT_PRIVATE_KEY_FILE",
                 "SECURITY_TOKEN_PEPPER",
-                "BOOTSTRAP_ADMIN_EMAIL",
-                "BOOTSTRAP_ADMIN_PASSWORD",
-                "BOOTSTRAP_ADMIN_NAME",
             ):
                 common.pop(field, None)
         if name not in {"identity", "notification"}:

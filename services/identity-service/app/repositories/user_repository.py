@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.domain.entities.role import Role
@@ -12,7 +12,8 @@ class UserRepository:
         self.db = db
 
     def get_by_email(self, email: str) -> User | None:
-        stmt = select(User).options(selectinload(User.roles)).where(User.email == email.lower())
+        normalized = email.strip().lower()
+        stmt = select(User).options(selectinload(User.roles)).where(User.email == normalized)
         return self.db.scalar(stmt)
 
     def get_by_identifier(self, identifier: str) -> User | None:
@@ -20,47 +21,14 @@ class UserRepository:
         if not clean:
             return None
 
-        # 1. Direct email lookup
-        user = self.get_by_email(clean)
-        if user:
-            return user
+        if "@" in clean:
+            return self.get_by_email(clean)
 
-        # 2. Known institutional aliases & demo roles
-        if clean in ("admin", "administrator", "sysadmin"):
-            user = self.get_by_email("admin@smartedu.local")
-            if user:
-                return user
-
-        if clean in ("teacher", "faculty", "fac-101", "emp-101", "munir", "dr-munir", "drmunir"):
-            for cand in ("teacher@smartedu.local", "teacher@demo.example.edu"):
-                user = self.get_by_email(cand)
-                if user:
-                    return user
-
-        if clean in (
-            "student",
-            "155",
-            "bcs-155",
-            "bcs155",
-            "stu-155",
-            "fa21-bcs-155",
-            "sp21-bcs-155",
-            "stu-001",
-        ):
-            for cand in (
-                "student@smartedu.local",
-                "student@demo.example.edu",
-                "student_demo@example.com",
-            ):
-                user = self.get_by_email(cand)
-                if user:
-                    return user
-
-        # 3. Exact local-part match only when unambiguous (never broad substring matching)
+        # Local-part sign-in requires an exact, unambiguous match.
         stmt = (
             select(User)
             .options(selectinload(User.roles))
-            .where(User.email.ilike(f"{clean}@%"))
+            .where(func.lower(func.substr(User.email, 1, len(clean) + 1)) == clean + "@")
             .order_by(User.is_active.desc(), User.created_at.desc())
             .limit(2)
         )
@@ -91,13 +59,15 @@ class UserRepository:
         password_hash: str,
         roles: list[Role],
         is_verified: bool = False,
+        campus: str | None = None,
     ) -> User:
         user = User(
-            email=email.lower(),
+            email=email.strip().lower(),
             full_name=full_name,
             password_hash=password_hash,
             roles=roles,
             is_verified=is_verified,
+            campus=campus,
         )
         self.db.add(user)
         self.db.flush()

@@ -116,7 +116,7 @@ def download_student_receipt(
         raise HTTPException(status_code=404, detail="Receipt not found")
 
     text_receipt = f"""==================================================
-           SMART EDUCATION PLATFORM
+           IUB Academic Portal
               OFFICIAL FEE RECEIPT
 ==================================================
 Receipt Number: {receipt.receipt_number}

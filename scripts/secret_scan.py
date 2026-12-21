@@ -135,9 +135,7 @@ def scan_file(path: Path) -> list[tuple[int, str, str]]:
             if (
                 name == "generic-secret-assignment"
                 and "# secret-scan: test-fixture" in line
-                and (
-                    "tests" in path.parts or path.name == "sprint_identity_service.ps1"
-                )
+                and "tests" in path.parts
             ):
                 continue
             findings.append((number, name, "[redacted]"))

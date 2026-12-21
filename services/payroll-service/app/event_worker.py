@@ -80,7 +80,7 @@ def handle_event(envelope):
                         select(EmployeePayrollProfile).where(EmployeePayrollProfile.user_id == uid)
                     )
                     if not existing:
-                        email = data.get("email") or f"user_{uid.hex[:8]}@smartedu.local"
+                        email = data.get("email") or "demo-employee@example.invalid"
                         full_name = (
                             data.get("full_name") or data.get("name") or "Employee " + uid.hex[:6]
                         )

@@ -64,16 +64,16 @@ describe("TimetableHub", () => {
     expect(screen.getByText("3 lectures a week")).toBeInTheDocument();
   });
 
-  it("shows Sir Munir Wednesday Slot 2 BCS-7C class and includes Engr. Bilal Khan in Teacher view", () => {
+  it("shows Demo Faculty 02 Wednesday Slot 2 BCS-7C class and includes Demo Faculty 12 in Teacher view", () => {
     renderHub("teacher");
 
     const select = screen.getByLabelText("Teacher:") as HTMLSelectElement;
-    expect(select.value).toBe("Sir Munir (Dr. Munir Ahmad)");
+    expect(select.value).toBe("Demo Faculty 02");
 
     const options = Array.from(select.options).map((o) => o.value);
-    expect(options).toContain("Engr. Bilal Khan");
+    expect(options).toContain("Demo Faculty 12");
 
-    // Sir Munir has BCS-7C on Wednesday in Slot 2
+    // Demo Faculty 02 has BCS-7C on Wednesday in Slot 2
     const wednesdaySection = screen.getByRole("region", { name: "Wednesday classes" });
     expect(wednesdaySection).toHaveTextContent("Compiler Construction");
     expect(wednesdaySection).toHaveTextContent("BCS-7C");
@@ -102,8 +102,8 @@ describe("TimetableHub", () => {
     expect(screen.getByText("Weekly Class Table")).toBeInTheDocument();
     // Only one Save Calendar button still
     expect(screen.getAllByRole("button", { name: "Save Calendar" })).toHaveLength(1);
-    // Full teacher name, never truncated to "Dr. Muhammad"
-    expect(screen.getAllByText("Dr. Muhammad Asim").length).toBeGreaterThan(0);
+    // Full demo faculty label remains visible
+    expect(screen.getAllByText("Demo Faculty 03").length).toBeGreaterThan(0);
 
     // Click a class in the table to open details modal
     const compilerButtons = screen.getAllByRole("button", { name: /Compiler Construction/i });

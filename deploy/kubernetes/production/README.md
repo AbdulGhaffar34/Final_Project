@@ -10,7 +10,7 @@ manifests.
 The checked-in Deployments contain bootstrap image placeholders:
 
 ```text
-smartedu.local/<component>:bootstrap
+registry.example.invalid/iub/<component>:bootstrap
 ```
 
 Those placeholders must never be deployed to production.

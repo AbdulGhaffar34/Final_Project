@@ -20,7 +20,7 @@ export async function login(input: LoginInput): Promise<TokenPair> {
   return normalizeTokenPair(payload);
 }
 
-export async function register(input: RegisterInput): Promise<AuthUser> {
+export async function register(input: RegisterInput) {
   const payload = await apiRequest<Record<string, unknown>>(
     "/api/v1/identity/auth/register",
     {
@@ -30,12 +30,15 @@ export async function register(input: RegisterInput): Promise<AuthUser> {
       body: JSON.stringify(input)
     }
   );
-  return normalizeUser(payload);
+  return {
+    accessToken: typeof payload.access_token === "string" ? payload.access_token : null,
+    emailVerificationRequired: payload.email_verification_required === true
+  };
 }
 
 export async function getCurrentUser(): Promise<AuthUser> {
   const payload = await apiRequest<Record<string, unknown>>(
-    "/api/v1/identity/users/me"
+    "/api/v1/identity/auth/me"
   );
   return normalizeUser(payload);
 }

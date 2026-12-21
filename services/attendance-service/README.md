@@ -77,16 +77,10 @@ external reference, not a schedule owned or validated by Attendance.
 
 ## Authorization and Academic integration
 
-The [Identity contract](../../docs/api/identity-authentication.md) is implemented
-locally, following Academic's trust pattern. Only RS256 access tokens are accepted,
-with `typ=at+jwt`, nonempty trusted `kid`, matching issuer/audience, `type=access`,
-UUID `sub`, valid roles, nonempty `jti`, and required valid `iat`/`nbf`/`exp` claims.
-Untrusted JWT key URLs and client role headers do not affect authorization.
-JWKS discovery is synchronous in FastAPI's thread pool, cached and bounded.
-Missing/invalid credentials return 401 with a Bearer challenge; missing roles or
-resource permission return 403. JWKS network failures without a usable trusted
-cache return 503. Identity role/account changes follow access-token expiration
-semantics; this service does not query Identity's database or refresh tokens.
+Attendance validates signed access tokens from Identity and enforces access
+to its records through role and academic relationship checks. The
+[authentication guide](../../docs/IUB_AUTHENTICATION.md) covers provisioning
+and sessions. Consult the local service's `/docs` for Attendance endpoints.
 
 | Actor | Permission |
 | --- | --- |

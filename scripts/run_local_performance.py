@@ -15,7 +15,8 @@ from datetime import date, timedelta
 import httpx
 import yaml
 
-from local_stack import ROOT, RUNTIME
+from local_stack import ROOT
+from verify_credentials import credentials
 
 
 def main():
@@ -29,7 +30,6 @@ def main():
         )["profiles"]
         if row["name"] == args.profile
     )
-    secrets = json.loads((RUNTIME / "secrets.json").read_text())
     env = {
         **os.environ,
         "PYTHONPATH": str(ROOT / "tests/performance/locust"),
@@ -37,14 +37,9 @@ def main():
     }
     with httpx.Client(base_url="http://localhost:18080", timeout=20) as client:
         for role in ("student", "teacher", "admin"):
-            password = (
-                secrets["DEMO_PASSWORD"]
-                if role == "admin"
-                else secrets[f"{role.upper()}_PASSWORD"]
-            )
             response = client.post(
                 "/api/v1/identity/auth/login",
-                json={"email": f"{role}@demo.example.edu", "password": password},
+                json=credentials(role),
             )
             if response.status_code != 200:
                 raise SystemExit(

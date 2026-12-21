@@ -17,12 +17,6 @@ import {
   useUploadLearningFile
 } from "../../features/teacher/hooks";
 
-import {
-  FACULTY_CLASSES,
-  loadLocalTeacherResources,
-  saveLocalTeacherResources,
-  type LocalTeacherResource
-} from "../../features/teacher/teacher-portal-data";
 
 type ResourceType = "NOTE" | "LINK" | "VIDEO" | "FILE";
 
@@ -39,31 +33,17 @@ export function TeacherLearningPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [resourceType, setResourceType] = useState<ResourceType>("FILE");
-  const [sectionId, setSectionId] = useState(FACULTY_CLASSES[0]!.id);
+  const [sectionId, setSectionId] = useState("");
   const [tags, setTags] = useState("");
   const [selectedResourceId, setSelectedResourceId] = useState("");
   const [textContent, setTextContent] = useState("");
   const [externalUrl, setExternalUrl] = useState("");
   const [changeNote, setChangeNote] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [draftUploadFile, setDraftUploadFile] = useState<File | null>(null);
-  const [localResources, setLocalResources] = useState<LocalTeacherResource[]>(() =>
-    loadLocalTeacherResources()
-  );
-
-  const classOptions = useMemo(() => {
-    const apiOptions = (sections.data ?? []).map((section) => ({
-      id: section.id,
-      label: `${section.courseCode ? `${section.courseCode} · ` : ""}${section.name}${section.courseTitle ? ` · ${section.courseTitle}` : ""}`,
-      isApi: true
-    }));
-    const localOptions = FACULTY_CLASSES.map((cls) => ({
-      id: cls.id,
-      label: `${cls.courseCode} · ${cls.section} · ${cls.courseTitle}`,
-      isApi: false
-    }));
-    return apiOptions.length > 0 ? [...apiOptions, ...localOptions] : localOptions;
-  }, [sections.data]);
+  const classOptions = (sections.data ?? []).map((section) => ({
+    id: section.id,
+    label: [section.courseCode, section.name, section.courseTitle].filter(Boolean).join(" · ")
+  }));
 
   const selectedResource = useMemo(
     () => resources.data?.find((item) => item.id === selectedResourceId),
@@ -77,27 +57,8 @@ export function TeacherLearningPage() {
       return;
     }
 
-    const chosenOption = classOptions.find((opt) => opt.id === sectionId);
-    if (!chosenOption?.isApi) {
-      const nextItem: LocalTeacherResource = {
-        id: `loc-res-${Date.now()}`,
-        title: title.trim(),
-        description: description.trim() || "Class lecture slides / notes.",
-        resourceType,
-        sectionLabel: chosenOption?.label ?? sectionId,
-        fileName: draftUploadFile?.name,
-        createdAt: new Date().toLocaleDateString()
-      };
-      setLocalResources((prev) => {
-        const updated = [nextItem, ...prev];
-        saveLocalTeacherResources(updated);
-        return updated;
-      });
-      setTitle("");
-      setDescription("");
-      setTags("");
-      setDraftUploadFile(null);
-      toast.push(`Resource uploaded for ${chosenOption?.label ?? "class"}.`, "success");
+    if (!classOptions.some((option) => option.id === sectionId)) {
+      toast.push("Choose a class assigned to your account.", "error");
       return;
     }
 
@@ -276,17 +237,6 @@ export function TeacherLearningPage() {
               </label>
             </div>
 
-            {resourceType === "FILE" && (
-              <label className="block text-sm font-medium">
-                Attach Lecture PDF / Document
-                <input
-                  type="file"
-                  onChange={(event) => setDraftUploadFile(event.target.files?.[0] ?? null)}
-                  className="mt-2 block w-full rounded-xl border border-line bg-panel px-3 py-2 text-xs"
-                />
-              </label>
-            )}
-
             <Input
               label="Tags"
               hint="Comma separated, e.g. lecture-3, recursion, revision"
@@ -294,8 +244,8 @@ export function TeacherLearningPage() {
               onChange={(event) => setTags(event.target.value)}
             />
 
-            <Button type="submit" disabled={createResource.isPending}>
-              {createResource.isPending ? "Uploading…" : "Upload Resource for Class"}
+            <Button type="submit" disabled={createResource.isPending || !classOptions.length}>
+              {createResource.isPending ? "Creating…" : "Create resource"}
             </Button>
           </form>
         </Card>
@@ -375,34 +325,9 @@ export function TeacherLearningPage() {
 
       <section className="mt-8 space-y-4">
         <h2 className="text-xl font-bold">Uploaded Class Resources</h2>
-        <div className="grid gap-4 lg:grid-cols-2">
-          {localResources.map((item) => (
-            <Card key={item.id}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-base font-bold text-ink">{item.title}</h3>
-                  <p className="mt-1 text-xs font-semibold text-primary-ink">
-                    {item.sectionLabel} · {item.resourceType}
-                  </p>
-                </div>
-                <Badge>PUBLISHED</Badge>
-              </div>
-              {item.description ? (
-                <p className="mt-2 text-sm text-muted">{item.description}</p>
-              ) : null}
-              {item.fileName ? (
-                <p className="mt-2 text-xs font-mono text-muted">File: {item.fileName}</p>
-              ) : null}
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      <section className="mt-8">
-        <h2 className="mb-4 text-xl font-bold">My server resources</h2>
-        {(resources.data ?? []).length ? (
+        {resources.data?.length ? (
           <div className="grid gap-4 lg:grid-cols-2">
-            {resources.data!.map((resource) => (
+          {resources.data.map((resource) => (
               <Card key={resource.id}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>

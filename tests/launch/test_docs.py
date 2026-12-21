@@ -3,17 +3,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_required_launch_documents_exist():
-    required = [
-        "PRODUCTION_DEPLOYMENT_EXECUTION.md",
-        "POST_DEPLOYMENT_VALIDATION.md",
-        "PRODUCTION_LAUNCH_MONITORING.md",
-        "PRODUCTION_ROLLBACK_RUNBOOK.md",
-        "LAUNCH_EVIDENCE_POLICY.md",
-        "SPRINT_28_HANDOFF.md",
-    ]
-    for name in required:
-        assert (ROOT / name).exists(), name
+def test_production_guide_covers_launch():
+    guide = (ROOT / "docs" / "PRODUCTION_OPERATIONS.md").read_text(encoding="utf-8")
+    assert "## Rollout and validation" in guide
+    assert "deploy-production-k8s.ps1" in guide
+    assert "rollback-production-app.ps1" in guide
+
 
 
 def test_production_scripts_have_explicit_confirmation_tokens():

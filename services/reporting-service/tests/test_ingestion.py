@@ -31,6 +31,7 @@ def test_attendance_projection_updates_in_place(service):
     session_id = uuid.uuid4()
     student_id = uuid.uuid4()
     section_id = uuid.uuid4()
+    first_event_at = datetime.now(UTC)
 
     service.ingest_event(
         ev(
@@ -42,6 +43,7 @@ def test_attendance_projection_updates_in_place(service):
                 "status": "ABSENT",
                 "session_date": "2026-10-07",
             },
+            occurred_at=first_event_at,
         )
     )
     service.ingest_event(
@@ -54,6 +56,7 @@ def test_attendance_projection_updates_in_place(service):
                 "status": "PRESENT",
                 "session_date": "2026-10-07",
             },
+            occurred_at=first_event_at + timedelta(seconds=1),
         )
     )
 
@@ -65,6 +68,7 @@ def test_attendance_projection_updates_in_place(service):
 def test_assessment_projection_upsert(service):
     attempt_id = uuid.uuid4()
     student_id = uuid.uuid4()
+    first_event_at = datetime.now(UTC)
 
     service.ingest_event(
         ev(
@@ -75,6 +79,7 @@ def test_assessment_projection_upsert(service):
                 "percent": 80,
                 "passed": True,
             },
+            occurred_at=first_event_at,
         )
     )
     service.ingest_event(
@@ -86,6 +91,7 @@ def test_assessment_projection_upsert(service):
                 "percent": 90,
                 "passed": True,
             },
+            occurred_at=first_event_at + timedelta(seconds=1),
         )
     )
 
@@ -173,17 +179,20 @@ def test_schedule_projection(service):
 def test_enrollment_projection_status(service):
     student = uuid.uuid4()
     section = uuid.uuid4()
+    first_event_at = datetime.now(UTC)
 
     service.ingest_event(
         ev(
             "academic.enrollment_created",
             {"student_user_id": str(student), "section_id": str(section)},
+            occurred_at=first_event_at,
         )
     )
     service.ingest_event(
         ev(
             "academic.enrollment_dropped",
             {"student_user_id": str(student), "section_id": str(section)},
+            occurred_at=first_event_at + timedelta(seconds=1),
         )
     )
 

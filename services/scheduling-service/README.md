@@ -1,4 +1,4 @@
-# Smart Education Platform — Scheduling & Timetable Service (Sprint 4)
+# IUB Academic Portal — Scheduling & Timetable Service (Sprint 4)
 
 Independent FastAPI service that owns recurring academic schedules, timetable generation, occurrence-level cancellation/rescheduling, conflict prevention, audit history, and scheduling outbox events.
 

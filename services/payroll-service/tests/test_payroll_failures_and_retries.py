@@ -102,13 +102,13 @@ def test_disbursement_failure_simulation():
 
     profile1 = EmployeePayrollProfile(
         id=uuid.uuid4(),
-        full_name="Dr. Tariq",
+        full_name="Demo Faculty 01",
         bank_name="HBL",
         bank_account_number="11112222",
     )
     profile2 = EmployeePayrollProfile(
         id=uuid.uuid4(),
-        full_name="Prof. Sarah",
+        full_name="Demo Faculty 02",
         bank_name="Meezan Bank",
         bank_account_number="33334444",
     )
@@ -269,7 +269,7 @@ def test_student_identity_rejected_from_payroll_provisioning():
         "roles": ["student"],
         "role": "student",
         "full_name": "Ordinary Student",
-        "email": "student@smartedu.local",
+        "email": "student@demo.example.edu",
     }
 
     with (
@@ -303,8 +303,8 @@ def test_authorized_employee_identity_provisions_profile():
         "user_id": str(emp_id),
         "roles": ["teacher"],
         "role": "teacher",
-        "full_name": "Dr. Sarah Faculty",
-        "email": "sarah@smartedu.local",
+        "full_name": "Demo Faculty 03",
+        "email": "sarah@demo.example.edu",
     }
 
     with (
@@ -320,7 +320,7 @@ def test_authorized_employee_identity_provisions_profile():
         mock_svc.create_employee_profile.assert_called_once()
         call_kwargs = mock_svc.create_employee_profile.call_args.kwargs
         assert call_kwargs["user_id"] == emp_id
-        assert call_kwargs["full_name"] == "Dr. Sarah Faculty"
+        assert call_kwargs["full_name"] == "Demo Faculty 03"
         assert call_kwargs["designation"] == "Faculty"
 
 
@@ -341,7 +341,7 @@ def test_role_change_event_provisions_unprovisioned_promoted_user():
         "user_id": str(promoted_user_id),
         "roles": ["staff", "accountant"],
         "full_name": "Promoted Staff Member",
-        "email": "staff@smartedu.local",
+        "email": "staff@demo.example.edu",
     }
 
     with (

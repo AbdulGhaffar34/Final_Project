@@ -1,3 +1,4 @@
+import { UniversityBrand } from "../components/ui/UniversityBrand";
 import { Link } from "react-router-dom";
 import { ServerCrash, RotateCcw, Home, ArrowLeft } from "lucide-react";
 
@@ -9,6 +10,7 @@ export function ServerErrorPage({ onRetry }: { onRetry?: () => void }) {
           <ServerCrash size={32} aria-hidden="true" />
         </div>
         <p className="mt-4 text-xs font-bold tracking-widest text-danger-ink uppercase">HTTP 500</p>
+        <UniversityBrand />
         <h1 className="mt-2 text-2xl font-bold">Server or Application Error</h1>
         <p className="mt-3 text-sm leading-6 text-muted">
           An unexpected error interrupted this request. You can reload the page or return safely to the portal home.

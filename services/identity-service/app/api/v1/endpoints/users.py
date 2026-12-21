@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from smartedu_security import PasswordPolicyError
 from sqlalchemy.orm import Session
 
@@ -12,13 +12,15 @@ from app.repositories.user_repository import UserRepository
 from app.schemas.security_history import SecurityActivityOut
 from app.schemas.user import AdminUserCreate, AdminUserUpdate, UserOut, UserSelfUpdate
 from app.security.dependencies import get_current_user, require_permission, require_roles
+from app.security.validation import PrivateInputRoute
 from app.services.user_service import UserService
 
-router = APIRouter(prefix="/users", tags=["Users"])
+router = APIRouter(prefix="/users", tags=["Users"], route_class=PrivateInputRoute)
 
 
 @router.get("/me", response_model=UserOut)
-def me(user=Depends(get_current_user)):
+def me(response: Response, user=Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
     return user
 
 
@@ -42,7 +44,7 @@ def list_users(
 @router.post("", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def create_user(
     payload: AdminUserCreate,
-    _admin=Depends(require_permission("identity.users.write")),
+    _admin=Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ):
     try:
@@ -108,7 +110,7 @@ def get_user(
 def update_user(
     user_id: uuid.UUID,
     payload: AdminUserUpdate,
-    _admin=Depends(require_permission("identity.users.write")),
+    _admin=Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ):
     try:

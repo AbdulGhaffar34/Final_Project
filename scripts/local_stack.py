@@ -67,10 +67,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "action", choices=[
-            "infrastructure", "down", "migrate", "bootstrap-admin",
+            "infrastructure", "down", "migrate", "bootstrap-admin", "seed-staff",
             "start", "status", "stop", "workers", "frontend",
         ],
     )
+    parser.add_argument("--file", type=Path)
     args = parser.parse_args()
     if not (RUNTIME / "secrets.json").exists():
         raise SystemExit("Run scripts/configure_local.py first.")
@@ -84,6 +85,17 @@ def main():
     if args.action == "down":
         compose("down")
         return
+    if args.action == "seed-staff":
+        command = [
+            sys.executable, "-m", "app.scripts.seed_staff",
+            "--env-file", str(ROOT / ".env.local"),
+        ]
+        if args.file is not None:
+            command.extend(["--file", str(args.file.resolve())])
+        subprocess.run(
+            command, cwd=ROOT / "services/identity-service", env=environment("identity"), check=True
+        )
+        return
     if args.action == "bootstrap-admin":
         admin_env = environment("identity")
         database = urlsplit(admin_env.get("DATABASE_URL", ""))
@@ -92,7 +104,7 @@ def main():
             or database.hostname not in {"localhost", "127.0.0.1"}
             or database.path != "/identity_db"
         ):
-            raise SystemExit("Demo admin setup requires the generated local development database.")
+            raise SystemExit("Local role initialization requires the generated local development database.")
         subprocess.run(
             [sys.executable, "-m", "app.scripts.seed_rbac"],
             cwd=ROOT / "services/identity-service", env=admin_env, check=True,

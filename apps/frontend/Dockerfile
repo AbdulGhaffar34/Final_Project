@@ -11,7 +11,7 @@ RUN if [ -f package-lock.json ]; then \
     fi
 
 COPY . .
-RUN npm run build
+RUN npm run build -- --outDir dist && test -s dist/index.html
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine
 

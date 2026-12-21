@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Clock,
-  CheckCircle,
   ChevronLeft,
   ChevronRight,
   Send,
@@ -23,46 +22,57 @@ export const TestRunner: React.FC<TestRunnerProps> = ({
   onCancel,
   isSubmitting = false,
 }) => {
+  const questions: QuestionOut[] = test.questions || [];
+  const duration = questions.length * 60;
+  const [startedAt] = useState(() => performance.now());
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [timeLeft, setTimeLeft] = useState<number>(test.questions.length * 60); // 60s per question
   const [timeTaken, setTimeTaken] = useState(0);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const submissionStarted = useRef(false);
+  const autoSubmitAttempted = useRef(false);
 
-  const questions: QuestionOut[] = test.questions || [];
+  const timeLeft = duration - timeTaken;
+  const expired = duration > 0 && timeLeft === 0;
   const currentQuestion: QuestionOut | undefined = questions[currentIndex];
 
-  // Countdown timer
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          void handleAutoSubmit();
-          return 0;
-        }
-        return prev - 1;
-      });
-      setTimeTaken((t) => t + 1);
-    }, 1000);
+    if (duration === 0 || expired) return;
 
-    return () => clearInterval(timer);
-  }, []);
+    const timer = window.setInterval(() => {
+      setTimeTaken(Math.min(duration, Math.floor((performance.now() - startedAt) / 1000)));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [duration, expired, startedAt]);
+
+  const submit = useCallback(async () => {
+    if (submissionStarted.current) return;
+
+    submissionStarted.current = true;
+    setShowConfirmModal(false);
+    const elapsed = Math.min(duration, Math.floor((performance.now() - startedAt) / 1000));
+    try {
+      await onSubmit(answers, elapsed);
+    } catch {
+      // The page reports the error and the runner keeps the answers available for retry.
+      submissionStarted.current = false;
+    }
+  }, [answers, duration, onSubmit, startedAt]);
+
+  useEffect(() => {
+    if (expired && !autoSubmitAttempted.current) {
+      autoSubmitAttempted.current = true;
+      void submit();
+    }
+  }, [expired, submit]);
 
   const handleSelectOption = (questionId: string, optionKey: string) => {
+    if (submissionStarted.current || performance.now() - startedAt >= duration * 1000) return;
+
     setAnswers((prev) => ({
       ...prev,
       [questionId]: optionKey,
     }));
-  };
-
-  const handleAutoSubmit = async () => {
-    await onSubmit(answers, timeTaken);
-  };
-
-  const handleManualSubmit = async () => {
-    setShowConfirmModal(false);
-    await onSubmit(answers, timeTaken);
   };
 
   const formatTimer = (seconds: number) => {
@@ -169,6 +179,7 @@ export const TestRunner: React.FC<TestRunnerProps> = ({
                     key={key}
                     type="button"
                     onClick={() => handleSelectOption(currentQuestion.id, key)}
+                    disabled={expired || isSubmitting}
                     className={`flex w-full items-start gap-3.5 rounded-xl border p-4 text-left text-sm transition ${
                       isSelected
                         ? "border-primary bg-primary-soft font-semibold text-primary-ink ring-1 ring-primary"
@@ -291,7 +302,7 @@ export const TestRunner: React.FC<TestRunnerProps> = ({
               </button>
               <button
                 type="button"
-                onClick={handleManualSubmit}
+                onClick={() => void submit()}
                 disabled={isSubmitting}
                 className="rounded-xl bg-success px-5 py-2 text-sm font-semibold text-success-fg shadow-xs hover:opacity-90 disabled:opacity-50"
               >

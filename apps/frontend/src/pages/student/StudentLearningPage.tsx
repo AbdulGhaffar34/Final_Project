@@ -348,6 +348,7 @@ export function StudentLearningPage() {
       );
     } catch (err) {
       toast.push(err instanceof Error ? err.message : "Failed to submit test.", "error");
+      throw err;
     } finally {
       setIsSubmitting(false);
     }
@@ -425,6 +426,7 @@ export function StudentLearningPage() {
       <div className="page-container py-6">
         <Suspense fallback={<SectionLoader label="Preparing assessment runner…" />}>
           <TestRunner
+            key={activeRunningTest.id}
             test={activeRunningTest}
             onSubmit={handleSubmitTest}
             onCancel={() => setActiveRunningTest(null)}

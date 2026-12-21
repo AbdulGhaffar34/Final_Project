@@ -6,31 +6,47 @@ The local demonstration uses PostgreSQL, two authenticated Redis instances, Rabb
 
 ---
 
-## Quickstart: Single Root Running Point (General / Non-Docker)
+## Quickstart
 
-Start the entire platform natively on host Python and Node.js without requiring Docker:
+Install Python 3.12, Node.js 24 with npm, and Docker with the Compose plugin.
+Start Docker's Linux engine and run the following command from the repository root.
 
 ```bash
-python run.py
+python run.py --with-docker
 ```
 
-`run.py` automatically:
-- Starts the built-in native Python API Gateway on port `18080` (with full CORS & reverse proxy routing).
-- Starts all 12 FastAPI microservices on ports `8001–8012`.
-- Starts the React frontend on port `5173`.
-- Auto-recovers from process failures and terminates cleanly on `Ctrl+C`.
+The first run installs the host dependencies, generates private local configuration,
+starts the Compose infrastructure and gateway, and migrates all 12 PostgreSQL
+databases. It creates the local administrator, checks every API's readiness,
+and starts the workers and frontend. Later runs reuse the databases and credentials
+and apply any pending migrations.
 
-### Common Commands:
+Open [the frontend](http://localhost:5173) after the runner reports readiness.
+The initial account is `admin@demo.example.edu`. Run `python run.py --credentials`
+to read its generated password locally. The manual Seed step below adds the
+Student and Teacher demonstration accounts and fixtures.
+
+### Common commands
+
 ```bash
-python run.py                 # Start entire platform (Gateway + 12 Services + Frontend)
-python run.py --status        # Check health and status of all services and ports
-python run.py --credentials   # Display active demo credentials and URLs
-python run.py --stop          # Stop all running microservices, gateway, and frontend
-python run.py --test          # Run the 38-case live integration regression suite
-python run.py --services-only # Run 12 microservices only (without frontend)
-python run.py --frontend-only # Run frontend preview server only
-python run.py --gateway-only  # Run native Python API Gateway only (port 18080)
-python run.py --with-docker   # Optionally start Docker infrastructure if Docker is installed
+python run.py --with-docker                  # Initialize and start the full local stack
+python run.py                                # Use already provisioned local infrastructure
+python run.py --with-docker --services-only  # Initialize infrastructure and start APIs and workers
+python run.py --frontend-only                # Build and start the frontend against the local gateway
+python run.py --gateway-only                 # Start the native gateway on port 18080
+python run.py --status                       # Check service and port status
+python run.py --test                         # Run the live regression suite
+```
+
+Without `--with-docker`, the runner expects PostgreSQL and the other local
+dependencies to be running with the generated configuration. It still runs
+migrations before starting the APIs.
+
+Use `Ctrl+C` to stop the native processes. The following command stops the
+Compose infrastructure and keeps its data volumes.
+
+```bash
+docker compose --project-name smartedu-local --env-file .integration/runtime/infrastructure.env -f docker-compose.local.yml down
 ```
 
 ---
@@ -56,14 +72,13 @@ For complete instructions and environment variable setup (`VITE_API_BASE_URL`), 
 Prerequisites: Python 3.12 (`py -3.12`), Node.js 24/npm, Git, Docker Desktop with the Linux engine running, and Google Chrome for the local browser runner. Run from this repository. Initial dependency and source-image downloads require network access.
 
 ```powershell
-Set-Location C:\black_paper\Projects\smart-education-platform
 # 1. Install dependencies and generate isolated local configuration
 .\scripts\local.ps1 -Action Configure
 # 2. Start this project's infrastructure, gateway and private storage
 .\scripts\local.ps1 -Action Infrastructure
 # 3. Apply migrations to each service's own database
 .\scripts\local.ps1 -Action Migrate
-# 4. Start ten APIs, verify readiness, then start their owned event workers
+# 4. Start the 12 APIs, verify readiness, then start their owned event workers
 .\scripts\local.ps1 -Action Services
 # 5. Seed labelled demonstration records through the owner APIs
 .\scripts\local.ps1 -Action Seed
@@ -81,7 +96,11 @@ If PowerShell blocks local scripts, invoke them with `powershell -NoProfile -Exe
 
 Demo emails: `admin@demo.example.edu`, `teacher@demo.example.edu`, `student@demo.example.edu`. Inspect the ignored `.integration/runtime/secrets.json` locally: `DEMO_PASSWORD` is Admin's password; the other roles use `TEACHER_PASSWORD` and `STUDENT_PASSWORD`. Do not commit or distribute that file. Configure preserves existing credentials and service `.env` files.
 
-Frontend: `http://localhost:5173`; gateway: `http://localhost:18080`; local email viewer: `http://localhost:18025`. Windows reserves 8080 on the verification machine. Native API ports 8001–8010 follow Identity, Academic, Attendance, Scheduling, Notification, Facility, Learning, Assessment, Reporting, Platform. Infrastructure host ports: PostgreSQL 55432, cache Redis 56379, durable Redis 56380, RabbitMQ 55672/55673, MinIO 59000/59001, SMTP 11025. Frontend and gateway ports are part of the generated local CORS/cookie configuration.
+Frontend is at `http://localhost:5173`, the gateway is at `http://localhost:18080`,
+and the local email viewer is at `http://localhost:18025`. The APIs listen on
+ports 8001–8012 in order from Identity through Payroll. Infrastructure host ports
+include PostgreSQL 15432, cache Redis 56379, durable Redis 56380, RabbitMQ
+55672/55673, MinIO 59000/59001, and SMTP 11025.
 
 ## Verification and development
 

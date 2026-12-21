@@ -5,10 +5,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 from dotenv import dotenv_values
@@ -29,35 +31,84 @@ NAMES = [
     "finance",
     "payroll",
 ]
+INFRASTRUCTURE = ("infra-postgres", "redis-cache", "redis-durable", "rabbitmq", "minio", "mailpit", "api-gateway")
 
 
 def environment(name):
-    return {
-        **os.environ,
-        **{
-            key: value
-            for key, value in dotenv_values(RUNTIME / f"{name}-service.env").items()
-            if value is not None
-        },
-    }
+    values = dotenv_values(RUNTIME / f"{name}-service.env")
+    if not values.get("DATABASE_URL"):
+        raise SystemExit(f"Missing generated database settings for {name}. Run scripts/configure_local.py.")
+    return {**os.environ, **{key: value for key, value in values.items() if value is not None}}
+
+
+def compose(*arguments):
+    env_file = RUNTIME / "infrastructure.env"
+    if not env_file.is_file():
+        raise SystemExit("Run scripts/configure_local.py to generate the Compose environment.")
+    # Keep Docker and the native services on the same generated credentials and ports.
+    generated_keys = dotenv_values(env_file)
+    env = {key: value for key, value in os.environ.items() if key not in generated_keys}
+    docker = shutil.which("docker")
+    if docker is None:
+        raise SystemExit("Install Docker with the Compose plugin.")
+    subprocess.run(
+        [
+            docker, "compose", "--project-name", "smartedu-local",
+            "--env-file", env_file.relative_to(ROOT).as_posix(), "-f", "docker-compose.local.yml",
+            *arguments,
+        ],
+        cwd=ROOT,
+        env=env,
+        check=True,
+    )
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "action", choices=["migrate", "start", "status", "stop", "workers", "frontend"]
+        "action", choices=[
+            "infrastructure", "down", "migrate", "bootstrap-admin",
+            "start", "status", "stop", "workers", "frontend",
+        ],
     )
     args = parser.parse_args()
     if not (RUNTIME / "secrets.json").exists():
         raise SystemExit("Run scripts/configure_local.py first.")
+    if args.action == "infrastructure":
+        compose("up", "-d", "--build", "--wait", "--wait-timeout", "180", *INFRASTRUCTURE)
+        # Entrypoint scripts run only on empty volumes. Reconcile newly added owned databases
+        # on existing volumes before Alembic connects, without changing passwords or dropping data.
+        compose("exec", "-T", "infra-postgres", "sh", "/docker-entrypoint-initdb.d/01-create-service-databases.sh")
+        compose("run", "--build", "--rm", "minio-bootstrap")
+        return
+    if args.action == "down":
+        compose("down")
+        return
+    if args.action == "bootstrap-admin":
+        admin_env = environment("identity")
+        database = urlsplit(admin_env.get("DATABASE_URL", ""))
+        if (
+            admin_env.get("ENVIRONMENT") != "development"
+            or database.hostname not in {"localhost", "127.0.0.1"}
+            or database.path != "/identity_db"
+        ):
+            raise SystemExit("Demo admin setup requires the generated local development database.")
+        subprocess.run(
+            [sys.executable, "-m", "app.scripts.seed_rbac"],
+            cwd=ROOT / "services/identity-service", env=admin_env, check=True,
+        )
+        return
     if args.action == "migrate":
         for name in NAMES:
+            print(f"Applying {name} migrations", flush=True)
             result = subprocess.run(
                 [sys.executable, "-m", "alembic", "upgrade", "head"],
                 cwd=ROOT / f"services/{name}-service",
                 env=environment(name),
+                check=False,
             )
             if result.returncode:
+                print(f"Migration failed for {name} (exit {result.returncode}).", file=sys.stderr)
                 raise SystemExit(result.returncode)
         return
     pidfile = RUNTIME / "processes.json"
@@ -88,6 +139,8 @@ def main():
                 "--port",
                 "5173",
                 "--strictPort",
+                "--outDir",
+                "dist",
             ]
             if os.name == "nt"
             else [
@@ -100,6 +153,8 @@ def main():
                 "--port",
                 "5173",
                 "--strictPort",
+                "--outDir",
+                "dist",
             ]
         )
         with (RUNTIME / "frontend.log").open("ab") as log:

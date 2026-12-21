@@ -11,6 +11,8 @@ psutil>=6,<8
 -r services/assessment-service/requirements-dev.txt
 -r services/reporting-service/requirements-dev.txt
 -r services/platform-service/requirements-dev.txt
+-r services/finance-service/requirements.txt
+-r services/payroll-service/requirements.txt
 -r requirements.qa.txt
 -e libs/python/smartedu_contracts
 -e libs/python/smartedu_infra

@@ -10,7 +10,11 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column("attempts", sa.Column("expires_at", sa.DateTime(timezone=True), nullable=True))
+    columns = sa.inspect(op.get_bind()).get_columns("attempts")
+    if "expires_at" not in {column["name"] for column in columns}:
+        op.add_column(
+            "attempts", sa.Column("expires_at", sa.DateTime(timezone=True), nullable=True)
+        )
     op.execute(
         """UPDATE attempts AS a SET expires_at = LEAST(
             qa.due_at,
@@ -18,9 +22,11 @@ def upgrade():
                  THEN a.started_at + q.duration_minutes * INTERVAL '1 minute'
                  ELSE qa.due_at END
         ) FROM quiz_assignments AS qa JOIN quizzes AS q ON q.id = qa.quiz_id
-        WHERE qa.id = a.assignment_id"""
+        WHERE qa.id = a.assignment_id AND a.expires_at IS NULL"""
     )
-    op.create_index("ix_attempts_status_expiry", "attempts", ["status", "expires_at"])
+    op.create_index(
+        "ix_attempts_status_expiry", "attempts", ["status", "expires_at"], if_not_exists=True
+    )
 
 
 def downgrade():

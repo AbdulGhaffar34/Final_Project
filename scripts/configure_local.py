@@ -7,7 +7,6 @@ import json
 import secrets
 from pathlib import Path
 
-import yaml
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519, rsa
 
@@ -203,56 +202,6 @@ def main():
             ):
                 common.pop(field, None)
         write_env(RUNTIME / f"{name}-service.env", common)
-    # Isolate this project's Docker names/volumes from unrelated running projects.
-    compose = yaml.safe_load((ROOT / "docker-compose.infrastructure.yml").read_text())
-    compose["name"] = "smartedu-local"
-    for service in compose["services"].values():
-        service.pop("container_name", None)
-        if "ports" in service:
-            service["ports"] = ["127.0.0.1:" + item for item in service["ports"]]
-    compose["networks"]["smartedu-backend"]["name"] = "smartedu-local-backend"
-    for kind in ("cache", "durable"):
-        redis = compose["services"][f"redis-{kind}"]
-        redis["environment"] = {
-            "REDISCLI_AUTH": "${REDIS_"
-            + kind.upper()
-            + "_PASSWORD:?Redis password is required}"
-        }
-        redis["volumes"] = [
-            item for item in redis["volumes"] if "redis.conf" not in item
-        ] + [
-            f"./.integration/runtime/redis-{kind}.conf:/usr/local/etc/redis/redis.conf:ro"
-        ]
-    compose["services"]["minio"].pop("image")
-    compose["services"]["minio"]["build"] = {"context": "./infra/minio"}
-    compose["services"]["minio-bootstrap"].pop("image")
-    compose["services"]["minio-bootstrap"]["build"] = {
-        "context": "./infra/minio",
-        "dockerfile": "Dockerfile.mc",
-    }
-    compose["services"]["mailpit"] = {
-        "image": "axllent/mailpit:latest",
-        "ports": ["127.0.0.1:18025:8025", "127.0.0.1:11025:1025"],
-        "networks": ["smartedu-backend"],
-    }
-    gateway = yaml.safe_load((ROOT / "docker-compose.gateway.yml").read_text())[
-        "services"
-    ]["api-gateway"]
-    gateway["networks"] = ["smartedu-backend"]
-    gateway["extra_hosts"] = ["host.docker.internal:host-gateway"]
-    gateway["ports"] = ["127.0.0.1:18080:8080"]
-    gateway["environment"]["LOCAL_NATIVE_UPSTREAMS"] = "true"
-    gateway["environment"] = {
-        **gateway["environment"],
-        **{
-            f"{name.upper()}_UPSTREAM": f"host.docker.internal:{8000 + i}"
-            for i, name in enumerate(NAMES, 1)
-        },
-    }
-    compose["services"]["api-gateway"] = gateway
-    (ROOT / "docker-compose.local.yml").write_text(
-        yaml.safe_dump(compose, sort_keys=False)
-    )
     print(
         "Local configuration generated under ignored .integration/runtime. Existing service .env files preserved."
     )

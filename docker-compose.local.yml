@@ -22,6 +22,8 @@ services:
         required}
       REPORTING_DB_PASSWORD: ${REPORTING_DB_PASSWORD:?REPORTING_DB_PASSWORD is required}
       PLATFORM_DB_PASSWORD: ${PLATFORM_DB_PASSWORD:?PLATFORM_DB_PASSWORD is required}
+      FINANCE_DB_PASSWORD: ${FINANCE_DB_PASSWORD:?FINANCE_DB_PASSWORD is required}
+      PAYROLL_DB_PASSWORD: ${PAYROLL_DB_PASSWORD:?PAYROLL_DB_PASSWORD is required}
     ports:
     - 127.0.0.1:${POSTGRES_HOST_PORT:-55432}:5432
     volumes:
@@ -35,7 +37,7 @@ services:
     healthcheck:
       test:
       - CMD-SHELL
-      - pg_isready -U postgres -d postgres
+      - pg_isready -h 127.0.0.1 -U postgres -d postgres
       interval: 5s
       timeout: 3s
       retries: 20
@@ -196,7 +198,7 @@ services:
       FINANCE_UPSTREAM: host.docker.internal:8011
       PAYROLL_UPSTREAM: host.docker.internal:8012
     ports:
-    - 127.0.0.1:18080:8080
+    - 127.0.0.1:${GATEWAY_PORT:-18080}:8080
     networks:
     - smartedu-backend
     restart: unless-stopped

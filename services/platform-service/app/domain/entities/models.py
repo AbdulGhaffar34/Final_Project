@@ -15,6 +15,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -41,6 +42,7 @@ class InternalEvent(Base):
 
 class AuditEntry(Base):
     __tablename__ = "audit_entries"
+    __table_args__ = (UniqueConstraint("event_id", name="uq_audit_entries_event_id"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     source_service: Mapped[str] = mapped_column(String(80), index=True)
@@ -51,7 +53,7 @@ class AuditEntry(Base):
     entity_type: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
     entity_id: Mapped[str | None] = mapped_column(String(160), nullable=True, index=True)
     correlation_id: Mapped[str | None] = mapped_column(String(160), nullable=True, index=True)
-    event_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True, unique=True)
+    event_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     outcome: Mapped[str | None] = mapped_column(String(32), nullable=True)
     request_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     trace_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -81,7 +83,7 @@ class SearchDocument(Base):
     audience_roles: Mapped[list] = mapped_column(
         JSON, default=lambda: ["admin", "teacher", "student"]
     )
-    acl_version: Mapped[int] = mapped_column(Integer, default=1)
+    acl_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     deindexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
@@ -177,7 +179,7 @@ class PlatformSetting(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     key: Mapped[str] = mapped_column(String(160), unique=True, index=True)
-    version: Mapped[int] = mapped_column(Integer, default=0)
+    version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     value: Mapped[dict] = mapped_column(JSON, default=dict)
     is_public: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     description: Mapped[str | None] = mapped_column(String(300), nullable=True)
@@ -192,7 +194,7 @@ class FeatureFlag(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     key: Mapped[str] = mapped_column(String(160), unique=True, index=True)
-    version: Mapped[int] = mapped_column(Integer, default=0)
+    version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     enabled: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     config: Mapped[dict] = mapped_column(JSON, default=dict)
     description: Mapped[str | None] = mapped_column(String(300), nullable=True)
@@ -249,7 +251,7 @@ class JobRecord(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     content_digest: Mapped[str | None] = mapped_column(String(64), nullable=True)
     idempotency_key: Mapped[str | None] = mapped_column(String(160), nullable=True)
-    dry_run: Mapped[bool] = mapped_column(Boolean, default=False)
+    dry_run: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, index=True

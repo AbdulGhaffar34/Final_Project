@@ -9,21 +9,98 @@ down_revision = "0003_platform_event_runtime"
 branch_labels = depends_on = None
 
 def upgrade():
-    for col in (sa.Column("event_id", sa.Uuid(), nullable=True), sa.Column("outcome", sa.String(32), nullable=True), sa.Column("request_id", sa.String(128), nullable=True), sa.Column("trace_id", sa.String(64), nullable=True)):
-        op.add_column("audit_entries", col)
-    op.create_unique_constraint("uq_audit_entries_event_id", "audit_entries", ["event_id"])
-    op.create_index("ix_audit_actor_occurred", "audit_entries", ["actor_user_id", "occurred_at"])
-    op.create_index("ix_audit_correlation_occurred", "audit_entries", ["correlation_id", "occurred_at"])
-    op.add_column("platform_settings", sa.Column("version", sa.Integer(), nullable=False, server_default="0"))
-    op.add_column("feature_flags", sa.Column("version", sa.Integer(), nullable=False, server_default="0"))
-    op.create_table("setting_revisions", sa.Column("id", sa.Uuid(), primary_key=True), sa.Column("setting_key", sa.String(160), nullable=False), sa.Column("version", sa.Integer(), nullable=False), sa.Column("value", sa.JSON(), nullable=False), sa.Column("is_public", sa.Boolean(), nullable=False), sa.Column("description", sa.Text()), sa.Column("changed_by_user_id", sa.Uuid(), nullable=False), sa.Column("reason", sa.Text()), sa.Column("created_at", sa.DateTime(timezone=True), nullable=False), sa.UniqueConstraint("setting_key", "version", name="uq_setting_revision"))
-    op.create_index("ix_setting_revisions_setting_key", "setting_revisions", ["setting_key"])
-    op.create_table("feature_flag_revisions", sa.Column("id", sa.Uuid(), primary_key=True), sa.Column("flag_key", sa.String(160), nullable=False), sa.Column("version", sa.Integer(), nullable=False), sa.Column("enabled", sa.Boolean(), nullable=False), sa.Column("config", sa.JSON(), nullable=False), sa.Column("description", sa.Text()), sa.Column("changed_by_user_id", sa.Uuid(), nullable=False), sa.Column("reason", sa.Text()), sa.Column("created_at", sa.DateTime(timezone=True), nullable=False), sa.UniqueConstraint("flag_key", "version", name="uq_feature_flag_revision"))
-    op.create_index("ix_feature_flag_revisions_flag_key", "feature_flag_revisions", ["flag_key"])
-    for col in (sa.Column("acl_version", sa.Integer(), nullable=False, server_default="1"), sa.Column("content_hash", sa.String(64)), sa.Column("deindexed_at", sa.DateTime(timezone=True))):
-        op.add_column("search_documents", col)
-    op.create_table("search_index_revisions", sa.Column("id", sa.Uuid(), primary_key=True), sa.Column("search_document_id", sa.Uuid(), nullable=False), sa.Column("acl_version", sa.Integer(), nullable=False), sa.Column("audience", sa.JSON(), nullable=False), sa.Column("content_hash", sa.String(64), nullable=False), sa.Column("indexed_at", sa.DateTime(timezone=True), nullable=False), sa.Column("deindexed_at", sa.DateTime(timezone=True)))
-    op.create_index("ix_search_index_revisions_search_document_id", "search_index_revisions", ["search_document_id"])
+    inspector = sa.inspect(op.get_bind())
+    tables = {
+        "audit_entries": (
+            sa.Column("event_id", sa.Uuid()),
+            sa.Column("outcome", sa.String(32)),
+            sa.Column("request_id", sa.String(128)),
+            sa.Column("trace_id", sa.String(64)),
+        ),
+        "platform_settings": (
+            sa.Column("version", sa.Integer(), nullable=False, server_default="0"),
+        ),
+        "feature_flags": (
+            sa.Column("version", sa.Integer(), nullable=False, server_default="0"),
+        ),
+        "search_documents": (
+            sa.Column("acl_version", sa.Integer(), nullable=False, server_default="1"),
+            sa.Column("content_hash", sa.String(64)),
+            sa.Column("deindexed_at", sa.DateTime(timezone=True)),
+        ),
+    }
+    for table, columns in tables.items():
+        existing = {column["name"] for column in inspector.get_columns(table)}
+        for column in columns:
+            if column.name not in existing:
+                op.add_column(table, column)
+
+    constraints = inspector.get_unique_constraints("audit_entries")
+    if "uq_audit_entries_event_id" not in {item["name"] for item in constraints}:
+        op.create_unique_constraint("uq_audit_entries_event_id", "audit_entries", ["event_id"])
+    op.create_index(
+        "ix_audit_actor_occurred", "audit_entries", ["actor_user_id", "occurred_at"],
+        if_not_exists=True,
+    )
+    op.create_index(
+        "ix_audit_correlation_occurred", "audit_entries", ["correlation_id", "occurred_at"],
+        if_not_exists=True,
+    )
+
+    if not inspector.has_table("setting_revisions"):
+        op.create_table(
+            "setting_revisions",
+            sa.Column("id", sa.Uuid(), primary_key=True),
+            sa.Column("setting_key", sa.String(160), nullable=False),
+            sa.Column("version", sa.Integer(), nullable=False),
+            sa.Column("value", sa.JSON(), nullable=False),
+            sa.Column("is_public", sa.Boolean(), nullable=False),
+            sa.Column("description", sa.Text()),
+            sa.Column("changed_by_user_id", sa.Uuid(), nullable=False),
+            sa.Column("reason", sa.Text()),
+            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+            sa.UniqueConstraint("setting_key", "version", name="uq_setting_revision"),
+        )
+    op.create_index(
+        "ix_setting_revisions_setting_key", "setting_revisions", ["setting_key"],
+        if_not_exists=True,
+    )
+
+    if not inspector.has_table("feature_flag_revisions"):
+        op.create_table(
+            "feature_flag_revisions",
+            sa.Column("id", sa.Uuid(), primary_key=True),
+            sa.Column("flag_key", sa.String(160), nullable=False),
+            sa.Column("version", sa.Integer(), nullable=False),
+            sa.Column("enabled", sa.Boolean(), nullable=False),
+            sa.Column("config", sa.JSON(), nullable=False),
+            sa.Column("description", sa.Text()),
+            sa.Column("changed_by_user_id", sa.Uuid(), nullable=False),
+            sa.Column("reason", sa.Text()),
+            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+            sa.UniqueConstraint("flag_key", "version", name="uq_feature_flag_revision"),
+        )
+    op.create_index(
+        "ix_feature_flag_revisions_flag_key", "feature_flag_revisions", ["flag_key"],
+        if_not_exists=True,
+    )
+
+    if not inspector.has_table("search_index_revisions"):
+        op.create_table(
+            "search_index_revisions",
+            sa.Column("id", sa.Uuid(), primary_key=True),
+            sa.Column("search_document_id", sa.Uuid(), nullable=False),
+            sa.Column("acl_version", sa.Integer(), nullable=False),
+            sa.Column("audience", sa.JSON(), nullable=False),
+            sa.Column("content_hash", sa.String(64), nullable=False),
+            sa.Column("indexed_at", sa.DateTime(timezone=True), nullable=False),
+            sa.Column("deindexed_at", sa.DateTime(timezone=True)),
+        )
+    op.create_index(
+        "ix_search_index_revisions_search_document_id", "search_index_revisions",
+        ["search_document_id"], if_not_exists=True,
+    )
+
 
 def downgrade():
     op.drop_index("ix_search_index_revisions_search_document_id", "search_index_revisions")

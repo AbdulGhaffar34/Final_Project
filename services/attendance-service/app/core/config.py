@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "Smart Education Attendance Service"
     ENVIRONMENT: str = "development"
+    ALLOW_LOCAL_GATEWAY_SQLITE: bool = False
     API_V1_PREFIX: str = "/api/v1"
     DATABASE_URL: str = "postgresql+psycopg://attendance:attendance@localhost:5436/attendance_db"
     SCHEDULING_SERVICE_BASE_URL: str = "http://localhost:8004"
@@ -32,7 +33,13 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_contract(self) -> Settings:
-        if make_url(self.DATABASE_URL).get_backend_name() != "postgresql":
+        backend = make_url(self.DATABASE_URL).get_backend_name()
+        local_sqlite = (
+            backend == "sqlite"
+            and self.ALLOW_LOCAL_GATEWAY_SQLITE
+            and self.ENVIRONMENT in {"development", "test"}
+        )
+        if backend != "postgresql" and not local_sqlite:
             raise ValueError("Attendance requires a service-owned PostgreSQL database.")
         for url in (self.ACADEMIC_SERVICE_BASE_URL, self.JWT_JWKS_URL, self.JWT_ISSUER):
             parsed = urlparse(url)

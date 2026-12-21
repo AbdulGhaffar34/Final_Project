@@ -5,6 +5,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.clients import scheduling
 from app.clients.academic import AcademicClient
 from app.core.config import Settings
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
@@ -105,8 +106,7 @@ class AttendanceService:
             self.settings.ENVIRONMENT.lower() in {"production", "prod", "staging"}
             or self.settings.VERIFY_SCHEDULE_OCCURRENCES
         ):
-            from app.clients.scheduling import verify_schedule_occurrence
-            verify_schedule_occurrence(
+            scheduling.verify_schedule_occurrence(
                 self.settings, payload.section_id, payload.session_date,
                 payload.schedule_occurrence_id, actor.access_token,
             )

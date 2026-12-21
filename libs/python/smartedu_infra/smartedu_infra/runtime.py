@@ -11,6 +11,8 @@ import asyncio
 import logging
 import random
 import signal
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 
 from smartedu_contracts import EventEnvelope
@@ -22,6 +24,21 @@ from .settings import MessagingSettings
 
 logger = logging.getLogger(__name__)
 MAX_RELAY_ATTEMPTS = 10
+_shared_gateway_database = ContextVar("shared_gateway_database", default=False)
+
+
+@contextmanager
+def shared_gateway_outboxes():
+    """Select service-specific outboxes while the gateway loads its ORM models."""
+    token = _shared_gateway_database.set(True)
+    try:
+        yield
+    finally:
+        _shared_gateway_database.reset(token)
+
+
+def outbox_table_name(service: str) -> str:
+    return f"{service}_outbox_events" if _shared_gateway_database.get() else "outbox_events"
 
 SECURITY_EVENTS = ("identity.password_reset.requested", "identity.email_verification.requested")
 SUBSCRIPTIONS = {

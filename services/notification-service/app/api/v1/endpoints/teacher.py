@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_dispatcher, get_target_resolver
 from app.clients.academic import AcademicClient
-from app.core.errors import DomainError
+from app.core.errors import ConflictError, DomainError
 from app.db.session import get_db
 from app.domain.models import NotificationCampaign
 from app.queue.dispatcher import TaskDispatcher
@@ -125,7 +125,6 @@ def edit_announcement(
     campaign = db.get(NotificationCampaign, campaign_id)
     if not campaign or campaign.created_by_user_id != teacher.user_id or campaign.target_kind != "SECTION":
         raise HTTPException(403, detail="Not your section announcement")
-    from app.core.errors import ConflictError
     try:
         return CampaignService(db, resolver).edit_pending(
             campaign_id,
@@ -153,7 +152,6 @@ def publish_announcement(
     target = CampaignTarget.model_validate(campaign.target_value)
     if not resolver.academic.validate_teacher_assignment(teacher.user_id, target.section_id, teacher.raw_token):
         raise HTTPException(403, detail="Teacher is no longer assigned to this section")
-    from app.core.errors import ConflictError
     try:
         campaign, pending = CampaignService(db, resolver).publish_pending(campaign_id, actor_id=teacher.user_id)
     except ConflictError as exc:

@@ -4,7 +4,7 @@ from datetime import date, datetime
 from enum import StrEnum
 from uuid import UUID
 
-from smartedu_infra.runtime import RelayState
+from smartedu_infra.runtime import RelayState, outbox_table_name
 from sqlalchemy import (
     JSON,
     Boolean,
@@ -148,7 +148,7 @@ class TeacherAssignment(Record, Base):
 
 
 class OutboxEvent(RelayState, Record, Base):
-    __tablename__ = "outbox_events"
+    __tablename__ = outbox_table_name("academic")
     event_type: Mapped[str] = mapped_column(String(160), index=True)
     aggregate_id: Mapped[UUID] = mapped_column(index=True)
     payload: Mapped[dict] = mapped_column(JSON)

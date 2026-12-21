@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from smartedu_infra.runtime import RelayState
+from smartedu_infra.runtime import RelayState, outbox_table_name
 from sqlalchemy import (
     JSON,
     Boolean,
@@ -259,7 +259,7 @@ class JobRecord(Base):
 
 
 class OutboxEvent(RelayState, Base):
-    __tablename__ = "outbox_events"
+    __tablename__ = outbox_table_name("platform")
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     event_type: Mapped[str] = mapped_column(String(160), index=True)

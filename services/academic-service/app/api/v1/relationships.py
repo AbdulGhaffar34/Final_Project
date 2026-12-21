@@ -5,13 +5,14 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from smartedu_contracts import internal_auth_dependency
-from sqlalchemy import select
+from sqlalchemy import select, union
 
 from app.api.dependencies import Limit, Offset, Service
 from app.domain.models import (
     Enrollment,
     EnrollmentStatus,
     Course,
+    Department,
     Program,
     TeacherAcademicProfile,
     Section,
@@ -201,7 +202,6 @@ def program_members(program_id: UUID, service: Service, _internal: Internal,
 def department_members(department_id: UUID, service: Service, _internal: Internal,
                        limit: Limit = 100, offset: Offset = 0):
     # Aggregate active students and staff; dedupe before paging deterministically.
-    from app.domain.models import Department
     service.get(Department, department_id)
     students = (select(StudentAcademicProfile.external_user_id)
                 .join(Program, StudentAcademicProfile.program_id == Program.id)
@@ -210,6 +210,5 @@ def department_members(department_id: UUID, service: Service, _internal: Interna
     teachers = (select(TeacherAcademicProfile.external_user_id)
                 .where(TeacherAcademicProfile.department_id == department_id,
                        TeacherAcademicProfile.is_active.is_(True)))
-    from sqlalchemy import union
     stmt = (union(students, teachers).order_by("external_user_id").limit(limit).offset(offset))
     return {"student_user_ids": [str(row[0]) for row in service.db.execute(stmt)]}

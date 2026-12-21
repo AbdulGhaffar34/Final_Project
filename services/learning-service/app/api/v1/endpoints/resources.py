@@ -16,6 +16,7 @@ from fastapi import (
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_resource_service
+from app.core.config import settings
 from app.core.errors import DomainError
 from app.db.session import get_db
 from app.repositories.resource_repository import ResourceRepository
@@ -119,7 +120,6 @@ async def upload_file(
     # in an API worker and never reach object storage.
     from starlette.concurrency import run_in_threadpool
 
-    from app.core.config import settings
 
     data = await file.read(settings.MAX_UPLOAD_BYTES + 1)
     try:

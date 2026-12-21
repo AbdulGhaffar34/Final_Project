@@ -12,6 +12,7 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "Smart Education Academic Service"
     ENVIRONMENT: str = "development"
+    ALLOW_LOCAL_GATEWAY_SQLITE: bool = False
     API_V1_PREFIX: str = "/api/v1"
     DATABASE_URL: str = "postgresql+psycopg://academic:academic@localhost:5435/academic_db"
     JWT_ISSUER: str = "http://localhost:8001"
@@ -24,7 +25,13 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_contract(self) -> Settings:
-        if make_url(self.DATABASE_URL).get_backend_name() != "postgresql":
+        backend = make_url(self.DATABASE_URL).get_backend_name()
+        local_sqlite = (
+            backend == "sqlite"
+            and self.ALLOW_LOCAL_GATEWAY_SQLITE
+            and self.ENVIRONMENT in {"development", "test"}
+        )
+        if backend != "postgresql" and not local_sqlite:
             raise ValueError("Academic Service requires its own PostgreSQL database.")
         if not self.JWT_ISSUER or not self.JWT_ACCESS_AUDIENCE:
             raise ValueError("JWT issuer and audience must be configured.")

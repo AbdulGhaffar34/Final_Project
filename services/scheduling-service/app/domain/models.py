@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, date, datetime, time
 
-from smartedu_infra.runtime import RelayState
+from smartedu_infra.runtime import RelayState, outbox_table_name
 from sqlalchemy import (
     JSON,
     CheckConstraint,
@@ -118,8 +118,14 @@ class ScheduleAudit(Base):
 
 
 class OutboxEvent(RelayState, Base):
-    __tablename__ = "outbox_events"
-    __table_args__ = (Index("ix_outbox_unpublished", "published_at", "occurred_at"),)
+    __tablename__ = outbox_table_name("scheduling")
+    __table_args__ = (
+        Index(
+            "ix_outbox_unpublished" if __tablename__ == "outbox_events" else f"ix_{__tablename__}_unpublished",
+            "published_at",
+            "occurred_at",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     aggregate_type: Mapped[str] = mapped_column(String(80))

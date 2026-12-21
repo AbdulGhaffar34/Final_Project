@@ -14,13 +14,21 @@ import os
 import secrets
 import sys
 import tempfile
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
+from dataclasses import dataclass
+from functools import lru_cache
+from importlib.machinery import PathFinder
+from importlib.util import module_from_spec
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import MetaData, inspect, text
+from sqlalchemy.engine import Connection, Engine, make_url
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("smartedu.vercel_gateway")
 logging.basicConfig(level=logging.INFO)
@@ -55,6 +63,17 @@ def resolve_database_url() -> str:
     ).strip()
 
     if raw_url:
+        if raw_url.startswith("sqlite"):
+            if DEPLOYED:
+                raise RuntimeError("The deployed gateway requires PostgreSQL.")
+            url = make_url(raw_url)
+            if url.database in {None, "", ":memory:"}:
+                url = url.set(database=f"file:smartedu-{secrets.token_hex(8)}")
+                url = url.update_query_dict({"mode": "memory"})
+            if url.query.get("mode") == "memory":
+                url = url.update_query_dict({"cache": "shared", "uri": "true", "check_same_thread": "false"})
+            return url.render_as_string(hide_password=False)
+
         # Normalize postgres:// to postgresql+psycopg:// for SQLAlchemy + psycopg 3
         if raw_url.startswith("postgres://"):
             raw_url = "postgresql+psycopg://" + raw_url[len("postgres://"):]
@@ -89,6 +108,7 @@ def _default_allowed_origins() -> list[str]:
 ALLOWED_ORIGINS = _default_allowed_origins()
 
 DB_URL = resolve_database_url()
+LOCAL_SQLITE = not DEPLOYED and DB_URL.startswith("sqlite")
 os.environ["DATABASE_URL"] = DB_URL
 os.environ["ENVIRONMENT"] = os.environ.get("ENVIRONMENT", "development")
 os.environ["JWT_ISSUER"] = os.environ.get("JWT_ISSUER", "http://localhost:8001")
@@ -166,18 +186,11 @@ def get_in_memory_jwks() -> dict:
         return {"keys": []}
 
 
-_IN_PROCESS_ENGINES: dict[str, Any] = {}
+@lru_cache(maxsize=1)
+def _gateway_engine() -> Engine:
+    from smartedu_infra import DatabaseSettings, build_engine
 
-
-def _gateway_engine():
-    url = os.environ.get("DATABASE_URL") or DB_URL
-    eng = _IN_PROCESS_ENGINES.get(url)
-    if eng is None:
-        from smartedu_infra import DatabaseSettings, build_engine
-
-        eng = build_engine(DatabaseSettings(DATABASE_URL=url, DB_APPLICATION_NAME="smartedu-gateway"))
-        _IN_PROCESS_ENGINES[url] = eng
-    return eng
+    return build_engine(DatabaseSettings(DATABASE_URL=DB_URL, DB_APPLICATION_NAME="smartedu-gateway"))
 
 
 def _gateway_tables():
@@ -512,157 +525,130 @@ except Exception as exc:
     logger.warning("Could not install in-process resolvers: %s", exc)
 
 # ==============================================================================
-# 4. Database Bootstrap & Seeding (Auto-Migration & Seed on Startup)
+# 4. Service Loading
 # ==============================================================================
-def init_database_tables():
-    """Create tables and seed RBAC roles if empty."""
+@dataclass(frozen=True)
+class GatewayService:
+    router: APIRouter
+    metadata: MetaData
+
+
+def _app_module_names():
+    return [name for name in sys.modules if name == "app" or name.startswith("app.")]
+
+
+@contextmanager
+def _service_app(service_dir: str):
+    from smartedu_infra.runtime import shared_gateway_outboxes
+
+    service_root = ROOT / "services" / service_dir
+    package_spec = PathFinder.find_spec("app", [str(service_root)])
+    if package_spec is None:
+        raise ImportError(f"Missing application package for {service_dir}")
+
+    previous_modules = {name: sys.modules.pop(name) for name in _app_module_names()}
+    allow_sqlite = "ALLOW_LOCAL_GATEWAY_SQLITE"
+    previous_allow_sqlite = os.environ.get(allow_sqlite)
+    os.environ[allow_sqlite] = str(LOCAL_SQLITE).lower()
     try:
-        service_path = str(ROOT / "services" / "identity-service")
-        if service_path not in sys.path:
-            sys.path.insert(0, service_path)
+        with shared_gateway_outboxes():
+            package = module_from_spec(package_spec)
+            sys.modules["app"] = package
+            package_spec.loader.exec_module(package)
+            yield
+    finally:
+        for name in _app_module_names():
+            sys.modules.pop(name, None)
+        sys.modules.update(previous_modules)
+        if previous_allow_sqlite is None:
+            os.environ.pop(allow_sqlite, None)
+        else:
+            os.environ[allow_sqlite] = previous_allow_sqlite
 
-        for k in list(sys.modules.keys()):
-            if k == "app" or k.startswith("app."):
-                sys.modules.pop(k, None)
 
-        import app.db.base  # noqa: F401
-        from sqlalchemy import text
+def load_service(service_dir: str) -> GatewayService:
+    with _service_app(service_dir):
+        routes = importlib.import_module("app.api.v1.router")
+        router = getattr(routes, "api_router", getattr(routes, "router", None))
+        if not isinstance(router, APIRouter):
+            raise ImportError(f"Missing API router for {service_dir}")
+
         from app.db.base import Base
-        from app.db.session import SessionLocal, engine
+
+        return GatewayService(router=router, metadata=Base.metadata)
+
+
+# ==============================================================================
+# 5. Database Bootstrap
+# ==============================================================================
+def _seed_identity(connection: Connection) -> None:
+    with _service_app("identity-service"), Session(bind=connection) as db:
         from app.domain.entities.role import Role
         from app.domain.entities.user import User
         from app.security.password import hash_password
 
-        # Create all tables on the connected Neon DB if not already present
-        try:
-            with engine.connect() as conn:
-                conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-                conn.commit()
-        except Exception as e:
-            logger.debug("pgvector extension check note: %s", e)
+        roles = {role.name: role for role in db.query(Role)}
+        for name, description in (
+            ("student", "Student Role"),
+            ("teacher", "Teacher Role"),
+            ("admin", "Platform Administrator"),
+        ):
+            if name not in roles:
+                roles[name] = Role(name=name, description=description)
+                db.add(roles[name])
 
-        Base.metadata.create_all(bind=engine)
-
-        for s_dir, mod_name in [
-            ("finance-service", "app.domain.models"),
-            ("learning-service", "app.domain.entities.models"),
-            ("payroll-service", "app.domain.models"),
-            ("facility-service", "app.domain.models"),
-            ("attendance-service", "app.domain.models"),
-            ("scheduling-service", "app.domain.models"),
-            ("assessment-service", "app.domain.models"),
-            ("academic-service", "app.domain.models"),
-        ]:
-            s_path = str(ROOT / "services" / s_dir)
-            try:
-                if Path(s_path).exists():
-                    if s_path not in sys.path:
-                        sys.path.insert(0, s_path)
-                    for k in list(sys.modules.keys()):
-                        if k == "app" or k.startswith("app."):
-                            sys.modules.pop(k, None)
-                    import importlib
-                    importlib.import_module(mod_name)
-                    db_m = importlib.import_module("app.db.base")
-                    s_base = getattr(db_m, "Base", None)
-                    if s_base and hasattr(s_base, "metadata"):
-                        s_base.metadata.create_all(bind=engine)
-            except Exception as e:
-                logger.debug("Auto-init note for %s: %s", s_dir, e)
-            finally:
-                if s_path in sys.path:
-                    sys.path.remove(s_path)
-
-        with SessionLocal() as db:
-            # Seed default roles if missing
-            if not db.query(Role).first():
-                db.add_all(
-                    [
-                        Role(name="student", description="Student Role"),
-                        Role(name="teacher", description="Teacher Role"),
-                        Role(name="admin", description="Platform Administrator"),
-                    ]
-                )
-                db.commit()
-                logger.info("Successfully seeded default RBAC roles.")
-
-            if DEPLOYED or not DB_URL.startswith("sqlite"):
-                return
-
-            # Seed demo users for the local SQLite environment.
-            admin_role = db.query(Role).filter_by(name="admin").first()
-            teacher_role = db.query(Role).filter_by(name="teacher").first()
-            student_role = db.query(Role).filter_by(name="student").first()
-
-            seed_accounts = [
-                # Admin
-                ("admin@smartedu.local", "Platform Administrator", "AdminPass123!", admin_role),
-                # Faculty / Teacher
-                ("teacher@smartedu.local", "Dr. Munir Ahmad (BCS Faculty)", "TeacherPass123!", teacher_role),
-                ("teacher@demo.example.edu", "Dr. Munir Ahmad (BCS Faculty)", "TeacherPass123!", teacher_role),
-                # Student (Roll: BCS-155)
-                ("student@smartedu.local", "Muhammad Ali (BCS-155)", "StudentPass123!", student_role),
-                ("student@demo.example.edu", "Muhammad Ali (BCS-155)", "StudentPass123!", student_role),
-            ]
-
-            for s_email, s_name, s_pass, s_role in seed_accounts:
-                if not s_role:
-                    continue
-                existing = db.query(User).filter_by(email=s_email).first()
-                if not existing:
-                    new_u = User(
+        if LOCAL_SQLITE:
+            for s_email, s_name, s_pass, role_name in (
+                ("admin@smartedu.local", "Platform Administrator", "AdminPass123!", "admin"),
+                ("teacher@smartedu.local", "Dr. Munir Ahmad (BCS Faculty)", "TeacherPass123!", "teacher"),
+                ("teacher@demo.example.edu", "Dr. Munir Ahmad (BCS Faculty)", "TeacherPass123!", "teacher"),
+                ("student@smartedu.local", "Muhammad Ali (BCS-155)", "StudentPass123!", "student"),
+                ("student@demo.example.edu", "Muhammad Ali (BCS-155)", "StudentPass123!", "student"),
+            ):
+                role = roles[role_name]
+                user = db.query(User).filter_by(email=s_email).first()
+                if user is None:
+                    db.add(User(
                         email=s_email,
                         full_name=s_name,
                         password_hash=hash_password(s_pass),
-                        roles=[s_role],
+                        roles=[role],
                         is_active=True,
                         is_verified=True,
-                    )
-                    db.add(new_u)
-                    db.commit()
-                    logger.info("Successfully seeded user: %s", s_email)
-                else:
-                    if s_role not in existing.roles:
-                        existing.roles.append(s_role)
-                    existing.is_verified = True
-                    existing.is_active = True
-                    db.commit()
-    except Exception as exc:
-        logger.warning("Database auto-init note: %s", exc)
+                    ))
+                elif role not in user.roles:
+                    user.roles.append(role)
+        db.commit()
 
 
-# ==============================================================================
-# 5. Dynamic Router Loader
-# ==============================================================================
-mount_errors: dict[str, str] = {}
-
-
-def load_service_router(service_dir_name: str) -> Any:
-    """Dynamically import a microservice router without module namespace collisions."""
-    router_file = ROOT / "services" / service_dir_name / "app" / "api" / "v1" / "router.py"
-    if not router_file.exists():
-        mount_errors[service_dir_name] = f"missing router file: {router_file}"
-        return None
-
-    service_path = str(ROOT / "services" / service_dir_name)
-    if service_path not in sys.path:
-        sys.path.insert(0, service_path)
-
-    # Evict cached 'app' modules to ensure clean import from target service
-    app_mods = [k for k in list(sys.modules.keys()) if k == "app" or k.startswith("app.")]
-    for k in app_mods:
-        sys.modules.pop(k, None)
-
+def init_database_tables() -> dict[str, str]:
+    errors: dict[str, str] = {}
     try:
-        mod = importlib.import_module("app.api.v1.router")
-        return getattr(mod, "api_router", getattr(mod, "router", None))
-    except Exception as exc:
-        logger.warning("Failed to load router for %s: %s", service_dir_name, exc)
-        mount_errors[service_dir_name] = f"{type(exc).__name__}: {exc}"
-        return None
-    finally:
-        if service_path in sys.path:
-            sys.path.remove(service_path)
+        with _gateway_engine().begin() as connection:
+            if connection.dialect.name == "sqlite":
+                # Serialize gateway startups that share a local database file.
+                connection.exec_driver_sql("BEGIN IMMEDIATE")
+            elif connection.dialect.name == "postgresql":
+                connection.exec_driver_sql("SELECT pg_advisory_xact_lock(hashtext('smartedu-gateway-schema'))")
+                try:
+                    with connection.begin_nested():
+                        connection.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS vector")
+                except SQLAlchemyError:
+                    logger.info("Gateway could not initialize the optional PostgreSQL vector extension")
+
+            for service_dir, service in loaded_services.items():
+                try:
+                    with connection.begin_nested():
+                        service.metadata.create_all(bind=connection)
+                        if service_dir == "identity-service":
+                            _seed_identity(connection)
+                except Exception:
+                    logger.exception("Gateway database initialization failed for %s", service_dir)
+                    errors[service_dir] = "schema initialization failed"
+    except SQLAlchemyError:
+        logger.exception("Gateway could not initialize the database")
+        errors["database"] = "database initialization failed"
+    return errors
 
 
 # ==============================================================================
@@ -670,7 +656,7 @@ def load_service_router(service_dir_name: str) -> Any:
 # ==============================================================================
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_database_tables()
+    app.state.bootstrap_errors = init_database_tables()
     yield
 
 
@@ -756,14 +742,21 @@ SERVICES_MAP = [
     ("notifications", "notification-service"),
 ]
 
-mounted_services = []
+mounted_services: list[str] = []
+loaded_services: dict[str, GatewayService] = {}
+mount_errors: dict[str, str] = {}
 for slug, service_dir in SERVICES_MAP:
-    router = load_service_router(service_dir)
-    if router is not None:
-        prefix = f"/api/v1/{slug}"
-        app.include_router(router, prefix=prefix)
-        if slug not in mounted_services:
-            mounted_services.append(slug)
+    if service_dir in mount_errors:
+        continue
+    if service_dir not in loaded_services:
+        try:
+            loaded_services[service_dir] = load_service(service_dir)
+        except Exception:
+            logger.exception("Gateway could not load %s", service_dir)
+            mount_errors[service_dir] = "router or model initialization failed"
+            continue
+    app.include_router(loaded_services[service_dir].router, prefix=f"/api/v1/{slug}")
+    mounted_services.append(slug)
 
 logger.info("Mounted services on Vercel: %s", mounted_services)
 
@@ -773,18 +766,46 @@ logger.info("Mounted services on Vercel: %s", mounted_services)
 # ==============================================================================
 @app.get("/api/health")
 @app.get("/api/v1/health")
-async def health_check():
-    is_neon = "neon.tech" in DB_URL or "postgresql" in DB_URL
+def health_check(request: Request):
+    schema_errors = {}
+    database_reachable = False
+    try:
+        with _gateway_engine().connect() as connection:
+            connection.execute(text("SELECT 1"))
+            database_reachable = True
+            tables = {table.name for service in loaded_services.values() for table in service.metadata.tables.values()}
+            columns = inspect(connection).get_multi_columns(filter_names=sorted(tables)) if tables else {}
+            present = {key: {column["name"] for column in value} for key, value in columns.items()}
+            for name, service in loaded_services.items():
+                if any(
+                    {column.name for column in table.columns} - present.get((table.schema, table.name), set())
+                    for table in service.metadata.tables.values()
+                ):
+                    schema_errors[name] = "required tables or columns are missing"
+    except SQLAlchemyError:
+        logger.warning("Gateway database readiness check failed")
+        if database_reachable:
+            schema_errors["database"] = "schema inspection failed"
+
+    bootstrap_errors = getattr(request.app.state, "bootstrap_errors", None)
+    if bootstrap_errors is None:
+        bootstrap_errors = {"gateway": "database initialization has not run"}
+    healthy = database_reachable and not (mount_errors or bootstrap_errors or schema_errors)
     payload = {
-        "status": "healthy",
+        "status": "healthy" if healthy else "unhealthy",
         "platform": "SmartEdu",
         "runtime": "Vercel Serverless Python",
-        "database_type": "Neon PostgreSQL" if is_neon else "SQLite Ephemeral",
+        "database_type": "SQLite Ephemeral" if LOCAL_SQLITE else "Neon PostgreSQL",
+        "database_reachable": database_reachable,
         "mounted_services": mounted_services,
     }
     if mount_errors:
         payload["mount_errors"] = mount_errors
-    return payload
+    if bootstrap_errors:
+        payload["bootstrap_errors"] = bootstrap_errors
+    if schema_errors:
+        payload["schema_errors"] = schema_errors
+    return JSONResponse(payload, status_code=200 if healthy else 503, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api")

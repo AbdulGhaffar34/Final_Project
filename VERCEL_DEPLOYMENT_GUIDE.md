@@ -71,6 +71,10 @@ values. The notification encryption key must be the URL-safe Base64 encoding
 of a 32-byte key. Provision deployment accounts through your private bootstrap
 process. The gateway seeds demo accounts only in local SQLite environments.
 
+The gateway exposes readiness at `/api/health` and `/api/v1/health`. Both return
+HTTP 503 if a service fails to load, database initialization fails, or a required
+table or column is missing. Use these endpoints for deployment readiness checks.
+
 > **Note on CORS:** Ensure your production backend allows your Vercel deployment domain (e.g. `https://your-project.vercel.app`) in its `CORS_ORIGINS` setting.
 
 ---

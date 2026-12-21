@@ -5,6 +5,7 @@ from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
+from smartedu_infra.runtime import outbox_table_name
 from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -121,10 +122,10 @@ class SessionHistory(Record, Base):
 
 
 class OutboxEvent(Record, Base):
-    __tablename__ = "outbox_events"
+    __tablename__ = outbox_table_name("attendance")
     __table_args__ = (
         CheckConstraint("attempts >= 0", name="nonnegative_attempts"),
-        Index("ix_outbox_events_pending", "published_at", "available_at", "locked_until"),
+        Index(f"ix_{__tablename__}_pending", "published_at", "available_at", "locked_until"),
     )
     aggregate_id: Mapped[UUID] = mapped_column(index=True)
     event_type: Mapped[str] = mapped_column(String(100))

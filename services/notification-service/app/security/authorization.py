@@ -3,10 +3,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from fastapi import Depends, HTTPException
-
-from app.security.auth import Principal, get_current_principal
-from app.core.config import settings
 from smartedu_security.live_permissions import live_permission
+
+from app.core.config import settings
+from app.security.auth import Principal, get_current_principal
 
 
 def require_roles(*roles: str) -> Callable:

@@ -8,9 +8,9 @@ from starlette.concurrency import run_in_threadpool
 from app.core.exceptions import AuthenticationError, ConflictError
 from app.db.session import SessionLocal, get_db
 from app.repositories.user_repository import UserRepository
-from app.security.dependencies import get_current_user
 from app.schemas.auth import LoginRequest
 from app.schemas.user import UserOut, UserRegister
+from app.security.dependencies import get_current_user
 from app.services.auth_service import AuthService
 from app.sprint18 import identity_rate_limiter, login_lockout_store, security_settings
 from app.sprint18_security.cookie_auth import (
@@ -60,9 +60,13 @@ async def _throttle_register(request: Request, db: Session) -> None:
         try:
             decision = await identity_rate_limiter().hit(key, limit=20, window_seconds=900)
         except Exception:
-            decision = DatabaseFixedWindowLimiter(SessionLocal).hit_sync(db, key, limit=20, window_seconds=900)
+            decision = DatabaseFixedWindowLimiter(SessionLocal).hit_sync(
+                db, key, limit=20, window_seconds=900
+            )
     else:
-        decision = DatabaseFixedWindowLimiter(SessionLocal).hit_sync(db, key, limit=20, window_seconds=900)
+        decision = DatabaseFixedWindowLimiter(SessionLocal).hit_sync(
+            db, key, limit=20, window_seconds=900
+        )
     if not decision.allowed:
         raise HTTPException(
             status_code=429,
@@ -80,7 +84,12 @@ def browser_pair(response, pair):
 @router.get("/register")
 @router.get("/register/")
 async def register_get_help():
-    return {"message": "Please send a POST request with {'email': '...', 'full_name': '...', 'password': '...'} to register."}
+    return {
+        "message": (
+            "Please send a POST request with {'email': '...', "
+            "'full_name': '...', 'password': '...'} to register."
+        )
+    }
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
@@ -100,7 +109,12 @@ async def register(payload: UserRegister, request: Request, db: Session = Depend
 @router.get("/login")
 @router.get("/login/")
 async def login_get_help():
-    return {"message": "Please send a POST request with {'email': '...', 'password': '...'} to authenticate."}
+    return {
+        "message": (
+            "Please send a POST request with {'email': "
+            "'...', 'password': '...'} to authenticate."
+        )
+    }
 
 
 @router.post("/login")
@@ -142,7 +156,9 @@ async def login(
 @router.get("/refresh")
 @router.get("/refresh/")
 async def refresh_get_help():
-    return {"message": "Please send a POST request with authentication cookies to refresh your session."}
+    return {
+        "message": "Please send a POST request with authentication cookies to refresh your session."
+    }
 
 
 @router.post("/refresh")
@@ -177,5 +193,8 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 @router.get("/access-status")
 def access_status(user=Depends(get_current_user)):
     """Authoritative non-cacheable access status for sibling services."""
-    return {"active": True, "user_id": str(user.id),
-            "roles": sorted(role.name.lower() for role in user.roles)}
+    return {
+        "active": True,
+        "user_id": str(user.id),
+        "roles": sorted(role.name.lower() for role in user.roles),
+    }

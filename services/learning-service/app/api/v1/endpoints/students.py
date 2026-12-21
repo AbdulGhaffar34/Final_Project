@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.dependencies import get_resource_service
 from app.core.errors import DomainError
-from app.schemas.resource import RecommendationOut, ResourceOut, ResourceAccessOut
+from app.schemas.resource import RecommendationOut, ResourceAccessOut, ResourceOut
 from app.security.auth import Principal, require_roles
 from app.services.resource_service import ResourceService
 

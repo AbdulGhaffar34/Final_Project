@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import time
 import uuid
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
@@ -62,46 +61,50 @@ async def payment_callback(
     x_signature: str | None = Header(None),
     x_timestamp: str | None = Header(None),
 ):
+    provider = provider.upper()
+    if provider not in {"JAZZ_CASH", "EASYPAISA"}:
+        raise HTTPException(status_code=404, detail="This provider does not accept callbacks")
     adapter = get_adapter(provider)
-    payload = await request.json()
-
-    signature = x_signature or payload.get("signature") or ""
     try:
-        ts = float(
-            x_timestamp or payload.get("timestamp") or payload.get("pp_TxnDateTime") or time.time()
-        )
-    except Exception:
-        ts = 0.0
+        payload = await request.json()
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid callback JSON") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Invalid callback payload")
 
-    if not adapter.verify_callback(payload, signature, ts):
+    signature = x_signature or payload.get("signature")
+    timestamp = payload.get("timestamp") or payload.get("pp_TxnDateTime")
+    try:
+        ts = float(timestamp)
+        if x_timestamp is not None and float(x_timestamp) != ts:
+            raise ValueError("Timestamp mismatch")
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid callback timestamp") from exc
+
+    if not isinstance(signature, str) or not adapter.verify_callback(payload, signature, ts):
         raise HTTPException(
             status_code=400, detail="Invalid callback signature or expired timestamp"
         )
 
-    # Extract transaction reference and intent
-    txn_ref = (
-        payload.get("pp_TxnRefNo")
-        or payload.get("orderId")
-        or payload.get("transaction_id")
-        or str(uuid.uuid4())
+    txn_ref = payload.get("pp_TxnRefNo") or payload.get("orderId")
+    if payload.get("status") != "SUCCESS" or not isinstance(txn_ref, str) or not txn_ref:
+        raise HTTPException(status_code=400, detail="Callback must confirm a completed payment")
+    intent = db.scalar(
+        select(PaymentIntent).where(
+            PaymentIntent.provider_reference == txn_ref,
+            PaymentIntent.provider == provider,
+        )
     )
-    intent_id_str = payload.get("intent_id") or payload.get("client_reference")
-
-    svc = PaymentService(db)
-    if not intent_id_str:
-        # Search by provider reference
-        intent = db.scalar(select(PaymentIntent).where(PaymentIntent.provider_reference == txn_ref))
-        if not intent:
-            return {"status": "ignored", "reason": "No matching intent"}
-        intent_id = intent.id
-    else:
-        intent_id = uuid.UUID(str(intent_id_str))
-
-    payment = svc.confirm_payment(
-        payment_intent_id=intent_id,
-        provider_transaction_id=txn_ref,
-        method=provider.upper(),
-    )
+    if not intent:
+        return {"status": "ignored", "reason": "No matching intent"}
+    try:
+        payment = PaymentService(db).confirm_payment(
+            payment_intent_id=intent.id,
+            provider_transaction_id=txn_ref,
+            method=provider,
+        )
+    except FinanceDomainError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     return {
         "status": "confirmed",
         "payment_id": str(payment.id),
@@ -120,7 +123,7 @@ def simulate_payment(
     is_privileged = bool(principal.roles.intersection({"admin", "finance_officer"})) or (
         "finance.payments.manage" in principal.permissions
     )
-    if settings.ENVIRONMENT.lower() in {"production", "prod"} and not is_privileged:
+    if not settings.payment_simulation_enabled:
         raise HTTPException(status_code=403, detail="Payment simulation is disabled in production")
 
     svc = PaymentService(db)
@@ -133,6 +136,8 @@ def simulate_payment(
         )
 
     if data.fail:
+        if intent.status != "PENDING":
+            raise HTTPException(status_code=409, detail="Only pending payments can be simulated")
         intent.status = "FAILED"
         db.commit()
         raise HTTPException(status_code=400, detail="Simulated payment failure")

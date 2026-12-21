@@ -1,7 +1,6 @@
 """Bounded bulk contracts for authorized Platform administration jobs."""
 
 from typing import Annotated
-from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, ValidationError
@@ -77,7 +76,11 @@ def export_data(
     if resource == "enrollments":
         model, output = models.Enrollment, academic.EnrollmentRead
         rows = service.list(model, limit=limit, offset=offset)
-        return {"items": [output.model_validate(row).model_dump(mode="json") for row in rows], "limit": limit, "offset": offset}
+        return {
+            "items": [output.model_validate(row).model_dump(mode="json") for row in rows],
+            "limit": limit,
+            "offset": offset,
+        }
     model, _, output = resource_contract(resource)
     rows = service.list(model, limit=limit, offset=offset)
     return {
@@ -97,6 +100,7 @@ def import_rows(service, resource, items, *, dry_run=False):
         # Validate semantic references and duplicate request rows, without mutation.
         seen = set()
         from json import dumps
+
         for row in payloads:
             values = row.model_dump()
             digest = dumps(values, default=str, sort_keys=True)
@@ -118,7 +122,13 @@ def import_rows(service, resource, items, *, dry_run=False):
 
 
 @router.post("/imports/{resource}")
-def import_data(resource: str, payload: ImportBatch, service: Service, principal: Import, dry_run: bool = Query(default=False)):
+def import_data(
+    resource: str,
+    payload: ImportBatch,
+    service: Service,
+    principal: Import,
+    dry_run: bool = Query(default=False),
+):
     only_platform(principal)
     if resource == "enrollments":
         if len(payload.items) == 0 or len(payload.items) > 100:

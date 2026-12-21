@@ -164,15 +164,17 @@ class SingleInvoiceCreateIn(BaseModel):
     academic_year_id: uuid.UUID
     semester_number: int
     due_date: date | None = None
-    installments_count: int = 3
+    installments_count: int = Field(default=3, ge=1, le=6)
 
 
 class BulkInvoiceCreateIn(BaseModel):
+    fee_structure_id: uuid.UUID | None = None
+    student_ids: list[uuid.UUID] = Field(min_length=1, max_length=1000)
     program_id: uuid.UUID
     academic_year_id: uuid.UUID
     semester_number: int
     due_date: date | None = None
-    installments_count: int = 3
+    installments_count: int = Field(default=3, ge=1, le=6)
     preview: bool = False
 
 
@@ -186,7 +188,7 @@ class ProcessOverdueInvoicesIn(BaseModel):
 class PaymentIntentCreateIn(BaseModel):
     invoice_id: uuid.UUID
     installment_id: uuid.UUID | None = None
-    amount: Decimal
+    amount: Decimal = Field(gt=0, decimal_places=2)
     provider: str = "JAZZ_CASH"  # JAZZ_CASH, EASYPAISA, BANK_TRANSFER, CASH
 
 

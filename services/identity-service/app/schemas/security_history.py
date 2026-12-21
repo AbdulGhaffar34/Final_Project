@@ -1,7 +1,9 @@
 """Bounded security activity presentation; never expose credential-bearing details."""
 import uuid
 from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict
+
 
 class SecurityActivityOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)

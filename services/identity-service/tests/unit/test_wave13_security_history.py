@@ -1,5 +1,7 @@
 """Wave 13 audit persistence and own-user scoping (SQLite)."""
+
 import uuid
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
@@ -13,7 +15,11 @@ def test_security_audit_redacts_secrets_and_bounds_user_history():
     with Session(engine) as db:
         repo = AuditRepository(db)
         alice, bob = uuid.uuid4(), uuid.uuid4()
-        repo.record(action="auth.login_failed", user_id=alice, details={"password": "danger", "nested": {"refresh_token": "secret", "request": "ok"}})
+        repo.record(
+            action="auth.login_failed",
+            user_id=alice,
+            details={"password": "danger", "nested": {"refresh_token": "secret", "request": "ok"}},
+        )
         repo.record(action="auth.login_succeeded", user_id=bob)
         db.commit()
         own = repo.history(user_id=alice)

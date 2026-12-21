@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -81,7 +82,9 @@ class ChunkOut(BaseModel):
 
 
 class SearchRequest(BaseModel):
-    query: str = Field(..., min_length=1, description="Question or search query for semantic vector search")
+    query: str = Field(
+        ..., min_length=1, description="Question or search query for semantic vector search"
+    )
     subject_id: uuid.UUID | None = Field(None, description="Optional subject ID filter")
     limit: int = Field(default=5, ge=1, le=50)
 
@@ -103,6 +106,7 @@ class StorageQuotaOut(BaseModel):
 # PHASE 2: LANGGRAPH & GEMINI MCQ ENGINE SCHEMAS
 # =============================================================================
 
+
 class QuestionItem(BaseModel):
     question_number: int = Field(..., ge=1)
     question_text: str = Field(..., min_length=5)
@@ -111,12 +115,26 @@ class QuestionItem(BaseModel):
         description="Four distinct options with keys 'A', 'B', 'C', 'D'",
     )
     correct_option: str = Field(..., pattern=r"^[ABCD]$")
-    explanation: str = Field(..., min_length=5, description="Pedagogical explanation of why the correct option is right")
-    bloom_level: str = Field(default="UNDERSTAND", description="Bloom's Taxonomy Level: REMEMBER, UNDERSTAND, APPLY, ANALYZE, EVALUATE, CREATE")
-    difficulty: str = Field(default="medium", description="Difficulty calibration: basic, medium, hard")
+    explanation: str = Field(
+        ..., min_length=5, description="Pedagogical explanation of why the correct option is right"
+    )
+    bloom_level: str = Field(
+        default="UNDERSTAND",
+        description=(
+            "Bloom's Taxonomy Level: REMEMBER, "
+            "UNDERSTAND, APPLY, ANALYZE, EVALUATE, CREATE"
+        ),
+    )
+    difficulty: str = Field(
+        default="medium", description="Difficulty calibration: basic, medium, hard"
+    )
     is_quantitative: bool = Field(default=False)
-    formula_latex: str | None = Field(None, description="Explicit LaTeX formula for quantitative/algorithmic questions")
-    step_by_step_solution: list[str] = Field(default_factory=list, description="Step-by-step intermediate proof or solution steps")
+    formula_latex: str | None = Field(
+        None, description="Explicit LaTeX formula for quantitative/algorithmic questions"
+    )
+    step_by_step_solution: list[str] = Field(
+        default_factory=list, description="Step-by-step intermediate proof or solution steps"
+    )
     topic_tag: str | None = None
 
 
@@ -131,7 +149,9 @@ class QuestionOut(QuestionItem):
 class TestGenerateRequest(BaseModel):
     subject_id: uuid.UUID
     count: int = Field(default=10, ge=5, le=30, description="Number of MCQs to generate (5 to 30)")
-    difficulty: str = Field(default="mixed", description="Difficulty: 'basic', 'medium', 'hard', or 'mixed'")
+    difficulty: str = Field(
+        default="mixed", description="Difficulty: 'basic', 'medium', 'hard', or 'mixed'"
+    )
     topics: list[str] | None = Field(default=None, description="Optional topic or chapter filters")
     title: str | None = Field(default=None, description="Optional custom test title")
 
@@ -156,10 +176,14 @@ class TestOut(BaseModel):
 # PHASE 3: EVALUATION, FEEDBACK, MASTERY & REGENERATION SCHEMAS
 # =============================================================================
 
+
 class TestSubmitRequest(BaseModel):
     answers: dict[str, str] = Field(
         ...,
-        description="Map of question_id (UUID str) or question_number to chosen option ('A', 'B', 'C', 'D')",
+        description=(
+            "Map of question_id (UUID str) or question_number "
+            "to chosen option ('A', 'B', 'C', 'D')"
+        ),
     )
     time_taken_seconds: int | None = Field(None, ge=0)
 
@@ -172,12 +196,16 @@ class QuestionEvaluationDetail(BaseModel):
     selected_option: str | None
     correct_option: str
     is_correct: bool
-    explanation: str = Field(description="Why is this correct? Pedagogical rationale citing source materials")
+    explanation: str = Field(
+        description="Why is this correct? Pedagogical rationale citing source materials"
+    )
     bloom_level: str
     difficulty: str
     is_quantitative: bool
     formula_latex: str | None = Field(None, description="Renderable LaTeX formula")
-    step_by_step_solution: list[str] = Field(default_factory=list, description="Step-by-step arithmetic/algebraic derivation")
+    step_by_step_solution: list[str] = Field(
+        default_factory=list, description="Step-by-step arithmetic/algebraic derivation"
+    )
     topic_tag: str | None = None
 
 
@@ -231,8 +259,17 @@ class SubjectMasteryOut(BaseModel):
 class TestRegenerateRequest(BaseModel):
     mode: str = Field(
         default="weak_focus",
-        description="Regeneration strategy: 'weak_focus' (70% weak topics / 30% strong), 'balanced', or 'challenge'",
+        description=(
+            "Regeneration strategy: 'weak_focus' (70% weak "
+            "topics / 30% strong), 'balanced', or 'challenge'"
+        ),
     )
-    count: int | None = Field(default=None, ge=5, le=30, description="Optional question count (default is original test count)")
-    title: str | None = Field(default=None, description="Optional custom title for regenerated test")
-
+    count: int | None = Field(
+        default=None,
+        ge=5,
+        le=30,
+        description="Optional question count (default is original test count)",
+    )
+    title: str | None = Field(
+        default=None, description="Optional custom title for regenerated test"
+    )

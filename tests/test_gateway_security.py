@@ -2,27 +2,13 @@
 
 from __future__ import annotations
 
-import importlib
-import sys
 import uuid
-from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 
-def test_gateway_auth_idor_cors_and_access_status(tmp_path, monkeypatch):
-    db_file = (tmp_path / "gateway_test.db").as_posix()
-    monkeypatch.setenv("DATABASE_URL", f"sqlite+pysqlite:///{db_file}")
-    monkeypatch.setenv("ENVIRONMENT", "test")
-
-    root = str(Path(__file__).resolve().parents[1])
-    if root not in sys.path:
-        sys.path.insert(0, root)
-    if "api.index" in sys.modules:
-        del sys.modules["api.index"]
-
-    gw = importlib.import_module("api.index")
-
+def test_gateway_auth_idor_cors_and_access_status(gateway):
+    gw = gateway
     with TestClient(gw.app) as client:
         # 1. AUTH-1: Unauthenticated access-status and protected routes return 401
         assert client.get("/api/v1/auth/access-status").status_code == 401
@@ -104,3 +90,13 @@ def test_gateway_auth_idor_cors_and_access_status(tmp_path, monkeypatch):
         )
         assert code2 == 200
         assert body2["assigned"] is False and body2["valid"] is False
+
+
+def test_password_reset_request_works_without_redis(gateway):
+    with TestClient(gateway.app) as client:
+        response = client.post(
+            "/api/v1/identity/auth/password/forgot",
+            json={"email": "unknown-audit-user@example.edu"},
+        )
+        assert response.status_code == 202, response.text
+        assert "no-store" in response.headers["cache-control"].split(", ")

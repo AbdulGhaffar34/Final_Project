@@ -98,7 +98,10 @@ def get_current_principal(token: str = Depends(oauth2_scheme)) -> Principal:
     user_id = uuid.UUID(str(claims["sub"]))
     roles = frozenset(str(role).lower() for role in claims.get("roles", []))
     permissions = frozenset(claims.get("permissions", []))
-    if not roles or not (roles.intersection({"admin", "teacher", "student"}) or "scheduling.schedules.manage" in permissions):
+    if not roles or not (
+        roles.intersection({"admin", "teacher", "student"})
+        or "scheduling.schedules.manage" in permissions
+    ):
         raise HTTPException(status_code=403, detail="No supported role in token")
     principal = Principal(user_id=user_id, roles=roles, raw_token=token, permissions=permissions)
     if "admin" not in roles and "scheduling.schedules.manage" in permissions:

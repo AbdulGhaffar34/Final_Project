@@ -77,6 +77,7 @@ class FakeFacilityClient:
 
     def replace_schedule(self, schedule_id, occurrences):
         from app.core.errors import ConflictError, DependencyUnavailableError
+
         if self.fail:
             raise DependencyUnavailableError("Facility is unavailable")
         # Simulate the Facility Service authoritative conflict check.
@@ -85,8 +86,11 @@ class FakeFacilityClient:
                 if other_id == str(schedule_id):
                     continue
                 for other in other_occurrences:
-                    if (o["facility_id"] == other["facility_id"] and
-                            o["starts_at"] < other["ends_at"] and other["starts_at"] < o["ends_at"]):
+                    if (
+                        o["facility_id"] == other["facility_id"]
+                        and o["starts_at"] < other["ends_at"]
+                        and other["starts_at"] < o["ends_at"]
+                    ):
                         raise ConflictError("Classroom is occupied")
         self.reservations[str(schedule_id)] = [dict(o) for o in occurrences]
         self.calls.append((str(schedule_id), [dict(o) for o in occurrences]))

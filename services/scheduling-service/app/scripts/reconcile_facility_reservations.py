@@ -3,6 +3,7 @@
 Default is dry-run. --apply writes ONLY Facility Service external reservations;
 Scheduling rows, Docker volumes, and event tables are not modified.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -18,7 +19,9 @@ from app.services.scheduling_service import SchedulingService
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apply", action="store_true", help="Actually reconcile; otherwise dry-run")
+    parser.add_argument(
+        "--apply", action="store_true", help="Actually reconcile; otherwise dry-run"
+    )
     parser.add_argument("--max-schedules", type=int, default=500, help="Safety cap")
     args = parser.parse_args()
     if args.max_schedules < 1 or args.max_schedules > 10000:
@@ -26,7 +29,13 @@ def main() -> int:
 
     with SessionLocal() as db:
         # Canceled schedules also need to release any historical reservation state.
-        schedules = list(db.scalars(select(ScheduleEntry).order_by(ScheduleEntry.created_at).limit(args.max_schedules + 1)).all())
+        schedules = list(
+            db.scalars(
+                select(ScheduleEntry)
+                .order_by(ScheduleEntry.created_at)
+                .limit(args.max_schedules + 1)
+            ).all()
+        )
         if len(schedules) > args.max_schedules:
             print("ABORT: More schedules than the --max-schedules safety cap. No writes made.")
             return 2
@@ -39,8 +48,10 @@ def main() -> int:
         except Exception as exc:
             print(f"ABORT: Could not calculate desired reservations: {type(exc).__name__}: {exc}")
             return 2
-        print(f"Mode: {'APPLY' if args.apply else 'DRY RUN'}; schedules: {len(pending)}; "
-              f"occurrences: {sum(len(item[2]) for item in pending)}")
+        print(
+            f"Mode: {'APPLY' if args.apply else 'DRY RUN'}; schedules: {len(pending)}; "
+            f"occurrences: {sum(len(item[2]) for item in pending)}"
+        )
         if not args.apply:
             print("No Facility writes performed. Re-run with --apply after reviewing counts.")
             return 0

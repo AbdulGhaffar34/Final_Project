@@ -4,6 +4,10 @@ import uuid
 from typing import Protocol
 
 from app.core.config import settings
+from app.db.session import SessionLocal
+from app.queue.celery_app import celery_app
+from app.services.delivery_service import DeliveryService
+from app.services.event_service import EventService
 
 
 class TaskDispatcher(Protocol):
@@ -14,7 +18,6 @@ class TaskDispatcher(Protocol):
 
 class CeleryTaskDispatcher:
     def _send(self, task_name: str, value: uuid.UUID) -> None:
-        from app.queue.celery_app import celery_app
 
         celery_app.send_task(task_name, args=[str(value)])
 
@@ -27,8 +30,6 @@ class CeleryTaskDispatcher:
 
 class InlineTaskDispatcher:
     def process_inbox_event(self, inbox_event_id: uuid.UUID) -> None:
-        from app.db.session import SessionLocal
-        from app.services.event_service import EventService
 
         with SessionLocal() as db:
             pending = EventService(db).process(inbox_event_id)
@@ -36,8 +37,6 @@ class InlineTaskDispatcher:
             self.deliver_attempt(attempt_id)
 
     def deliver_attempt(self, attempt_id: uuid.UUID) -> None:
-        from app.db.session import SessionLocal
-        from app.services.delivery_service import DeliveryService
 
         with SessionLocal() as db:
             DeliveryService(db).deliver(attempt_id)

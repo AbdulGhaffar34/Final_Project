@@ -16,7 +16,10 @@ class FacilityClient:
     timeout: float = settings.FACILITY_SERVICE_TIMEOUT_SECONDS
 
     def replace_schedule(self, schedule_id: uuid.UUID, occurrences: list[dict]) -> None:
-        if not settings.INTERNAL_SERVICE_TOKEN or settings.INTERNAL_SERVICE_TOKEN == "CHANGE_ME_INTERNAL_SERVICE_TOKEN":
+        if (
+            not settings.INTERNAL_SERVICE_TOKEN
+            or settings.INTERNAL_SERVICE_TOKEN == "CHANGE_ME_INTERNAL_SERVICE_TOKEN"
+        ):
             raise DependencyUnavailableError("Facility internal authentication is not configured")
         try:
             response = shared_http_client(self.base_url).put(
@@ -26,19 +29,29 @@ class FacilityClient:
                 timeout=self.timeout,
             )
         except httpx.RequestError as exc:
-            raise DependencyUnavailableError("Facility reservation synchronization unavailable") from exc
+            raise DependencyUnavailableError(
+                "Facility reservation synchronization unavailable"
+            ) from exc
         if response.status_code in {404, 409}:
             raise ConflictError("Classroom reservation rejected by Facility Service")
         if response.status_code >= 500:
-            raise DependencyUnavailableError("Facility Service unavailable during reservation synchronization")
+            raise DependencyUnavailableError(
+                "Facility Service unavailable during reservation synchronization"
+            )
         if response.status_code != 200:
-            raise DependencyContractError(f"Facility reservation contract failed ({response.status_code})")
+            raise DependencyContractError(
+                f"Facility reservation contract failed ({response.status_code})"
+            )
         try:
             result = response.json()
         except ValueError as exc:
             raise DependencyContractError("Facility response is not valid JSON") from exc
-        if result.get("schedule_id") != str(schedule_id) or result.get("active_count") != len(occurrences):
-            raise DependencyContractError("Facility reservation response did not match requested state")
+        if result.get("schedule_id") != str(schedule_id) or result.get("active_count") != len(
+            occurrences
+        ):
+            raise DependencyContractError(
+                "Facility reservation response did not match requested state"
+            )
 
 
 def get_facility_client() -> FacilityClient:

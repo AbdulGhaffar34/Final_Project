@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_dispatcher, get_target_resolver
-from app.db.session import get_db
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
+from app.db.session import get_db
 from app.queue.dispatcher import TaskDispatcher
 from app.repositories.campaign_repository import CampaignRepository
 from app.repositories.delivery_repository import DeliveryRepository
@@ -100,7 +100,8 @@ def campaign_error(exc):
 
 @router.put("/campaigns/{campaign_id}", response_model=CampaignOut)
 def edit_campaign(
-    campaign_id: uuid.UUID, payload: CampaignCreate,
+    campaign_id: uuid.UUID,
+    payload: CampaignCreate,
     admin: Principal = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ):
@@ -120,7 +121,8 @@ def publish_campaign(
 ):
     try:
         campaign, pending = CampaignService(db, resolver).publish_pending(
-            campaign_id, actor_id=admin.user_id, is_admin=True)
+            campaign_id, actor_id=admin.user_id, is_admin=True
+        )
     except (ConflictError, ForbiddenError, NotFoundError) as exc:
         campaign_error(exc)
     for attempt in pending:
@@ -135,6 +137,8 @@ def archive_campaign(
     db: Session = Depends(get_db),
 ):
     try:
-        return CampaignService(db).archive_campaign(campaign_id, actor_id=admin.user_id, is_admin=True)
+        return CampaignService(db).archive_campaign(
+            campaign_id, actor_id=admin.user_id, is_admin=True
+        )
     except (ConflictError, ForbiddenError, NotFoundError) as exc:
         campaign_error(exc)

@@ -1,4 +1,5 @@
 """B04: owner lookup reveals no credentials and isolates service callers."""
+
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -14,11 +15,23 @@ from app.domain.entities.user import User
 
 def test_academic_account_owner_read_includes_inactive_and_roles(db):
     role = db.query(Role).filter_by(name="student").one()
-    user = User(email=f"{uuid4()}@example.edu", full_name="Test Account", password_hash="private-secret", is_active=False, auth_version=7, roles=[role])
+    user = User(
+        email=f"{uuid4()}@example.edu",
+        full_name="Test Account",
+        password_hash="private-secret",
+        is_active=False,
+        auth_version=7,
+        roles=[role],
+    )
     db.add(user)
     db.commit()
     result = academic_account(user.id, SimpleNamespace(service_name="academic-service"), db)
-    assert result == {"id": str(user.id), "is_active": False, "roles": ["student"], "auth_version": 7}
+    assert result == {
+        "id": str(user.id),
+        "is_active": False,
+        "roles": ["student"],
+        "auth_version": 7,
+    }
     assert "password_hash" not in result and "email" not in result
 
 

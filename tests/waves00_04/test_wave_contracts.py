@@ -101,7 +101,18 @@ def test_prod_middleware_registered_in_services():
 
 def test_refresh_propagates_auth_version():
     text=(ROOT/"services/identity-service/app/services/auth_service.py").read_text()
-    assert text.count("self._issue_pair(user.id, [role.name for role in user.roles], user.auth_version)") == 2
+    service = next(
+        node for node in ast.parse(text).body
+        if isinstance(node, ast.ClassDef) and node.name == "AuthService"
+    )
+    expected = ast.parse(
+        "self._issue_pair(user.id, [role.name for role in user.roles], user.auth_version)",
+        mode="eval",
+    ).body
+    for method in ("login", "refresh"):
+        function = next(node for node in service.body if getattr(node, "name", None) == method)
+        calls = [node for node in ast.walk(function) if isinstance(node, ast.Call)]
+        assert any(ast.dump(node) == ast.dump(expected) for node in calls), method
 
 
 def test_admin_section_form_uses_code_field():

@@ -11,6 +11,11 @@ import { useToast } from "../../components/ui/useToast";
 import { financeApi, Invoice, InvoiceInstallment } from "../../features/finance/api";
 import { AlertCircle, CreditCard, ShieldCheck, X } from "lucide-react";
 
+function amountDue(installment: InvoiceInstallment) {
+  const remaining = Number(installment.amount) + Number(installment.late_fee_amount) - Number(installment.paid_amount);
+  return Math.max(0, Math.round(remaining * 100) / 100);
+}
+
 export function StudentFinancePage() {
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -22,38 +27,31 @@ export function StudentFinancePage() {
 
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [selectedInstallment, setSelectedInstallment] = useState<InvoiceInstallment | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<string>("jazzcash");
+  const [paymentMethod, setPaymentMethod] = useState<string>("JAZZ_CASH");
   const [isPayModalOpen, setIsPayModalOpen] = useState(false);
 
   const processPaymentMutation = useMutation({
     mutationFn: async () => {
-      if (!portal?.account?.student_id || !selectedInvoice) {
+      if (!portal?.account?.student_user_id || !selectedInvoice) {
         throw new Error("Missing invoice or student details");
       }
       const amountToPay = selectedInstallment
-        ? (selectedInstallment.amount_due + selectedInstallment.late_fee_amount - selectedInstallment.paid_amount)
+        ? (amountDue(selectedInstallment))
         : selectedInvoice.balance_amount;
 
       // 1. Create intent
       const intent = await financeApi.createPaymentIntent({
-        student_id: portal.account.student_id,
         invoice_id: selectedInvoice.id,
         installment_id: selectedInstallment?.id,
         amount: amountToPay,
-        payment_method: paymentMethod
+        provider: paymentMethod
       });
 
       // 2. Process simulated payment
-      const payment = await financeApi.processPayment({
-        intent_id: intent.intent_id,
-        payment_method: paymentMethod,
-        simulate_outcome: "SUCCESS"
-      });
-
-      return payment;
+      return financeApi.processPayment(intent.id);
     },
     onSuccess: (payment) => {
-      toast.push(`Payment ${payment.payment_number} completed successfully!`, "success");
+      toast.push(`Payment ${payment.receipt_number} completed successfully!`, "success");
       setIsPayModalOpen(false);
       setSelectedInvoice(null);
       setSelectedInstallment(null);
@@ -98,14 +96,14 @@ export function StudentFinancePage() {
       <PageHeader
         eyebrow="Student Finance Portal"
         title="My Fees, Invoices & Payments"
-        description="View your semester fee structure, installment due dates, scholarship concessions, and make secure simulated payments."
+        description="View your fees, installment due dates, scholarships, and payment history."
       />
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <StatCard
           label="Total Billed"
-          value={`PKR ${Number(account.total_billed || 0).toLocaleString()}`}
+          value={`PKR ${Number(account.total_invoiced || 0).toLocaleString()}`}
         />
         <StatCard
           label="Total Paid"
@@ -113,11 +111,11 @@ export function StudentFinancePage() {
         />
         <StatCard
           label="Scholarship Concession"
-          value={`PKR ${Number(account.total_discounted || 0).toLocaleString()}`}
+          value={`PKR ${Number(account.total_scholarships || 0).toLocaleString()}`}
         />
         <StatCard
           label="Current Outstanding"
-          value={`PKR ${Number(account.current_balance || 0).toLocaleString()}`}
+          value={`PKR ${Number(account.outstanding_balance || 0).toLocaleString()}`}
         />
       </div>
 
@@ -129,7 +127,7 @@ export function StudentFinancePage() {
             <div>
               <h4 className="font-semibold text-sm text-ink">Active Scholarships / Fee Concessions</h4>
               <p className="text-xs text-muted">
-                {scholarships.map((s) => `${s.name} (${s.discount_percentage}% discount)`).join(", ")}
+                {scholarships.map((s) => `${s.name} (${s.percentage}% discount)`).join(", ")}
               </p>
             </div>
           </div>
@@ -159,9 +157,9 @@ export function StudentFinancePage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-semibold">Total: PKR {Number(inv.payable_amount).toLocaleString()}</div>
+                  <div className="text-sm font-semibold">Total: PKR {Number(inv.total_amount).toLocaleString()}</div>
                   <div className="text-xs text-muted">Balance: PKR {Number(inv.balance_amount).toLocaleString()}</div>
-                  {inv.status !== "PAID" && (
+                  {portal.payment_simulation_available && inv.status !== "PAID" && inv.status !== "CANCELLED" && Number(inv.balance_amount) > 0 && (
                     <Button
                       className="mt-2 text-xs px-3 py-2"
                       onClick={() => handleOpenPayment(inv)}
@@ -182,7 +180,6 @@ export function StudentFinancePage() {
                         <tr>
                           <th className="py-2 px-3">#</th>
                           <th className="py-2 px-3">Due Date</th>
-                          <th className="py-2 px-3">Grace Ends</th>
                           <th className="py-2 px-3">Amount Due</th>
                           <th className="py-2 px-3">Late Fee</th>
                           <th className="py-2 px-3">Paid</th>
@@ -195,8 +192,7 @@ export function StudentFinancePage() {
                           <tr key={inst.id} className="hover:bg-subtle/45">
                             <td className="py-2 px-3 font-medium">Inst. {inst.installment_number}</td>
                             <td className="py-2 px-3">{new Date(inst.due_date).toLocaleDateString()}</td>
-                            <td className="py-2 px-3">{new Date(inst.grace_period_end_date).toLocaleDateString()}</td>
-                            <td className="py-2 px-3">PKR {Number(inst.amount_due).toLocaleString()}</td>
+                            <td className="py-2 px-3">PKR {Number(inst.amount).toLocaleString()}</td>
                             <td className="py-2 px-3 text-danger-ink">
                               {inst.late_fee_amount > 0 ? `+PKR ${inst.late_fee_amount}` : "None"}
                             </td>
@@ -207,7 +203,7 @@ export function StudentFinancePage() {
                               </Badge>
                             </td>
                             <td className="py-2 px-3 text-right">
-                              {inst.status !== "PAID" && (
+                              {portal.payment_simulation_available && inst.status !== "PAID" && inv.status !== "CANCELLED" && amountDue(inst) > 0 && (
                                 <Button
                                   variant="secondary"
                                   className="text-xs px-3 py-2"
@@ -252,10 +248,10 @@ export function StudentFinancePage() {
               <tbody className="divide-y">
                 {payments.map((p) => (
                   <tr key={p.id}>
-                    <td className="py-2.5 px-4 font-mono font-medium">{p.payment_number}</td>
+                    <td className="py-2.5 px-4 font-mono font-medium">{p.receipt_number}</td>
                     <td className="py-2.5 px-4">{new Date(p.created_at).toLocaleDateString()}</td>
-                    <td className="py-2.5 px-4 uppercase">{p.payment_method}</td>
-                    <td className="py-2.5 px-4 font-mono text-muted">{p.gateway_reference || "N/A"}</td>
+                    <td className="py-2.5 px-4 uppercase">{p.method}</td>
+                    <td className="py-2.5 px-4 font-mono text-muted">{p.provider_transaction_id || "N/A"}</td>
                     <td className="py-2.5 px-4 font-bold text-success-ink">PKR {Number(p.amount).toLocaleString()}</td>
                     <td className="py-2.5 px-4">
                       <Badge>{p.status}</Badge>
@@ -304,7 +300,7 @@ export function StudentFinancePage() {
                   PKR{" "}
                   {Number(
                     selectedInstallment
-                      ? selectedInstallment.amount_due + selectedInstallment.late_fee_amount - selectedInstallment.paid_amount
+                      ? amountDue(selectedInstallment)
                       : selectedInvoice.balance_amount
                   ).toLocaleString()}
                 </span>
@@ -315,10 +311,10 @@ export function StudentFinancePage() {
               <label className="text-xs font-semibold">Select Payment Gateway / Method:</label>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 {[
-                  { id: "jazzcash", name: "JazzCash (HMAC)" },
-                  { id: "easypaisa", name: "Easypaisa" },
-                  { id: "bank_transfer", name: "1Bill / Bank Transfer" },
-                  { id: "cash", name: "Cash Voucher" }
+                  { id: "JAZZ_CASH", name: "JazzCash (HMAC)" },
+                  { id: "EASYPAISA", name: "Easypaisa" },
+                  { id: "BANK_TRANSFER", name: "1Bill / Bank Transfer" },
+                  { id: "CASH", name: "Cash Voucher" }
                 ].map((m) => (
                   <button
                     key={m.id}
@@ -339,7 +335,7 @@ export function StudentFinancePage() {
             <div className="text-[11px] text-warning-ink bg-warning-soft p-2.5 rounded border border-warning/35 flex gap-2">
               <AlertCircle className="w-4 h-4 text-warning-ink shrink-0 mt-0.5" />
               <span>
-                <strong>Test Sandbox Environment:</strong> Payments are processed via simulated banking rails with SHA-256 HMAC cryptographic signatures. Real money is never transferred.
+                <strong>Test Sandbox Environment:</strong> This demo records a simulated payment. No money will be transferred.
               </span>
             </div>
 

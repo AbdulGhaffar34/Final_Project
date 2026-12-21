@@ -68,7 +68,9 @@ class AuthService:
             else:
                 if user.password_hash.startswith("pbkdf2:sha256:"):
                     user.password_hash = hash_password(password)
-                pair = self._issue_pair(user.id, [role.name for role in user.roles], user.auth_version)
+                pair = self._issue_pair(
+                    user.id, [role.name for role in user.roles], user.auth_version
+                )
                 self.audit.record(
                     action="auth.login_succeeded",
                     user_id=user.id,
@@ -130,7 +132,9 @@ class AuthService:
 
     def _issue_pair(self, user_id: uuid.UUID, roles: list[str], auth_version: int = 0) -> TokenPair:
         current = self.users.get_by_id(user_id)
-        granted = sorted({permission.code for role in current.roles for permission in role.permissions})
+        granted = sorted(
+            {permission.code for role in current.roles for permission in role.permissions}
+        )
         access_token, _ = create_access_token(user_id, roles, auth_version, granted)
         refresh_token, jti, refresh_expires_at = create_refresh_token(user_id, roles, auth_version)
         self.tokens.create(user_id=user_id, jti=jti, expires_at=refresh_expires_at)

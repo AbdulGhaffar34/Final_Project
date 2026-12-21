@@ -1,9 +1,13 @@
 """Idempotent Identity-owned administration import receipts."""
+
 import uuid
 from datetime import UTC, datetime
-from sqlalchemy import DateTime, JSON, String, Uuid
+
+from sqlalchemy import JSON, DateTime, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.db.base_class import Base
+
 
 class IdentityImportBatch(Base):
     __tablename__ = "identity_import_batches"
@@ -11,4 +15,6 @@ class IdentityImportBatch(Base):
     idempotency_key: Mapped[str] = mapped_column(String(160), unique=True)
     content_digest: Mapped[str] = mapped_column(String(64))
     result: Mapped[dict] = mapped_column(JSON)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )

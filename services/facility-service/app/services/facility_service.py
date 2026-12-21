@@ -9,11 +9,11 @@ from app.domain.models import Equipment, Facility, FacilityEquipment, OutboxEven
 from app.repositories.facility_repository import FacilityRepository
 from app.repositories.outbox_repository import OutboxRepository
 from app.schemas.facility import (
-    validate_hours,
     EquipmentCreate,
     FacilityCreate,
     FacilityEquipmentAssign,
     FacilityUpdate,
+    validate_hours,
 )
 from app.security.auth import Principal
 

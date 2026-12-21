@@ -16,7 +16,7 @@ from app.schemas.booking import (
     BookingOut,
 )
 from app.security.auth import Principal, get_current_principal
-from app.security.authorization import require_roles, require_permission
+from app.security.authorization import require_permission, require_roles
 from app.services.booking_service import BookingService
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])

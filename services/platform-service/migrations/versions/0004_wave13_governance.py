@@ -2,11 +2,14 @@
 Revision ID: 0004_wave13_governance
 Revises: 0003_platform_event_runtime
 """
+
 import sqlalchemy as sa
 from alembic import op
+
 revision = "0004_wave13_governance"
 down_revision = "0003_platform_event_runtime"
 branch_labels = depends_on = None
+
 
 def upgrade():
     inspector = sa.inspect(op.get_bind())
@@ -20,9 +23,7 @@ def upgrade():
         "platform_settings": (
             sa.Column("version", sa.Integer(), nullable=False, server_default="0"),
         ),
-        "feature_flags": (
-            sa.Column("version", sa.Integer(), nullable=False, server_default="0"),
-        ),
+        "feature_flags": (sa.Column("version", sa.Integer(), nullable=False, server_default="0"),),
         "search_documents": (
             sa.Column("acl_version", sa.Integer(), nullable=False, server_default="1"),
             sa.Column("content_hash", sa.String(64)),
@@ -39,11 +40,15 @@ def upgrade():
     if "uq_audit_entries_event_id" not in {item["name"] for item in constraints}:
         op.create_unique_constraint("uq_audit_entries_event_id", "audit_entries", ["event_id"])
     op.create_index(
-        "ix_audit_actor_occurred", "audit_entries", ["actor_user_id", "occurred_at"],
+        "ix_audit_actor_occurred",
+        "audit_entries",
+        ["actor_user_id", "occurred_at"],
         if_not_exists=True,
     )
     op.create_index(
-        "ix_audit_correlation_occurred", "audit_entries", ["correlation_id", "occurred_at"],
+        "ix_audit_correlation_occurred",
+        "audit_entries",
+        ["correlation_id", "occurred_at"],
         if_not_exists=True,
     )
 
@@ -62,7 +67,9 @@ def upgrade():
             sa.UniqueConstraint("setting_key", "version", name="uq_setting_revision"),
         )
     op.create_index(
-        "ix_setting_revisions_setting_key", "setting_revisions", ["setting_key"],
+        "ix_setting_revisions_setting_key",
+        "setting_revisions",
+        ["setting_key"],
         if_not_exists=True,
     )
 
@@ -81,7 +88,9 @@ def upgrade():
             sa.UniqueConstraint("flag_key", "version", name="uq_feature_flag_revision"),
         )
     op.create_index(
-        "ix_feature_flag_revisions_flag_key", "feature_flag_revisions", ["flag_key"],
+        "ix_feature_flag_revisions_flag_key",
+        "feature_flag_revisions",
+        ["flag_key"],
         if_not_exists=True,
     )
 
@@ -97,15 +106,18 @@ def upgrade():
             sa.Column("deindexed_at", sa.DateTime(timezone=True)),
         )
     op.create_index(
-        "ix_search_index_revisions_search_document_id", "search_index_revisions",
-        ["search_document_id"], if_not_exists=True,
+        "ix_search_index_revisions_search_document_id",
+        "search_index_revisions",
+        ["search_document_id"],
+        if_not_exists=True,
     )
 
 
 def downgrade():
     op.drop_index("ix_search_index_revisions_search_document_id", "search_index_revisions")
     op.drop_table("search_index_revisions")
-    for col in ("deindexed_at", "content_hash", "acl_version"): op.drop_column("search_documents", col)
+    for col in ("deindexed_at", "content_hash", "acl_version"):
+        op.drop_column("search_documents", col)
     op.drop_index("ix_feature_flag_revisions_flag_key", "feature_flag_revisions")
     op.drop_table("feature_flag_revisions")
     op.drop_index("ix_setting_revisions_setting_key", "setting_revisions")
@@ -115,4 +127,5 @@ def downgrade():
     op.drop_index("ix_audit_correlation_occurred", "audit_entries")
     op.drop_index("ix_audit_actor_occurred", "audit_entries")
     op.drop_constraint("uq_audit_entries_event_id", "audit_entries", type_="unique")
-    for col in ("trace_id", "request_id", "outcome", "event_id"): op.drop_column("audit_entries", col)
+    for col in ("trace_id", "request_id", "outcome", "event_id"):
+        op.drop_column("audit_entries", col)

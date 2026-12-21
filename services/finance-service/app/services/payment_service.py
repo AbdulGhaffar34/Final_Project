@@ -65,6 +65,13 @@ class PaymentService:
                 f"remaining invoice balance ({invoice.balance_amount})"
             )
 
+        if installment_id is not None:
+            installment = self.db.get(InvoiceInstallment, installment_id)
+            if installment is None or installment.invoice_id != invoice_id:
+                raise FinanceDomainError("This installment does not belong to the invoice")
+            if amt > installment.amount + installment.late_fee_amount - installment.paid_amount:
+                raise FinanceDomainError("Payment amount exceeds the installment balance")
+
         now = datetime.now(UTC)
         intent = PaymentIntent(
             student_user_id=student_user_id,
@@ -106,6 +113,8 @@ class PaymentService:
             select(Payment).where(Payment.provider_transaction_id == provider_transaction_id)
         )
         if existing_payment:
+            if existing_payment.payment_intent_id != payment_intent_id:
+                raise FinanceDomainError("This transaction reference belongs to another payment")
             return existing_payment
 
         # 2. Lock intent
@@ -121,12 +130,21 @@ class PaymentService:
             if p:
                 return p
 
+        expiry = intent.expires_at
+        if expiry is not None and expiry.tzinfo is None:
+            expiry = expiry.replace(tzinfo=UTC)
+        if intent.status != "PENDING" or (expiry is not None and expiry <= datetime.now(UTC)):
+            raise FinanceDomainError("The payment intent has expired or is no longer pending")
+
         # 3. Lock invoice
         invoice = self.db.scalar(
             select(Invoice).where(Invoice.id == intent.invoice_id).with_for_update()
         )
         if not invoice:
             raise EntityNotFoundError(f"Invoice {intent.invoice_id} not found")
+
+        if invoice.status in {"PAID", "CANCELLED"}:
+            raise FinanceDomainError("The invoice is no longer payable")
 
         # 4. Check for overpayment race
         if intent.amount > invoice.balance_amount:
@@ -170,15 +188,17 @@ class PaymentService:
             .with_for_update()
         ).all()
 
+        if intent.installment_id is not None:
+            installments.sort(key=lambda item: item.id != intent.installment_id)
         for inst in installments:
             if remaining_alloc <= Decimal("0.00"):
                 break
-            inst_balance = inst.amount - inst.paid_amount
+            inst_balance = inst.amount + inst.late_fee_amount - inst.paid_amount
             if inst_balance > Decimal("0.00"):
                 alloc_to_inst = min(remaining_alloc, inst_balance)
                 inst.paid_amount += alloc_to_inst
                 remaining_alloc -= alloc_to_inst
-                if inst.paid_amount >= inst.amount:
+                if inst.paid_amount >= inst.amount + inst.late_fee_amount:
                     inst.status = "PAID"
                 else:
                     inst.status = "PARTIALLY_PAID"

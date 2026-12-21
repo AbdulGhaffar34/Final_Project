@@ -1,8 +1,8 @@
 from __future__ import annotations
-from smartedu_security.live_access import LiveAccessMiddleware
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from smartedu_security.live_access import LiveAccessMiddleware
 
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.router import api_router

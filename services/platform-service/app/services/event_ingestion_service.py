@@ -2,25 +2,49 @@ from __future__ import annotations
 
 import uuid
 
-from app.services.governance import digest_json
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.domain.entities.models import AuditEntry, InternalEvent, SearchDocument, SearchIndexRevision, utcnow
+from app.domain.entities.models import (
+    AuditEntry,
+    InternalEvent,
+    SearchDocument,
+    SearchIndexRevision,
+    utcnow,
+)
 from app.repositories.platform_repository import PlatformRepository
 from app.schemas.events import InternalEventIn
+from app.services.governance import digest_json
 
+_SENSITIVE_FIELDS = {
+    "password",
+    "password_hash",
+    "token",
+    "access_token",
+    "refresh_token",
+    "secret",
+    "api_key",
+    "authorization",
+    "cookie",
+    "private_key",
+    "credential",
+    "credentials",
+}
 
-_SENSITIVE_FIELDS = {"password", "password_hash", "token", "access_token", "refresh_token", "secret", "api_key", "authorization", "cookie", "private_key", "credential", "credentials"}
 
 def redact_audit_metadata(value, *, depth: int = 0):
     """Fail-closed bounded redaction before persisting central audit metadata."""
     if depth > 12:
         return "[REDACTED: nested data]"
     if isinstance(value, dict):
-        return {str(k): ("[REDACTED]" if any(part in str(k).lower() for part in _SENSITIVE_FIELDS)
-            else redact_audit_metadata(v, depth=depth + 1)) for k, v in value.items()}
+        return {
+            str(k): (
+                "[REDACTED]"
+                if any(part in str(k).lower() for part in _SENSITIVE_FIELDS)
+                else redact_audit_metadata(v, depth=depth + 1)
+            )
+            for k, v in value.items()
+        }
     if isinstance(value, list):
         return [redact_audit_metadata(v, depth=depth + 1) for v in value[:500]]
     if isinstance(value, (str, int, float, bool)) or value is None:
@@ -101,7 +125,15 @@ class EventIngestionService:
                 row.is_active = False
                 row.deindexed_at = utcnow()
                 row.acl_version = (row.acl_version or 0) + 1
-                self.db.add(SearchIndexRevision(search_document_id=row.id, acl_version=row.acl_version, audience=[], content_hash=row.content_hash or "", deindexed_at=row.deindexed_at))
+                self.db.add(
+                    SearchIndexRevision(
+                        search_document_id=row.id,
+                        acl_version=row.acl_version,
+                        audience=[],
+                        content_hash=row.content_hash or "",
+                        deindexed_at=row.deindexed_at,
+                    )
+                )
             return
 
         if event.event_type != "platform.search.upsert" and not isinstance(data, dict):
@@ -121,7 +153,12 @@ class EventIngestionService:
             "body": str(data.get("body") or ""),
             "url_path": data.get("url_path"),
             "metadata_json": redact_audit_metadata(data.get("metadata", {})),
-            "audience_roles": data.get("audience_roles") or (["student", "teacher", "admin"] if document_type == "announcement" and not data.get("metadata") else ["admin"]),
+            "audience_roles": data.get("audience_roles")
+            or (
+                ["student", "teacher", "admin"]
+                if document_type == "announcement" and not data.get("metadata")
+                else ["admin"]
+            ),
             "is_active": bool(data.get("is_active", True)),
         }
 
@@ -144,4 +181,12 @@ class EventIngestionService:
             for key, value in values.items():
                 setattr(row, key, value)
         self.db.flush()
-        self.db.add(SearchIndexRevision(search_document_id=row.id, acl_version=row.acl_version, audience=row.audience_roles, content_hash=hash_value, deindexed_at=row.deindexed_at))
+        self.db.add(
+            SearchIndexRevision(
+                search_document_id=row.id,
+                acl_version=row.acl_version,
+                audience=row.audience_roles,
+                content_hash=hash_value,
+                deindexed_at=row.deindexed_at,
+            )
+        )

@@ -1,13 +1,27 @@
 import uuid
-from app.schemas.events import InternalEventIn
-from app.core.errors import DomainError
+
 import pytest
+
+from app.core.errors import DomainError
+from app.schemas.events import InternalEventIn
 
 
 def test_report_screen_and_csv_filter_parity(service):
     students = [uuid.uuid4(), uuid.uuid4()]
     for student in students:
-        service.ingest_event(InternalEventIn(event_id=uuid.uuid4(), source_service="assessment-service", event_type="assessment.attempt_graded", payload={"attempt_id": str(uuid.uuid4()), "student_user_id": str(student), "percent": 83.0, "passed": True}))
+        service.ingest_event(
+            InternalEventIn(
+                event_id=uuid.uuid4(),
+                source_service="assessment-service",
+                event_type="assessment.attempt_graded",
+                payload={
+                    "attempt_id": str(uuid.uuid4()),
+                    "student_user_id": str(student),
+                    "percent": 83.0,
+                    "passed": True,
+                },
+            )
+        )
     scope = {"student_user_id": str(students[0])}
     page = service.report_page("assessment", scope, limit=1, offset=0)
     csv, count = service.export_csv("assessment", uuid.uuid4(), scope)

@@ -21,7 +21,7 @@ If your backend is running locally on your computer and you want to test your **
 ### Step 1: Start the Backend Locally
 In your project root terminal:
 ```bash
-python run.py
+python run.py --with-docker
 ```
 *(Starts the API Gateway on port `18080` and all 12 microservices).*
 
@@ -50,6 +50,25 @@ ngrok http 18080
 5. Refresh your Vercel site — registration, login, and all student features will work end-to-end!
 
 ---
+
+### Unified container configuration
+
+The root Docker image runs the unified FastAPI gateway and all twelve routers
+against one PostgreSQL database. The separate service images use one database
+per service. Keep these deployment modes on separate databases.
+
+Before starting the unified image, set the variables below through your hosting
+provider or an untracked environment file outside the repository.
+
+- Set `DATABASE_URL` to the PostgreSQL connection string.
+- Set JWT_ISSUER to your HTTPS issuer and JWT_KEY_ID to the active signing key ID.
+  Supply an RSA signing key with JWT_PRIVATE_KEY_PEM and an Ed25519 service key
+  with INTERNAL_SERVICE_PRIVATE_KEY_PEM, or mount files and use the corresponding
+  JWT_PRIVATE_KEY_FILE and INTERNAL_SERVICE_PRIVATE_KEY_FILE variables.
+- Supply distinct SECURITY_TOKEN_PEPPER, SECURITY_NOTIFICATION_ENCRYPTION_KEY
+  (a URL-safe base64-encoded 32-byte key) and PAYMENT_WEBHOOK_SECRET values.
+- Set TRUSTED_FRONTEND_ORIGINS to the comma-separated HTTPS origins for your frontend.
+- Check /api/health after startup. Production runs without local demo accounts.
 
 ## Option 2: 1-Click Cloud Deployment via Railway or Render
 
@@ -102,7 +121,8 @@ cd Final_Project
 ### Step 3: Build and Run the Backend Container
 ```bash
 docker build -t smartedu-backend .
-docker run -d --restart always -p 18080:18080 --name smartedu-api smartedu-backend
+docker run -d --restart always --env-file /etc/smartedu/backend.env \
+  -p 127.0.0.1:18080:18080 --name smartedu-api smartedu-backend
 ```
 
 ### Step 4: Configure Nginx Reverse Proxy with Free SSL

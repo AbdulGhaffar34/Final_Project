@@ -1,17 +1,36 @@
 """Wave 13/14 deterministic, bounded security helpers."""
+
 import hashlib
 import json
 
 from app.core.errors import ConflictError
 
-SENSITIVE = {"password", "password_hash", "token", "access_token", "refresh_token", "authorization", "cookie", "secret", "api_key", "reset_token"}
+SENSITIVE = {
+    "password",
+    "password_hash",
+    "token",
+    "access_token",
+    "refresh_token",
+    "authorization",
+    "cookie",
+    "secret",
+    "api_key",
+    "reset_token",
+}
 
 
 def redact(value, depth=0):
     if depth > 12:
         return "[REDACTED]"
     if isinstance(value, dict):
-        return {str(key)[:128]: ("[REDACTED]" if any(part in str(key).lower() for part in SENSITIVE) else redact(item, depth + 1)) for key, item in list(value.items())[:500]}
+        return {
+            str(key)[:128]: (
+                "[REDACTED]"
+                if any(part in str(key).lower() for part in SENSITIVE)
+                else redact(item, depth + 1)
+            )
+            for key, item in list(value.items())[:500]
+        }
     if isinstance(value, (tuple, list)):
         return [redact(item, depth + 1) for item in value[:500]]
     if isinstance(value, str):
@@ -20,7 +39,9 @@ def redact(value, depth=0):
 
 
 def digest_json(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
+    return hashlib.sha256(
+        json.dumps(value, sort_keys=True, separators=(",", ":"), default=str).encode()
+    ).hexdigest()
 
 
 def assert_version(current, expected):
@@ -29,7 +50,9 @@ def assert_version(current, expected):
 
 
 def stable_bucket(flag_key: str, user_id: str) -> int:
-    return int.from_bytes(hashlib.sha256(f"{flag_key}:{user_id}".encode()).digest()[:8], "big") % 10000
+    return (
+        int.from_bytes(hashlib.sha256(f"{flag_key}:{user_id}".encode()).digest()[:8], "big") % 10000
+    )
 
 
 def feature_enabled(flag, user_id):

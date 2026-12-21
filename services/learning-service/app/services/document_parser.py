@@ -39,6 +39,7 @@ ALLOWED_EXTENSIONS = {
 
 class DocumentParsingError(Exception):
     """Raised when parsing or extracting text from a document fails."""
+
     pass
 
 
@@ -106,8 +107,7 @@ def _extract_pdf(data: bytes) -> str:
 
     full_text = "\n\n".join(text_parts).strip()
     if not full_text:
-        # Some PDFs may be scanned or image-based
-        full_text = "PDF Document: Text content could not be extracted (may contain scanned images)."
+        raise DocumentParsingError("No text could be read from this PDF. Upload a searchable PDF.")
     return full_text
 
 
@@ -151,7 +151,7 @@ def _extract_pptx(data: bytes) -> str:
 
 
 def _extract_txt(data: bytes) -> str:
-    for encoding in ("utf-8", "utf-8-sig", "latin-1", "cp1252", "iso-8859-1"):
+    for encoding in ("utf-8-sig", "cp1252", "latin-1"):
         try:
             return data.decode(encoding).strip()
         except UnicodeDecodeError:
@@ -188,7 +188,11 @@ def chunk_text(
             if current_chunk:
                 chunks.append(current_chunk)
                 # Overlap: keep tail of previous chunk
-                overlap_text = current_chunk[-chunk_overlap_chars:] if len(current_chunk) > chunk_overlap_chars else ""
+                overlap_text = (
+                    current_chunk[-chunk_overlap_chars:]
+                    if len(current_chunk) > chunk_overlap_chars
+                    else ""
+                )
                 current_chunk = f"{overlap_text}\n\n{para}".strip() if overlap_text else para
             else:
                 # The paragraph itself exceeds chunk_size_chars, split by sentence or slice

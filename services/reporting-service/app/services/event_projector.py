@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.domain.entities.models import (
@@ -65,11 +65,15 @@ class EventProjector:
             .limit(1)
         )
         for other in rows:
+
             def instant(value):
                 from datetime import UTC
+
                 return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
             if (instant(other.occurred_at), str(other.event_id)) > (
-                instant(event.occurred_at), str(event.event_id)
+                instant(event.occurred_at),
+                str(event.event_id),
             ):
                 return True
         return False
@@ -77,13 +81,18 @@ class EventProjector:
     def _active_attendance_session(self, session_id) -> bool:
         """Reopened and cancelled sheets must not inflate finalized reporting."""
         events = self.db.scalars(
-            select(AnalyticsEvent).where(
-                AnalyticsEvent.event_type.in_({
-                    "attendance.session_reopened", "attendance.session_cancelled",
-                    "attendance.session_finalized",
-                }),
+            select(AnalyticsEvent)
+            .where(
+                AnalyticsEvent.event_type.in_(
+                    {
+                        "attendance.session_reopened",
+                        "attendance.session_cancelled",
+                        "attendance.session_finalized",
+                    }
+                ),
                 AnalyticsEvent.payload["session_id"].as_string() == str(session_id),
-            ).order_by(AnalyticsEvent.occurred_at.desc())
+            )
+            .order_by(AnalyticsEvent.occurred_at.desc())
         )
         latest = next(iter(events), None)
         return latest is None or latest.event_type == "attendance.session_finalized"
@@ -95,7 +104,11 @@ class EventProjector:
             return
         if self._newer_event_exists(
             event,
-            {"attendance.session_reopened", "attendance.session_cancelled", "attendance.session_finalized"},
+            {
+                "attendance.session_reopened",
+                "attendance.session_cancelled",
+                "attendance.session_finalized",
+            },
             ("session_id",),
         ):
             return
@@ -106,10 +119,12 @@ class EventProjector:
             return
         # Rebuild from owner-authored record events, preserving raw audit history.
         records = self.db.scalars(
-            select(AnalyticsEvent).where(
+            select(AnalyticsEvent)
+            .where(
                 AnalyticsEvent.event_type.in_({"attendance.recorded", "attendance.updated"}),
                 AnalyticsEvent.payload["session_id"].as_string() == str(session_id),
-            ).order_by(AnalyticsEvent.occurred_at.asc())
+            )
+            .order_by(AnalyticsEvent.occurred_at.asc())
         )
         latest_by_student = {}
         for record in records:
@@ -122,20 +137,51 @@ class EventProjector:
     def project(self, event):
         t = event.event_type
         p = event.payload or {}
-        if t in {"attendance.session_finalized", "attendance.session_cancelled", "attendance.session_reopened"}:
+        if t in {
+            "attendance.session_finalized",
+            "attendance.session_cancelled",
+            "attendance.session_reopened",
+        }:
             self._attendance_session_lifecycle(event)
             return
         families = (
             ({"attendance.recorded", "attendance.updated"}, ("session_id", "student_user_id")),
             ({"assessment.attempt_graded"}, ("attempt_id",)),
-            ({"facility.booking_requested", "facility.booking_approved", "facility.booking_rejected", "facility.booking_cancelled"}, ("booking_id",)),
-            ({"academic.enrollment_created", "academic.enrollment_activated", "academic.enrollment_dropped", "academic.enrollment_cancelled"}, ("student_user_id", "section_id")),
-            ({"notification.sent", "notification.delivered", "notification.failed", "notification.delivery_updated"}, ("delivery_id",)),
+            (
+                {
+                    "facility.booking_requested",
+                    "facility.booking_approved",
+                    "facility.booking_rejected",
+                    "facility.booking_cancelled",
+                },
+                ("booking_id",),
+            ),
+            (
+                {
+                    "academic.enrollment_created",
+                    "academic.enrollment_activated",
+                    "academic.enrollment_dropped",
+                    "academic.enrollment_cancelled",
+                },
+                ("student_user_id", "section_id"),
+            ),
+            (
+                {
+                    "notification.sent",
+                    "notification.delivered",
+                    "notification.failed",
+                    "notification.delivery_updated",
+                },
+                ("delivery_id",),
+            ),
         )
         for types, keys in families:
             if t in types and self._newer_event_exists(event, types, keys):
                 return
-        if t in {"attendance.recorded", "attendance.updated"} and not self._active_attendance_session(
+        if t in {
+            "attendance.recorded",
+            "attendance.updated",
+        } and not self._active_attendance_session(
             p.get("session_id") or p.get("attendance_session_id")
         ):
             return

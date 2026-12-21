@@ -98,7 +98,9 @@ def update_schedule(
     facility: FacilityClient = Depends(get_facility_client),
 ):
     try:
-        return SchedulingService(db, academic, facility).update_schedule(schedule_id, payload, principal)
+        return SchedulingService(db, academic, facility).update_schedule(
+            schedule_id, payload, principal
+        )
     except DomainError as exc:
         _raise(exc)
 
@@ -148,7 +150,9 @@ def set_override(
     facility: FacilityClient = Depends(get_facility_client),
 ):
     try:
-        return SchedulingService(db, academic, facility).set_override(schedule_id, payload, principal)
+        return SchedulingService(db, academic, facility).set_override(
+            schedule_id, payload, principal
+        )
     except DomainError as exc:
         _raise(exc)
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import math
 import secrets
 import time
 from abc import ABC, abstractmethod
@@ -58,7 +59,7 @@ class JazzCashAdapter(BasePaymentAdapter):
     def verify_callback(self, payload: dict[str, Any], signature: str, timestamp: float) -> bool:
         # 1. Freshness check: reject callbacks older than 300 seconds
         now = time.time()
-        if abs(now - timestamp) > 300:
+        if not math.isfinite(timestamp) or abs(now - timestamp) > 300:
             return False
 
         # 2. Strict HMAC verification
@@ -97,7 +98,7 @@ class EasypaisaAdapter(BasePaymentAdapter):
 
     def verify_callback(self, payload: dict[str, Any], signature: str, timestamp: float) -> bool:
         now = time.time()
-        if abs(now - timestamp) > 300:
+        if not math.isfinite(timestamp) or abs(now - timestamp) > 300:
             return False
         expected = self._sign_payload(payload)
         return secrets.compare_digest(expected, signature)
@@ -121,8 +122,8 @@ class BankTransferAdapter(BasePaymentAdapter):
         }
 
     def verify_callback(self, payload: dict[str, Any], signature: str, timestamp: float) -> bool:
-        # Bank transfer simulator uses bearer internal authorization
-        return True
+        # Bank transfers are reconciled through the authenticated settlement workflow.
+        return False
 
 
 class CashAdapter(BasePaymentAdapter):
@@ -138,7 +139,7 @@ class CashAdapter(BasePaymentAdapter):
         }
 
     def verify_callback(self, payload: dict[str, Any], signature: str, timestamp: float) -> bool:
-        return True
+        return False
 
 
 ADAPTERS: dict[str, BasePaymentAdapter] = {

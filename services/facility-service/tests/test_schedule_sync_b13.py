@@ -9,16 +9,25 @@ TOKEN = {"X-Internal-Token": "CHANGE_ME_INTERNAL_SERVICE_TOKEN"}
 
 
 def _body(facility_id, start, date="2026-10-19"):
-    return {"occurrence_date": date, "facility_id": str(facility_id),
-            "starts_at": start.isoformat(), "ends_at": (start + timedelta(hours=1)).isoformat()}
+    return {
+        "occurrence_date": date,
+        "facility_id": str(facility_id),
+        "starts_at": start.isoformat(),
+        "ends_at": (start + timedelta(hours=1)).isoformat(),
+    }
 
 
 def _put(client, schedule, occurrences):
-    return client.put(f"/api/v1/internal/reservations/schedules/{schedule}",
-                      headers=TOKEN, json={"occurrences": occurrences})
+    return client.put(
+        f"/api/v1/internal/reservations/schedules/{schedule}",
+        headers=TOKEN,
+        json={"occurrences": occurrences},
+    )
 
 
-def test_bulk_schedule_reservation_idempotent_and_blocks_booking(client, admin, student, db, as_principal):
+def test_bulk_schedule_reservation_idempotent_and_blocks_booking(
+    client, admin, student, db, as_principal
+):
     facility = make_facility(db, admin)
     start = datetime.now(UTC) + timedelta(days=3)
     schedule = uuid.uuid4()
@@ -27,18 +36,28 @@ def test_bulk_schedule_reservation_idempotent_and_blocks_booking(client, admin, 
     again = _put(client, schedule, [occurrence])
     assert again.status_code == 200 and again.json()["active_count"] == 1
     as_principal(student)
-    blocked = client.post("/api/v1/bookings", json={
-        "facility_id": str(facility.id), "purpose": "Study group",
-        "starts_at": start.isoformat(), "ends_at": (start + timedelta(hours=1)).isoformat(),
-        "attendees": 4,
-    })
+    blocked = client.post(
+        "/api/v1/bookings",
+        json={
+            "facility_id": str(facility.id),
+            "purpose": "Study group",
+            "starts_at": start.isoformat(),
+            "ends_at": (start + timedelta(hours=1)).isoformat(),
+            "attendees": 4,
+        },
+    )
     assert blocked.status_code == 409, blocked.text
     assert _put(client, schedule, []).status_code == 200
-    allowed = client.post("/api/v1/bookings", json={
-        "facility_id": str(facility.id), "purpose": "Study group",
-        "starts_at": start.isoformat(), "ends_at": (start + timedelta(hours=1)).isoformat(),
-        "attendees": 4,
-    })
+    allowed = client.post(
+        "/api/v1/bookings",
+        json={
+            "facility_id": str(facility.id),
+            "purpose": "Study group",
+            "starts_at": start.isoformat(),
+            "ends_at": (start + timedelta(hours=1)).isoformat(),
+            "attendees": 4,
+        },
+    )
     assert allowed.status_code == 201, allowed.text
     # A booked slot must not be re-acquired by a timetable.
     assert _put(client, schedule, [occurrence]).status_code == 409
@@ -55,10 +74,15 @@ def test_bulk_conflict_is_atomic_and_replacement_releases_original(client, admin
     other_schedule = _body(other.id, start + timedelta(minutes=30))
     assert _put(client, schedule_b, [other_schedule]).status_code == 200
     assert _put(client, schedule_a, [new]).status_code == 409
-    from app.domain.models import ExternalReservation
     from sqlalchemy import select
-    reservation = db.scalar(select(ExternalReservation).where(
-        ExternalReservation.source_reference_id == f"{schedule_a}:2026-10-19"))
+
+    from app.domain.models import ExternalReservation
+
+    reservation = db.scalar(
+        select(ExternalReservation).where(
+            ExternalReservation.source_reference_id == f"{schedule_a}:2026-10-19"
+        )
+    )
     assert reservation.status == "ACTIVE" and reservation.facility_id == first_facility.id
     assert _put(client, schedule_b, []).status_code == 200
     moved = _put(client, schedule_a, [new])
@@ -68,8 +92,9 @@ def test_bulk_conflict_is_atomic_and_replacement_releases_original(client, admin
 
 
 def test_bulk_requires_token(client, admin, db):
-    facility = make_facility(db, admin)
+    make_facility(db, admin)
     schedule = uuid.uuid4()
-    resp = client.put(f"/api/v1/internal/reservations/schedules/{schedule}",
-                      json={"occurrences": []})
+    resp = client.put(
+        f"/api/v1/internal/reservations/schedules/{schedule}", json={"occurrences": []}
+    )
     assert resp.status_code == 401

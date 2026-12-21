@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import uuid4
 
+import httpx
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -19,8 +20,8 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.core.config import get_settings
 from app.api.dependencies import get_identity_accounts
+from app.core.config import get_settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.domain.models import (
@@ -46,6 +47,7 @@ from app.schemas.academic import (
 )
 from app.security import jwt as jwt_security
 from app.services.academic import AcademicService
+from app.services.identity_accounts import IdentityAccountClient
 
 
 @pytest.fixture
@@ -219,3 +221,37 @@ def seed_academic(db: Session, *, capacity: int = 2) -> SimpleNamespace:
 @pytest.fixture
 def academic(db):
     return seed_academic(db)
+
+
+class SignedTestIssuer:
+    def __init__(self):
+        self.issued = []
+
+    def issue(self, **kwargs):
+        self.issued.append(kwargs)
+        return "fake-signed-service-token"
+
+
+@pytest.fixture
+def owner():
+    state = {}
+    calls = []
+    signer = SignedTestIssuer()
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        assert request.headers["Authorization"] == "Bearer fake-signed-service-token"
+        uid = request.url.path.rsplit("/", 1)[-1]
+        data = state.get(uid)
+        if data == "down":
+            return httpx.Response(503)
+        if data is None:
+            return httpx.Response(404)
+        return httpx.Response(
+            200, json={"id": uid, "is_active": data[0], "roles": data[1], "auth_version": data[2]}
+        )
+
+    checker = IdentityAccountClient(
+        "http://identity.internal:8000", signer=signer, transport=httpx.MockTransport(serve)
+    )
+    return SimpleNamespace(state=state, signer=signer, calls=calls, checker=checker)

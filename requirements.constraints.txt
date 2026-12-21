@@ -129,3 +129,10 @@ yarl==1.25.1
 zope.event==6.2
 zope.interface==8.6
 uvloop==0.23.0
+
+# Self-learning document ingestion and optional model client
+google-genai==3.12.0
+pdfplumber==0.11.11
+pypdf==7.4.2
+python-docx==1.2.0
+python-pptx==1.0.2

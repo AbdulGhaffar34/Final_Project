@@ -8,8 +8,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.health import get_db
-from app.domain.models import Invoice, Receipt
-from app.schemas.finance import InvoiceOut, ReceiptOut, StudentFinancialAccountOut
+from app.core.config import settings
+from app.domain.models import Invoice, Payment, Receipt, Scholarship, ScholarshipAward
+from app.schemas.finance import (
+    InvoiceOut,
+    PaymentOut,
+    ReceiptOut,
+    ScholarshipOut,
+    StudentFinancialAccountOut,
+)
 from app.security.auth import Principal, require_scoped_roles
 from app.services.invoice_service import InvoiceService
 
@@ -31,14 +38,32 @@ def get_student_portal_overview(
         .order_by(Invoice.created_at.desc())
     ).all()
 
+    payments = db.scalars(
+        select(Payment)
+        .where(Payment.student_user_id == principal.user_id)
+        .order_by(Payment.paid_at.desc())
+    )
+    awards = db.scalars(
+        select(Scholarship)
+        .join(ScholarshipAward)
+        .where(
+            ScholarshipAward.student_user_id == principal.user_id,
+            ScholarshipAward.status == "ACTIVE",
+            Scholarship.is_active.is_(True),
+        )
+    ).unique()
     return {
         "account": StudentFinancialAccountOut.model_validate(account),
+        "invoices": [InvoiceOut.model_validate(invoice) for invoice in invoices],
+        "payments": [PaymentOut.model_validate(payment) for payment in payments],
+        "scholarships": [ScholarshipOut.model_validate(award) for award in awards],
         "invoices_count": len(invoices),
         "unpaid_invoices_count": sum(
             i.status in {"ISSUED", "PARTIALLY_PAID", "OVERDUE"} for i in invoices
         ),
         "total_outstanding": str(account.outstanding_balance),
         "total_paid": str(account.total_paid),
+        "payment_simulation_available": settings.payment_simulation_enabled,
     }
 
 

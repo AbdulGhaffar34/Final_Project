@@ -10,8 +10,8 @@ from app.core.exceptions import ConflictError, DomainError, ForbiddenError, NotF
 from app.db.base import Base
 from app.domain.models import (
     AcademicYear,
-    Course,
     Campus,
+    Course,
     Department,
     Enrollment,
     EnrollmentStatus,
@@ -201,7 +201,9 @@ class AcademicService:
             for student_id in sorted(student_ids):
                 student = self.get(StudentAcademicProfile, student_id, lock=True)
                 self._validate_enrollment(student, section)
-                enrollment = self.repo.add(Enrollment(student_profile_id=student_id, section_id=section_id))
+                enrollment = self.repo.add(
+                    Enrollment(student_profile_id=student_id, section_id=section_id)
+                )
                 self._enrollment_event("academic.enrollment_created", enrollment, student)
                 results.append(enrollment)
             return results
@@ -235,8 +237,12 @@ class AcademicService:
             raise DomainError(503, "Identity reconciliation requires an owner account checker.")
         account = self.identity_accounts.lookup(user_id)
         roles = {name.lower() for name in account.roles} if account and account.is_active else set()
-        result = {"student_profiles_disabled": 0, "teacher_profiles_disabled": 0,
-                  "enrollments_dropped": 0, "assignments_disabled": 0}
+        result = {
+            "student_profiles_disabled": 0,
+            "teacher_profiles_disabled": 0,
+            "enrollments_dropped": 0,
+            "assignments_disabled": 0,
+        }
         with transaction(self.db):
             student = self.repo.student_profile_any(user_id, lock=True)
             teacher = self.repo.teacher_profile_any(user_id, lock=True)

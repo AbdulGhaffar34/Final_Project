@@ -33,6 +33,7 @@ router = APIRouter(prefix="/self-learning", tags=["Student Self-Learning & Gemin
 # SUBJECT ENGINE ENDPOINTS
 # =============================================================================
 
+
 @router.post("/subjects", response_model=SubjectOut, status_code=status.HTTP_201_CREATED)
 def create_subject(
     payload: SubjectCreate,
@@ -111,6 +112,7 @@ def delete_subject(
 # =============================================================================
 # MATERIAL INGESTION & TOPIC EXTRACTION ENDPOINTS
 # =============================================================================
+
 
 @router.post("/materials/upload", response_model=MaterialOut, status_code=status.HTTP_201_CREATED)
 async def upload_material(
@@ -204,6 +206,7 @@ def delete_material(
 # VECTOR SEARCH & QUOTA ENDPOINTS
 # =============================================================================
 
+
 @router.post("/search", response_model=SearchResult)
 def search_materials(
     payload: SearchRequest,
@@ -231,6 +234,7 @@ def get_storage_quota(
 # =============================================================================
 # PHASE 2: LANGGRAPH & GEMINI MCQ GENERATION ENGINE ENDPOINTS
 # =============================================================================
+
 
 @router.post("/tests/generate", response_model=TestOut, status_code=status.HTTP_201_CREATED)
 def generate_test(
@@ -298,6 +302,7 @@ def delete_test(
 # PHASE 3: EVALUATION, FEEDBACK, MASTERY & REGENERATION ENDPOINTS
 # =============================================================================
 
+
 @router.post("/tests/{test_id}/submit", response_model=TestResultOut)
 def submit_test(
     test_id: uuid.UUID,
@@ -334,7 +339,9 @@ def get_test_result(
         ) from exc
 
 
-@router.post("/tests/{test_id}/regenerate", response_model=TestOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/tests/{test_id}/regenerate", response_model=TestOut, status_code=status.HTTP_201_CREATED
+)
 def regenerate_test(
     test_id: uuid.UUID,
     payload: TestRegenerateRequest,

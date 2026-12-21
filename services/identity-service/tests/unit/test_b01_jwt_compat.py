@@ -37,7 +37,14 @@ def test_new_access_tokens_contain_explicit_permissions():
 
 @pytest.mark.parametrize(
     "invalid_permissions",
-    [None, "identity.users.read", {}, [123], [None], ["identity.users.read", "identity.users.read"]],
+    [
+        None,
+        "identity.users.read",
+        {},
+        [123],
+        [None],
+        ["identity.users.read", "identity.users.read"],
+    ],
 )
 def test_present_but_invalid_permissions_remain_rejected(signing_key, invalid_permissions):
     original, _ = create_access_token(uuid.uuid4(), ["student"])

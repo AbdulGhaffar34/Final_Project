@@ -2,12 +2,11 @@ import json
 import logging
 import re
 import uuid
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.domain.entities.models import (
     SelfLearningChunk,
     SelfLearningMaterial,
@@ -30,11 +29,39 @@ LAZY_DISTRACTOR_PATTERNS = [
 ]
 
 QUANTITATIVE_KEYWORDS = [
-    "calculate", "compute", "formula", "derivative", "gradient", "loss", "learning rate",
-    "probability", "matrix", "vector", "dimension", "complexity", "runtime", "memory",
-    "throughput", "accuracy", "precision", "recall", "f1", "norm", "dot product",
-    "softmax", "cross-entropy", "attention", "eigenvalue", "variance", "standard deviation",
-    "percent", "ratio", "bandwidth", "latency", "flops", "parameters",
+    "calculate",
+    "compute",
+    "formula",
+    "derivative",
+    "gradient",
+    "loss",
+    "learning rate",
+    "probability",
+    "matrix",
+    "vector",
+    "dimension",
+    "complexity",
+    "runtime",
+    "memory",
+    "throughput",
+    "accuracy",
+    "precision",
+    "recall",
+    "f1",
+    "norm",
+    "dot product",
+    "softmax",
+    "cross-entropy",
+    "attention",
+    "eigenvalue",
+    "variance",
+    "standard deviation",
+    "percent",
+    "ratio",
+    "bandwidth",
+    "latency",
+    "flops",
+    "parameters",
 ]
 
 
@@ -58,7 +85,8 @@ class MCQWorkflowState(TypedDict):
 
 
 class LangGraphMCQEngine:
-    """LangGraph StateGraph workflow for Bloom's calibrated MCQ generation with numerical solvers."""
+    """LangGraph StateGraph workflow for Bloom's calibrated MCQ generation with numerical
+    solvers."""
 
     def __init__(self, db: Session, gemini: GeminiClient | None = None):
         self.db = db
@@ -89,7 +117,9 @@ class LangGraphMCQEngine:
 
     def _retrieval_node(self, state: MCQWorkflowState) -> dict[str, Any]:
         """Node 1: Retrieve context chunks and curriculum topics for subject."""
-        logger.info("[RetrievalNode] Gathering curriculum context for subject: %s", state["subject_name"])
+        logger.info(
+            "[RetrievalNode] Gathering curriculum context for subject: %s", state["subject_name"]
+        )
         student_uuid = uuid.UUID(state["student_id"])
         subject_uuid = uuid.UUID(state["subject_id"])
 
@@ -110,12 +140,9 @@ class LangGraphMCQEngine:
                         curriculum_topics.append(t)
 
         # Retrieve relevant chunks from pgvector/PostgreSQL
-        chunk_query = (
-            self.db.query(SelfLearningChunk)
-            .filter(
-                SelfLearningChunk.student_id == student_uuid,
-                SelfLearningChunk.subject_id == subject_uuid,
-            )
+        chunk_query = self.db.query(SelfLearningChunk).filter(
+            SelfLearningChunk.student_id == student_uuid,
+            SelfLearningChunk.subject_id == subject_uuid,
         )
 
         # If specific topics requested, filter chunks by topic_tag or content
@@ -123,10 +150,14 @@ class LangGraphMCQEngine:
         if target_topics:
             matched_chunks = []
             for top in target_topics:
-                q = chunk_query.filter(
-                    (SelfLearningChunk.topic_tag.ilike(f"%{top}%"))
-                    | (SelfLearningChunk.content.ilike(f"%{top}%"))
-                ).limit(10).all()
+                q = (
+                    chunk_query.filter(
+                        (SelfLearningChunk.topic_tag.ilike(f"%{top}%"))
+                        | (SelfLearningChunk.content.ilike(f"%{top}%"))
+                    )
+                    .limit(10)
+                    .all()
+                )
                 matched_chunks.extend(q)
             if matched_chunks:
                 chunks = matched_chunks
@@ -178,7 +209,8 @@ class LangGraphMCQEngine:
         if not context_text.strip():
             context_text = (
                 f"Subject: {state['subject_name']}\nDepartment: {state['department']}\n"
-                f"Description: {state.get('subject_description') or 'Comprehensive academic course.'}\n"
+                "Description: "
+                f"{state.get('subject_description') or 'Comprehensive academic course.'}\n"
                 f"Curriculum Topics: {', '.join(state['curriculum_topics'])}"
             )
 
@@ -188,10 +220,11 @@ class LangGraphMCQEngine:
             try:
                 drafts = self._draft_with_gemini(state, context_text, bloom_plan)
             except Exception as e:
-                logger.warning("Gemini drafting failed (%s). Falling back to resilient drafting.", e)
+                logger.warning(
+                    "Gemini drafting failed (%s). Falling back to resilient drafting.", e
+                )
 
         if not drafts or len(drafts) < count:
-            needed = count - len(drafts)
             fallback_drafts = self._generate_resilient_drafts(
                 state=state,
                 bloom_plan=bloom_plan[len(drafts) : count],
@@ -222,7 +255,9 @@ class LangGraphMCQEngine:
             for opt_key, opt_text in cleaned_options.items():
                 for pat in LAZY_DISTRACTOR_PATTERNS:
                     if pat.search(opt_text):
-                        logger.info("Found lazy distractor '%s' in option %s. Replacing.", opt_text, opt_key)
+                        logger.info(
+                            "Found lazy distractor '%s' in option %s. Replacing.", opt_text, opt_key
+                        )
                         replacement = self._generate_smart_distractor(
                             question_text=q.get("question_text", ""),
                             correct_answer=cleaned_options.get(correct_opt, ""),
@@ -232,7 +267,9 @@ class LangGraphMCQEngine:
                         cleaned_options[opt_key] = replacement
                         # If the correct answer happened to be lazy distractor, update explanation
                         if opt_key == correct_opt:
-                            q["explanation"] = f"Option {correct_opt} correctly demonstrates that: {replacement}"
+                            q["explanation"] = (
+                                f"Option {correct_opt} correctly demonstrates that: {replacement}"
+                            )
 
             # 3. Deduplication: ensure all 4 options are distinct
             seen_texts: set[str] = set()
@@ -257,8 +294,11 @@ class LangGraphMCQEngine:
         return {"audited_questions": audited_questions}
 
     def _numerical_solver_node(self, state: MCQWorkflowState) -> dict[str, Any]:
-        """Node 4: For quantitative questions, generate explicit LaTeX formula & step-by-step arithmetic proof."""
-        logger.info("[NumericalSolverNode] Analyzing questions for quantitative proofs & LaTeX formulas.")
+        """Node 4: For quantitative questions, generate explicit LaTeX formula & step-by-step
+        arithmetic proof."""
+        logger.info(
+            "[NumericalSolverNode] Analyzing questions for quantitative proofs & LaTeX formulas."
+        )
         solved_questions: list[dict[str, Any]] = []
 
         for q in state["audited_questions"]:
@@ -303,7 +343,9 @@ class LangGraphMCQEngine:
 
     def _quality_gate_node(self, state: MCQWorkflowState) -> dict[str, Any]:
         """Node 5: Quality Gate validating structured Pydantic schema before final output."""
-        logger.info("[QualityGateNode] Enforcing strict Pydantic validation across all generated questions.")
+        logger.info(
+            "[QualityGateNode] Enforcing strict Pydantic validation across all generated questions."
+        )
         final_questions: list[dict[str, Any]] = []
         errors: list[str] = []
 
@@ -314,7 +356,8 @@ class LangGraphMCQEngine:
                     question_text=q.get("question_text", "").strip(),
                     options=q.get("options", {}),
                     correct_option=q.get("correct_option", "A"),
-                    explanation=q.get("explanation", "").strip() or "Standard pedagogical solution.",
+                    explanation=q.get("explanation", "").strip()
+                    or "Standard pedagogical solution.",
                     bloom_level=q.get("bloom_level", "UNDERSTAND"),
                     difficulty=q.get("difficulty", "medium"),
                     is_quantitative=bool(q.get("is_quantitative", False)),
@@ -371,15 +414,19 @@ class LangGraphMCQEngine:
 
         prompt = (
             f"You are a university professor in {state['department']}. "
-            f"Generate exactly {len(bloom_plan)} multiple choice questions (MCQs) for the subject '{state['subject_name']}'.\n\n"
+            f"Generate exactly {len(bloom_plan)} multiple choice questions "
+            f"(MCQs) for the subject '{state['subject_name']}'.\n\n"
             f"Curriculum context excerpt:\n{context_text[:10000]}\n\n"
             f"CRITICAL REQUIREMENTS:\n"
-            f"1. Options A, B, C, D must be 4 distinct, plausible choices. Exactly ONE option must be correct.\n"
-            f"2. NEVER use lazy distractors like 'All of the above', 'None of the above', 'Both A and B'.\n"
-            f"3. For quantitative or computational questions, provide is_quantitative=true, formula_latex, and step_by_step_solution.\n"
+            "1. Options A, B, C, D must be 4 distinct, plausible "
+            "choices. Exactly ONE option must be correct.\n"
+            "2. NEVER use lazy distractors like 'All of the "
+            "above', 'None of the above', 'Both A and B'.\n"
+            "3. For quantitative or computational questions, provide "
+            "is_quantitative=true, formula_latex, and step_by_step_solution.\n"
             f"4. Calibrate each question to the following Bloom's taxonomy levels:\n"
             + "\n".join(
-                f"   Q{i+1}: Difficulty={diff}, Bloom={bloom}"
+                f"   Q{i + 1}: Difficulty={diff}, Bloom={bloom}"
                 for i, (diff, bloom) in enumerate(bloom_plan)
             )
             + "\n\nReturn strict JSON matching the list of questions."
@@ -418,11 +465,20 @@ class LangGraphMCQEngine:
             topic = topics[(idx - 1) % len(topics)]
 
             if diff == "basic":
-                q_text = f"Which of the following fundamentally defines the core operational principle of {topic}?"
-                correct = f"It systematically establishes verifiable foundational relationships in {state['subject_name']}."
-                d1 = f"It supersedes the empirical laws of {state['subject_name']} without validation."
-                d2 = f"It is exclusively applicable to non-deterministic external edge cases."
-                d3 = f"It acts as a temporary ungrounded heuristic with no theoretical backing."
+                q_text = (
+                    "Which of the following fundamentally defines "
+                    f"the core operational principle of {topic}?"
+                )
+                correct = (
+                    "It systematically establishes verifiable "
+                    f"foundational relationships in {state['subject_name']}."
+                )
+                d1 = (
+                    "It supersedes the empirical laws of "
+                    f"{state['subject_name']} without validation."
+                )
+                d2 = "It is exclusively applicable to non-deterministic external edge cases."
+                d3 = "It acts as a temporary ungrounded heuristic with no theoretical backing."
                 is_quant = False
                 formula = None
                 steps = []
@@ -431,36 +487,52 @@ class LangGraphMCQEngine:
                     f"When applying {topic} under standard operational constraints, "
                     f"what is the primary mechanism by which efficiency is optimized?"
                 )
-                correct = f"By dynamically balancing computational throughput and error minimization in {state['subject_name']}."
-                d1 = f"By discarding intermediate gradient states without convergence checks."
-                d2 = f"By enforcing uniform static weighting across all variable parameters."
-                d3 = f"By bypassing boundary condition verifications during evaluation."
+                correct = (
+                    "By dynamically balancing computational throughput "
+                    f"and error minimization in {state['subject_name']}."
+                )
+                d1 = "By discarding intermediate gradient states without convergence checks."
+                d2 = "By enforcing uniform static weighting across all variable parameters."
+                d3 = "By bypassing boundary condition verifications during evaluation."
                 is_quant = True
-                formula = r"$$\mathcal{L}_{total} = \alpha \cdot \mathcal{L}_{primary} + (1 - \alpha) \cdot \mathcal{L}_{reg}$$"
+                formula = (
+                    r"$$\mathcal{L}_{total} = \alpha \cdot \mathcal{L}_{primary} "
+                    r"+ (1 - \alpha) \cdot \mathcal{L}_{reg}$$"
+                )
                 steps = [
                     f"Step 1: Formulate the objective loss function for {topic}.",
                     "Step 2: Differentiate with respect to the active parameter vectors.",
-                    "Step 3: Verify the equilibrium conditions satisfying the optimization criteria.",
+                    "Step 3: Verify the equilibrium conditions "
+                    "satisfying the optimization criteria.",
                     "Step 4: Conclude optimal convergence matching the balanced configuration.",
                 ]
             else:  # hard
                 q_text = (
-                    f"In a complex synthesis scenario involving {topic}, an engineer encounters a systemic divergence. "
+                    f"In a complex synthesis scenario involving {topic}, "
+                    "an engineer encounters a systemic divergence. "
                     f"Which architectural intervention provides the most rigorous resolution?"
                 )
                 correct = (
-                    f"Implementing normalized residual projections and adaptive damping to stabilize the state transitions."
+                    "Implementing normalized residual projections and "
+                    "adaptive damping to stabilize the state transitions."
                 )
-                d1 = f"Linearly scaling learning hyperparameters without gradient clipping."
-                d2 = f"Decoupling the primary feedback loop to suppress high-frequency variances."
-                d3 = f"Restricting the latent state representations to a single uncalibrated dimension."
+                d1 = "Linearly scaling learning hyperparameters without gradient clipping."
+                d2 = "Decoupling the primary feedback loop to suppress high-frequency variances."
+                d3 = (
+                    "Restricting the latent state representations "
+                    "to a single uncalibrated dimension."
+                )
                 is_quant = True
-                formula = r"$$\Delta \theta_t = -\eta \frac{m_t}{\sqrt{v_t} + \epsilon} + \gamma \Delta \theta_{t-1}$$"
+                formula = (
+                    r"$$\Delta \theta_t = -\eta \frac{m_t}{\sqrt{v_t} "
+                    r"+ \epsilon} + \gamma \Delta \theta_{t-1}$$"
+                )
                 steps = [
                     f"Step 1: Identify instability in the state dynamics of {topic}.",
                     "Step 2: Compute first and second moment estimations of the error gradient.",
                     "Step 3: Apply normalization and momentum damping to the update vector.",
-                    "Step 4: Confirm bounded variance and asymptotic stability in the target manifold.",
+                    "Step 4: Confirm bounded variance and "
+                    "asymptotic stability in the target manifold.",
                 ]
 
             # Deterministic correct option assignment across A, B, C, D
@@ -483,7 +555,10 @@ class LangGraphMCQEngine:
                     "question_text": q_text,
                     "options": options,
                     "correct_option": correct_key,
-                    "explanation": f"Option {correct_key} provides the rigorous pedagogical solution: {correct}",
+                    "explanation": (
+                        f"Option {correct_key} provides the "
+                        f"rigorous pedagogical solution: {correct}"
+                    ),
                     "bloom_level": bloom,
                     "difficulty": diff,
                     "is_quantitative": is_quant,
@@ -505,10 +580,10 @@ class LangGraphMCQEngine:
         """Synthesize a plausible, non-lazy alternative distractor."""
         alternatives = [
             f"It restricts evaluation strictly to decoupled boundary conditions in {subject_name}.",
-            f"It assumes linear independence across all correlated input dimensions.",
-            f"It enforces static deterministic thresholding without adaptive feedback.",
-            f"It minimizes variance at the expense of introducing structural inductive bias.",
-            f"It relies on unweighted empirical priors regardless of sample distribution.",
+            "It assumes linear independence across all correlated input dimensions.",
+            "It enforces static deterministic thresholding without adaptive feedback.",
+            "It minimizes variance at the expense of introducing structural inductive bias.",
+            "It relies on unweighted empirical priors regardless of sample distribution.",
         ]
         seed = (hash(question_text) + ord(opt_key)) % len(alternatives)
         return alternatives[seed]
@@ -519,7 +594,10 @@ class LangGraphMCQEngine:
         """Generate an explicit LaTeX formula calibrated to topic content."""
         q_lower = (question_text + " " + (topic_tag or "")).lower()
         if "attention" in q_lower or "transformer" in q_lower:
-            return r"$$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$"
+            return (
+                r"$$\text{Attention}(Q, K, V) = "
+                r"\text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$"
+            )
         elif "loss" in q_lower or "entropy" in q_lower:
             return r"$$\mathcal{L}_{CE} = -\sum_{i=1}^{C} y_i \log(\hat{y}_i)$$"
         elif "gradient" in q_lower or "descent" in q_lower or "optimization" in q_lower:
@@ -539,10 +617,11 @@ class LangGraphMCQEngine:
         """Generate structured intermediate arithmetic/logical proof steps."""
         f_display = formula if formula else "the governing system equation"
         return [
-            f"Step 1: Identify the given system parameters from the problem statement.",
+            "Step 1: Identify the given system parameters from the problem statement.",
             f"Step 2: Apply {f_display} to set up the boundary equations.",
-            f"Step 3: Solve intermediate algebraic expressions and compute variable terms.",
-            f"Step 4: Verify that the derived result directly confirms Option {correct_option} ('{correct_text[:60]}...').",
+            "Step 3: Solve intermediate algebraic expressions and compute variable terms.",
+            "Step 4: Verify that the derived result directly confirms "
+            f"Option {correct_option} ('{correct_text[:60]}...').",
         ]
 
     # =========================================================================
@@ -554,7 +633,8 @@ class LangGraphMCQEngine:
         student_id: uuid.UUID,
         request: TestGenerateRequest,
     ) -> SelfLearningTest:
-        """Executes the LangGraph pipeline, persists test & questions in DB, and returns the test entity."""
+        """Executes the LangGraph pipeline, persists test & questions in DB, and returns the test
+        entity."""
         # 1. Fetch subject
         subject = (
             self.db.query(SelfLearningSubject)

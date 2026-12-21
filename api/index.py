@@ -88,10 +88,10 @@ def resolve_database_url() -> str:
 
 
 def _default_allowed_origins() -> list[str]:
-    candidates = [
+    candidates = [] if DEPLOYED else [
         "http://localhost:5173",
+        "http://127.0.0.1:5173",
         "http://localhost:3000",
-        "https://smart-education-platform-teal.vercel.app",
     ]
     for env_key in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
         val = (os.environ.get(env_key) or "").strip()
@@ -635,6 +635,30 @@ def init_database_tables() -> dict[str, str]:
                         connection.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS vector")
                 except SQLAlchemyError:
                     logger.info("Gateway could not initialize the optional PostgreSQL vector extension")
+
+                # The Python package alone does not mean this database supports pgvector.
+                # Keep existing JSON columns readable when an extension is installed later.
+                learning = loaded_services.get("learning-service")
+                if learning is not None:
+                    chunks = learning.metadata.tables.get("self_learning_chunks")
+                    if chunks is not None:
+                        try:
+                            from pgvector.sqlalchemy import Vector
+                        except ImportError:
+                            Vector = None
+                        if Vector is not None:
+                            column_type = connection.scalar(text("""
+                                SELECT t.typname FROM pg_attribute a
+                                JOIN pg_type t ON t.oid = a.atttypid
+                                WHERE a.attrelid = to_regclass('self_learning_chunks')
+                                AND a.attname = 'embedding' AND NOT a.attisdropped
+                            """))
+                            if column_type == "vector" or (
+                                column_type is None and connection.scalar(
+                                    text("SELECT to_regtype('vector') IS NOT NULL")
+                                )
+                            ):
+                                chunks.c.embedding.type = Vector(768)
 
             for service_dir, service in loaded_services.items():
                 try:

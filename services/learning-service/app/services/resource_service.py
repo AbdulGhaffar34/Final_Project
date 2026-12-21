@@ -1,6 +1,6 @@
 from __future__ import annotations
-import hashlib
 
+import hashlib
 import mimetypes
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -11,9 +11,9 @@ from app.clients.academic import AcademicClient
 from app.core.config import settings
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationDomainError
 from app.domain.entities.models import (
+    AccessAction,
     FileDeletionTask,
     FileOperationAudit,
-    AccessAction,
     LearningResource,
     OutboxEvent,
     ResourceAccessLog,
@@ -209,8 +209,15 @@ class ResourceService:
         try:
             self.repo.add_version(version)
             self.db.flush()
-            self.db.add(FileOperationAudit(resource_id=resource.id, version_id=version.id,
-                actor_user_id=principal.user_id, operation="UPLOAD", checksum_sha256=stored.checksum_sha256))
+            self.db.add(
+                FileOperationAudit(
+                    resource_id=resource.id,
+                    version_id=version.id,
+                    actor_user_id=principal.user_id,
+                    operation="UPLOAD",
+                    checksum_sha256=stored.checksum_sha256,
+                )
+            )
             self.db.commit()
             self.db.refresh(version)
             return version
@@ -321,8 +328,15 @@ class ResourceService:
             digest, version.checksum_sha256.lower()
         ):
             raise ConflictError("Stored file failed SHA-256 integrity verification")
-        self.db.add(FileOperationAudit(resource_id=resource.id, version_id=version.id,
-            actor_user_id=principal.user_id, operation="DOWNLOAD", checksum_sha256=digest))
+        self.db.add(
+            FileOperationAudit(
+                resource_id=resource.id,
+                version_id=version.id,
+                actor_user_id=principal.user_id,
+                operation="DOWNLOAD",
+                checksum_sha256=digest,
+            )
+        )
         self.record_access(principal.user_id, resource.id, AccessAction.DOWNLOAD)
         return version, data
 
@@ -376,9 +390,9 @@ class ResourceService:
         scored.sort(key=lambda item: (-item[0], -_ts(item[1])))
         return scored[:limit]
 
-
-    def delete_file_version(self, principal: Principal, resource_id: uuid.UUID,
-                            version_id: uuid.UUID) -> None:
+    def delete_file_version(
+        self, principal: Principal, resource_id: uuid.UUID, version_id: uuid.UUID
+    ) -> None:
         """Never erase a published file or remove bytes before durable scheduling."""
         resource = self._get_or_404(resource_id, for_update=True)
         self._ensure_owner_or_admin(principal, resource)
@@ -394,11 +408,20 @@ class ResourceService:
             raise ValidationDomainError("Version has no stored file")
         try:
             # The deletion task and version removal commit atomically.
-            self.db.add(FileDeletionTask(storage_key=key, resource_id=resource.id,
-                                         actor_user_id=principal.user_id))
-            self.db.add(FileOperationAudit(resource_id=resource.id, version_id=version.id,
-                actor_user_id=principal.user_id, operation="DELETE_SCHEDULED",
-                checksum_sha256=version.checksum_sha256))
+            self.db.add(
+                FileDeletionTask(
+                    storage_key=key, resource_id=resource.id, actor_user_id=principal.user_id
+                )
+            )
+            self.db.add(
+                FileOperationAudit(
+                    resource_id=resource.id,
+                    version_id=version.id,
+                    actor_user_id=principal.user_id,
+                    operation="DELETE_SCHEDULED",
+                    checksum_sha256=version.checksum_sha256,
+                )
+            )
             self.db.delete(version)
             self.db.commit()
         except Exception:

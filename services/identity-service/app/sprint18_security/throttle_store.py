@@ -65,7 +65,9 @@ class DatabaseFixedWindowLimiter:
 
         allowed = row.count <= limit
         remaining = max(0, limit - row.count)
-        retry_after = 0 if allowed else max(1, int((_aware(row.window_expires_at) - now).total_seconds()))
+        retry_after = (
+            0 if allowed else max(1, int((_aware(row.window_expires_at) - now).total_seconds()))
+        )
         return RateLimitDecision(
             allowed=allowed,
             remaining=remaining,

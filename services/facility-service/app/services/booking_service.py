@@ -38,7 +38,10 @@ def inside_operating_hours(facility, starts_at: datetime, ends_at: datetime) -> 
     local_end = _aware(ends_at).astimezone(zone)
     if local_start.date() != local_end.date():
         return False
-    return opens <= local_start.time().replace(tzinfo=None) and local_end.time().replace(tzinfo=None) <= closes
+    return (
+        opens <= local_start.time().replace(tzinfo=None)
+        and local_end.time().replace(tzinfo=None) <= closes
+    )
 
 
 class BookingService:
@@ -76,7 +79,9 @@ class BookingService:
                 "Facility is not available for booking", code="facility_not_bookable"
             )
         if not inside_operating_hours(facility, payload.starts_at, payload.ends_at):
-            raise ConflictError("Facility is closed during the requested window", code="outside_operating_hours")
+            raise ConflictError(
+                "Facility is closed during the requested window", code="outside_operating_hours"
+            )
         if payload.attendees > facility.capacity:
             raise ValidationError(
                 "Attendee count exceeds facility capacity", code="capacity_exceeded"

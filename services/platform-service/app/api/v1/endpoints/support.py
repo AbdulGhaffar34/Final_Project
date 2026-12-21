@@ -37,7 +37,9 @@ def create_ticket(
     principal: Principal = Depends(current_principal),
     service: PlatformService = Depends(get_platform_service),
 ):
-    return ticket_view(service.create_ticket(payload, principal.user_id), "admin" in principal.roles)
+    return ticket_view(
+        service.create_ticket(payload, principal.user_id), "admin" in principal.roles
+    )
 
 
 @router.get("/tickets", response_model=list[TicketOut])
@@ -45,7 +47,10 @@ def list_tickets(
     principal: Principal = Depends(current_principal),
     service: PlatformService = Depends(get_platform_service),
 ):
-    return [ticket_view(row, "admin" in principal.roles) for row in service.list_tickets(principal.user_id, "admin" in principal.roles)]
+    return [
+        ticket_view(row, "admin" in principal.roles)
+        for row in service.list_tickets(principal.user_id, "admin" in principal.roles)
+    ]
 
 
 @router.get("/tickets/{ticket_id}", response_model=TicketOut)
@@ -55,7 +60,10 @@ def get_ticket(
     service: PlatformService = Depends(get_platform_service),
 ):
     try:
-        return ticket_view(service.get_ticket(ticket_id, principal.user_id, "admin" in principal.roles), "admin" in principal.roles)
+        return ticket_view(
+            service.get_ticket(ticket_id, principal.user_id, "admin" in principal.roles),
+            "admin" in principal.roles,
+        )
     except DomainError as exc:
         fail(exc)
 

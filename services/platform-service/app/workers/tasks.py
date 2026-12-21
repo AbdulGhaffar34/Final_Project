@@ -3,9 +3,6 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-import httpx
-
-from app.core.config import settings
 from app.db.session import SessionLocal
 from app.services.platform_service import PlatformService
 from app.workers.celery_app import celery_app

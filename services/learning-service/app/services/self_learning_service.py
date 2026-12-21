@@ -4,7 +4,8 @@ import logging
 import uuid
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select, type_coerce
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -12,7 +13,6 @@ from app.core.errors import DomainError
 from app.domain.entities.models import (
     SelfLearningChunk,
     SelfLearningMaterial,
-    SelfLearningQuestion,
     SelfLearningSubject,
     SelfLearningTest,
     SelfLearningTestSubmission,
@@ -22,7 +22,6 @@ from app.schemas.self_learning import (
     MaterialOut,
     QuestionEvaluationDetail,
     QuestionOut,
-    SearchRequest,
     SearchResult,
     StorageQuotaOut,
     SubjectCreate,
@@ -281,8 +280,9 @@ class SelfLearningService:
         )
         if current_used + file_size > self.max_quota_bytes:
             raise SelfLearningError(
-                f"Storage quota exceeded. Used: {current_used / (1024*1024):.2f}MB, "
-                f"File: {file_size / (1024*1024):.2f}MB, Quota: {self.max_quota_bytes / (1024*1024):.0f}MB.",
+                f"Storage quota exceeded. Used: {current_used / (1024 * 1024):.2f}MB, "
+                f"File: {file_size / (1024 * 1024):.2f}MB, "
+                f"Quota: {self.max_quota_bytes / (1024 * 1024):.0f}MB.",
                 status_code=413,
             )
 
@@ -331,7 +331,9 @@ class SelfLearningService:
         try:
             extracted_text = extract_text(file_type, content)
         except DocumentParsingError as e:
-            raise SelfLearningError(f"Failed to extract text from {filename}: {e}", status_code=422) from e
+            raise SelfLearningError(
+                f"Failed to extract text from {filename}: {e}", status_code=422
+            ) from e
 
         # 6. Store file in storage backend
         storage_key = f"students/{student_id}/subjects/{subject_id}/{file_hash[:16]}_{filename}"
@@ -405,7 +407,7 @@ class SelfLearningService:
         filename: str,
         title: str | None,
     ) -> MaterialOut:
-        """Clone existing ingested material and its embeddings to another subject without re-embedding."""
+        """Copy material and embeddings to another subject without re-embedding."""
         new_title = title.strip() if title and title.strip() else existing_material.title
         material = SelfLearningMaterial(
             student_id=existing_material.student_id,
@@ -558,18 +560,20 @@ class SelfLearningService:
         # Check if vector cosine distance is supported
         results: list[ChunkOut] = []
         try:
-            if hasattr(SelfLearningChunk.embedding, "cosine_distance"):
-                # pgvector cosine distance query
-                distance_col = SelfLearningChunk.embedding.cosine_distance(query_emb).label("distance")
-                stmt = (
-                    select(SelfLearningChunk, distance_col)
-                    .where(SelfLearningChunk.student_id == student_id)
+            column = SelfLearningChunk.__table__.c.embedding
+            embedding = type_coerce(SelfLearningChunk.embedding, column.type)
+            if hasattr(embedding, "cosine_distance"):
+                distance_col = embedding.cosine_distance(query_emb).label("distance")
+                stmt = select(SelfLearningChunk, distance_col).where(
+                    SelfLearningChunk.student_id == student_id
                 )
                 if subject_id:
                     stmt = stmt.where(SelfLearningChunk.subject_id == subject_id)
 
                 stmt = stmt.order_by(distance_col.asc()).limit(limit)
-                rows = self.db.execute(stmt).all()
+                # A failed optional vector query must not abort the fallback transaction.
+                with self.db.begin_nested():
+                    rows = self.db.execute(stmt).all()
 
                 for chunk, dist in rows:
                     similarity = max(0.0, 1.0 - float(dist)) if dist is not None else 0.5
@@ -586,7 +590,7 @@ class SelfLearningService:
                         )
                     )
                 return SearchResult(query=query_text, results=results)
-        except Exception as exc:
+        except SQLAlchemyError as exc:
             logger.warning("pgvector query failed, falling back to Python dot product: %s", exc)
 
         # Fallback: compute cosine similarity in Python over student chunks
@@ -599,9 +603,9 @@ class SelfLearningService:
         all_chunks = base_query.limit(200).all()
         scored: list[tuple[float, SelfLearningChunk]] = []
         for ch in all_chunks:
-            if ch.embedding:
+            if ch.embedding is not None and len(query_emb) == len(ch.embedding):
                 # Dot product since vectors are normalized
-                sim = sum(a * b for a, b in zip(query_emb, ch.embedding))
+                sim = sum(a * b for a, b in zip(query_emb, ch.embedding, strict=True))
                 scored.append((sim, ch))
 
         scored.sort(key=lambda x: x[0], reverse=True)
@@ -684,10 +688,8 @@ class SelfLearningService:
     # PHASE 2: LANGGRAPH & GEMINI MCQ ENGINE
     # =========================================================================
 
-    def generate_test(
-        self, student_id: uuid.UUID, request: TestGenerateRequest
-    ) -> TestOut:
-        """Executes the LangGraph StateGraph MCQ pipeline with Bloom's calibration & numerical solvers."""
+    def generate_test(self, student_id: uuid.UUID, request: TestGenerateRequest) -> TestOut:
+        """Run the MCQ graph with Bloom's taxonomy and numerical solvers."""
         subject = (
             self.db.query(SelfLearningSubject)
             .filter(
@@ -725,9 +727,7 @@ class SelfLearningService:
         self, student_id: uuid.UUID, subject_id: uuid.UUID | None = None
     ) -> list[TestOut]:
         """List tests generated for the student, optionally filtered by subject."""
-        query = self.db.query(SelfLearningTest).filter(
-            SelfLearningTest.student_id == student_id
-        )
+        query = self.db.query(SelfLearningTest).filter(SelfLearningTest.student_id == student_id)
         if subject_id:
             query = query.filter(SelfLearningTest.subject_id == subject_id)
 
@@ -1004,7 +1004,10 @@ class SelfLearningService:
 
             if pct >= 75.0:
                 status = "Strong"
-                recom = "Demonstrates strong conceptual mastery. Ready for advanced synthesis or challenge problems."
+                recom = (
+                    "Demonstrates strong conceptual mastery. "
+                    "Ready for advanced synthesis or challenge problems."
+                )
                 strong_count += 1
             elif pct >= 50.0:
                 status = "Moderate"
@@ -1012,7 +1015,9 @@ class SelfLearningService:
                 moderate_count += 1
             else:
                 status = "Weak"
-                recom = "Needs targeted diagnostic review on foundational concepts and core formulas."
+                recom = (
+                    "Needs targeted diagnostic review on foundational concepts and core formulas."
+                )
                 weak_count += 1
 
             topics_detail.append(
@@ -1089,7 +1094,9 @@ class SelfLearningService:
     def _submission_to_out(self, sub: SelfLearningTestSubmission) -> TestResultOut:
         details = [
             QuestionEvaluationDetail(
-                question_id=uuid.UUID(d["question_id"]) if isinstance(d["question_id"], str) else d["question_id"],
+                question_id=uuid.UUID(d["question_id"])
+                if isinstance(d["question_id"], str)
+                else d["question_id"],
                 question_number=d["question_number"],
                 question_text=d["question_text"],
                 options=d["options"],

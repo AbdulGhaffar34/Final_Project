@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import select
-
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError
@@ -104,8 +103,9 @@ class InternalReservationService:
             self.db.rollback()
             raise
 
-
-    def replace_schedule(self, schedule_id: uuid.UUID, payload: ScheduleReservationsReplace) -> dict:
+    def replace_schedule(
+        self, schedule_id: uuid.UUID, payload: ScheduleReservationsReplace
+    ) -> dict:
         """Atomically reconcile all occurrences of one timetable schedule.
 
         PostgreSQL advisory locks serialize this operation with all normal booking
@@ -136,23 +136,33 @@ class InternalReservationService:
                     raise ConflictError("Classroom is not bookable", code="facility_not_bookable")
             # A schedule's own old reservations are excluded: an update may move them.
             own_ids = {o.id for o in current}
-            for key, item in desired.items():
+            for item in desired.values():
                 conflicts = self.bookings.overlapping_bookings(
                     item.facility_id, item.starts_at, item.ends_at
-                ) + self.bookings.overlapping_blocks(
-                    item.facility_id, item.starts_at, item.ends_at
-                )
-                conflicts += [o for o in self.bookings.overlapping_external(
-                    item.facility_id, item.starts_at, item.ends_at
-                ) if o.id not in own_ids]
+                ) + self.bookings.overlapping_blocks(item.facility_id, item.starts_at, item.ends_at)
+                conflicts += [
+                    o
+                    for o in self.bookings.overlapping_external(
+                        item.facility_id, item.starts_at, item.ends_at
+                    )
+                    if o.id not in own_ids
+                ]
                 if conflicts:
-                    raise ConflictError("Classroom conflicts with an existing booking or reservation", code="slot_conflict")
+                    raise ConflictError(
+                        "Classroom conflicts with an existing booking or reservation",
+                        code="slot_conflict",
+                    )
             items = list(payload.occurrences)
             for i, first in enumerate(items):
-                for second in items[i + 1:]:
-                    if (first.facility_id == second.facility_id and
-                            first.starts_at < second.ends_at and first.ends_at > second.starts_at):
-                        raise ConflictError("Overlapping occurrences in the same classroom", code="slot_conflict")
+                for second in items[i + 1 :]:
+                    if (
+                        first.facility_id == second.facility_id
+                        and first.starts_at < second.ends_at
+                        and first.ends_at > second.starts_at
+                    ):
+                        raise ConflictError(
+                            "Overlapping occurrences in the same classroom", code="slot_conflict"
+                        )
             cancelled = 0
             now = datetime.now(UTC)
             for key, prior in existing.items():
@@ -163,12 +173,19 @@ class InternalReservationService:
             for key, item in desired.items():
                 prior = existing.get(key)
                 if prior is None:
-                    self.bookings.add_external(ExternalReservation(
-                        facility_id=item.facility_id, source_service=source,
-                        source_reference_id=key, starts_at=item.starts_at,
-                        ends_at=item.ends_at, metadata_json={"schedule_id": str(schedule_id),
-                                                               "occurrence_date": item.occurrence_date.isoformat()},
-                    ))
+                    self.bookings.add_external(
+                        ExternalReservation(
+                            facility_id=item.facility_id,
+                            source_service=source,
+                            source_reference_id=key,
+                            starts_at=item.starts_at,
+                            ends_at=item.ends_at,
+                            metadata_json={
+                                "schedule_id": str(schedule_id),
+                                "occurrence_date": item.occurrence_date.isoformat(),
+                            },
+                        )
+                    )
                 else:
                     prior.facility_id = item.facility_id
                     prior.starts_at = item.starts_at
@@ -176,8 +193,11 @@ class InternalReservationService:
                     prior.status = "ACTIVE"
                     prior.cancelled_at = None
             self.db.commit()
-            return {"schedule_id": schedule_id, "active_count": len(desired),
-                    "cancelled_count": cancelled}
+            return {
+                "schedule_id": schedule_id,
+                "active_count": len(desired),
+                "cancelled_count": cancelled,
+            }
         except Exception:
             self.db.rollback()
             raise

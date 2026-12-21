@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, NotFoundError
 from app.db.session import get_db
-from app.repositories.user_repository import UserRepository
 from app.repositories.audit_repository import AuditRepository
+from app.repositories.user_repository import UserRepository
 from app.schemas.security_history import SecurityActivityOut
 from app.schemas.user import AdminUserCreate, AdminUserUpdate, UserOut, UserSelfUpdate
 from app.security.dependencies import get_current_user, require_permission, require_roles
@@ -41,7 +41,9 @@ def list_users(
 
 @router.post("", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def create_user(
-    payload: AdminUserCreate, _admin=Depends(require_permission("identity.users.write")), db: Session = Depends(get_db)
+    payload: AdminUserCreate,
+    _admin=Depends(require_permission("identity.users.write")),
+    db: Session = Depends(get_db),
 ):
     try:
         return UserService(db).create_by_admin(payload)
@@ -56,20 +58,45 @@ def create_user(
 
 
 @router.get("/me/security-history", response_model=list[SecurityActivityOut])
-def own_security_history(offset: int = Query(default=0, ge=0), limit: int = Query(default=50, ge=1, le=100), user=Depends(get_current_user), db: Session = Depends(get_db)):
+def own_security_history(
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
+    user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     return AuditRepository(db).history(user_id=user.id, offset=offset, limit=limit)
 
 
 @router.get("/security-history", response_model=list[SecurityActivityOut])
-def admin_security_history(user_id: uuid.UUID | None = None, action: str | None = None, outcome: str | None = None, from_date: datetime | None = None, to_date: datetime | None = None, offset: int = Query(default=0, ge=0), limit: int = Query(default=50, ge=1, le=100), _admin=Depends(require_roles("admin")), db: Session = Depends(get_db)):
+def admin_security_history(
+    user_id: uuid.UUID | None = None,
+    action: str | None = None,
+    outcome: str | None = None,
+    from_date: datetime | None = None,
+    to_date: datetime | None = None,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
+    _admin=Depends(require_roles("admin")),
+    db: Session = Depends(get_db),
+):
     if from_date and to_date and from_date > to_date:
         raise HTTPException(422, "from_date exceeds to_date")
-    return AuditRepository(db).history(user_id=user_id, action=action, outcome=outcome, from_date=from_date, to_date=to_date, offset=offset, limit=limit)
+    return AuditRepository(db).history(
+        user_id=user_id,
+        action=action,
+        outcome=outcome,
+        from_date=from_date,
+        to_date=to_date,
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.get("/{user_id}", response_model=UserOut)
 def get_user(
-    user_id: uuid.UUID, _admin=Depends(require_permission("identity.users.read")), db: Session = Depends(get_db)
+    user_id: uuid.UUID,
+    _admin=Depends(require_permission("identity.users.read")),
+    db: Session = Depends(get_db),
 ):
     user = UserRepository(db).get_by_id(user_id)
     if user is None:
@@ -92,7 +119,9 @@ def update_user(
 
 @router.delete("/{user_id}", response_model=UserOut)
 def deactivate_user(
-    user_id: uuid.UUID, _admin=Depends(require_permission("identity.users.write")), db: Session = Depends(get_db)
+    user_id: uuid.UUID,
+    _admin=Depends(require_permission("identity.users.write")),
+    db: Session = Depends(get_db),
 ):
     try:
         return UserService(db).deactivate(user_id)

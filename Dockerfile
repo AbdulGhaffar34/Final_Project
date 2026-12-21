@@ -2,33 +2,23 @@ FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
+    ENVIRONMENT=production \
     GATEWAY_PORT=18080
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    build-essential \
-    libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /app
+COPY requirements.txt requirements.backend.txt requirements.constraints.txt ./
+RUN python -m pip install --no-cache-dir -c requirements.constraints.txt -r requirements.backend.txt \
+    && groupadd --gid 10001 smartedu \
+    && useradd --uid 10001 --gid 10001 --create-home smartedu
 
-# Copy dependency list and install requirements
-COPY requirements.backend.txt /app/requirements.backend.txt
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r /app/requirements.backend.txt
-
-# Copy source code, libraries, and microservices
-COPY libs /app/libs
+COPY libs/python /app/libs/python
 COPY services /app/services
-COPY infra /app/infra
-COPY .env.example /app/.env
-COPY run.py /app/run.py
+COPY api /app/api
 
-# Expose API gateway port (dynamically maps to $PORT on PaaS)
+USER 10001:10001
 EXPOSE 18080
 
-HEALTHCHECK --interval=10s --timeout=5s --retries=5 \
-    CMD curl -f http://localhost:${GATEWAY_PORT:-18080}/health || exit 1
+HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
+    CMD python -c "import os, urllib.request; port = int(os.getenv('PORT') or os.environ['GATEWAY_PORT']); urllib.request.urlopen(f'http://127.0.0.1:{port}/api/health', timeout=4).close()"
 
-# Start the unified microservices supervisor and API gateway
-CMD ["python", "run.py", "--services-only", "--gateway-only"]
+CMD ["sh", "-c", "exec python -m uvicorn api.index:app --host 0.0.0.0 --port \"${PORT:-$GATEWAY_PORT}\""]

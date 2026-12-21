@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass
 
 import httpx
-from pydantic import BaseModel, EmailStr, ValidationError
+from pydantic import BaseModel, ValidationError
 from smartedu_infra.http_pool import shared_http_client
 
 from app.core.config import settings

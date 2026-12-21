@@ -37,8 +37,21 @@ class UserRepository:
                 if user:
                     return user
 
-        if clean in ("student", "155", "bcs-155", "bcs155", "stu-155", "fa21-bcs-155", "sp21-bcs-155", "stu-001"):
-            for cand in ("student@smartedu.local", "student@demo.example.edu", "student_demo@example.com"):
+        if clean in (
+            "student",
+            "155",
+            "bcs-155",
+            "bcs155",
+            "stu-155",
+            "fa21-bcs-155",
+            "sp21-bcs-155",
+            "stu-001",
+        ):
+            for cand in (
+                "student@smartedu.local",
+                "student@demo.example.edu",
+                "student_demo@example.com",
+            ):
                 user = self.get_by_email(cand)
                 if user:
                     return user

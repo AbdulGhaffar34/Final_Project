@@ -8,24 +8,16 @@ import { Button } from "../../components/ui/Button";
 import { SectionLoader } from "../../components/ui/SectionLoader";
 import { InlineError } from "../../components/ui/InlineError";
 import { useToast } from "../../components/ui/useToast";
-import {
-  payrollApi,
-  PayrollRun,
-  PayrollPeriod,
-  EmployeePayrollProfile,
-  SalaryStructure
-} from "../../features/payroll/api";
+import { formatPayrollPeriod, payrollApi } from "../../features/payroll/api";
 import {
   Banknote,
   Users,
   Calendar,
-  CheckCircle2,
   FileCheck2,
   Send,
   Layers,
   ShieldCheck,
   RotateCcw,
-  RefreshCw,
   AlertTriangle,
   ChevronDown,
   ChevronRight
@@ -267,16 +259,16 @@ export function AdminPayrollPage() {
                 profiles.map((p) => (
                   <div key={p.id} className="p-3 border rounded-lg bg-card space-y-1">
                     <div className="flex justify-between items-center">
-                      <span className="font-semibold text-xs">{p.designation || "Faculty Member"}</span>
+                      <span className="font-semibold text-xs">{p.full_name}</span>
                       <Badge>
                         {p.is_active ? "Active" : "Inactive"}
                       </Badge>
                     </div>
                     <div className="text-[11px] text-muted">
-                      Dept: {p.department || "Computer Science"} · Emp ID: {p.employee_id.slice(0, 8)}…
+                      {p.designation ?? "Designation unavailable"} · {p.employee_number}
                     </div>
                     <div className="text-[11px] font-mono text-muted">
-                      Bank: {p.bank_name || "Meezan Bank"} (IBAN: {p.bank_iban ? `${p.bank_iban.slice(0, 6)}…` : "N/A"})
+                      Bank: {p.bank_name || "Unavailable"}
                     </div>
                   </div>
                 ))
@@ -338,7 +330,7 @@ export function AdminPayrollPage() {
                 <option value="">-- Choose Period --</option>
                 {periods.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} ({new Date(p.start_date).toLocaleDateString()} – {new Date(p.end_date).toLocaleDateString()})
+                    {formatPayrollPeriod(p)} ({new Date(p.start_date).toLocaleDateString()} – {new Date(p.end_date).toLocaleDateString()})
                   </option>
                 ))}
               </select>
@@ -367,12 +359,12 @@ export function AdminPayrollPage() {
               <tbody className="divide-y">
                 {periods.map((p) => (
                   <tr key={p.id}>
-                    <td className="py-2.5 px-3 font-medium">{p.name}</td>
+                    <td className="py-2.5 px-3 font-medium">{formatPayrollPeriod(p)}</td>
                     <td className="py-2.5 px-3">{new Date(p.start_date).toLocaleDateString()}</td>
                     <td className="py-2.5 px-3">{new Date(p.end_date).toLocaleDateString()}</td>
                     <td className="py-2.5 px-3">
                       <Badge>
-                        {p.is_closed ? "Closed" : "Open"}
+                        {p.status}
                       </Badge>
                     </td>
                   </tr>
@@ -429,11 +421,11 @@ export function AdminPayrollPage() {
                 <tbody className="divide-y">
                   {runs.map((r) => (
                     <tr key={r.id}>
-                      <td className="py-2.5 px-3 font-medium">{r.period_name || "Monthly Period"}</td>
+                      <td className="py-2.5 px-3 font-medium">{r.run_number}</td>
                       <td className="py-2.5 px-3 font-mono">PKR {Number(r.total_gross).toLocaleString()}</td>
                       <td className="py-2.5 px-3 font-mono text-danger-ink">-PKR {Number(r.total_deductions).toLocaleString()}</td>
                       <td className="py-2.5 px-3 font-mono font-bold text-success-ink">PKR {Number(r.total_net).toLocaleString()}</td>
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-muted">{r.created_by?.slice(0, 8)}…</td>
+                      <td className="py-2.5 px-3 font-mono text-[11px] text-muted">{r.created_by_user_id?.slice(0, 8)}…</td>
                       <td className="py-2.5 px-3">
                         <Badge>
                           {r.status}

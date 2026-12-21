@@ -1,4 +1,5 @@
 """Wave10: optional local business hours and requester notes."""
+
 import sqlalchemy as sa
 from alembic import op
 
@@ -11,7 +12,10 @@ depends_on = None
 def upgrade():
     op.add_column("facilities", sa.Column("opens_at_local", sa.Time(), nullable=True))
     op.add_column("facilities", sa.Column("closes_at_local", sa.Time(), nullable=True))
-    op.add_column("facilities", sa.Column("operating_timezone", sa.String(64), nullable=False, server_default="UTC"))
+    op.add_column(
+        "facilities",
+        sa.Column("operating_timezone", sa.String(64), nullable=False, server_default="UTC"),
+    )
     op.add_column("bookings", sa.Column("requester_note", sa.Text(), nullable=True))
 
 

@@ -118,7 +118,7 @@ EARNINGS & ALLOWANCES:
 Gross Salary:    PKR {payslip.gross_salary}
 Net Salary:      PKR {payslip.net_salary}
 --------------------------------------------------
-Status: DISBURSED / PAID
+Status: {"PUBLISHED" if payslip.is_published else "PENDING"}
 Generated electronically by SmartEdu Payroll System.
 ==================================================
 """

@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.core.errors import ConflictError
-from app.domain.models import Notification, NotificationCampaign
+from app.domain.models import Notification
 from app.schemas.notification import CampaignCreate, CampaignTarget
 from app.services.campaign_service import CampaignService
 from app.services.target_resolver import ResolvedRecipient

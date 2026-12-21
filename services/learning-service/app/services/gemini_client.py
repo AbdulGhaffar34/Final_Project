@@ -7,7 +7,6 @@ import math
 import os
 import re
 import time
-from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -30,7 +29,10 @@ class ExtractedTopicsSchema(BaseModel):
     )
     summary: str = Field(
         default="",
-        description="Brief high-level summary of the document's academic syllabus or subject matter",
+        description=(
+            "Brief high-level summary of the document's "
+            "academic syllabus or subject matter"
+        ),
     )
 
 
@@ -64,7 +66,8 @@ class GeminiClient:
         return self._client is not None
 
     def generate_embeddings(self, texts: list[str]) -> list[list[float]]:
-        """Generate 768-dimensional embeddings for a list of text strings with retries and fallback."""
+        """Generate 768-dimensional embeddings for a list of text strings with retries and
+        fallback."""
         if not texts:
             return []
 
@@ -120,8 +123,10 @@ class GeminiClient:
             for attempt in range(2):
                 try:
                     prompt = (
-                        f"You are an academic curriculum analyzer. Extract the main chapters, modules, "
-                        f"and key study topics from the following educational material ({filename}).\n\n"
+                        "You are an academic curriculum analyzer. "
+                        "Extract the main chapters, modules, "
+                        "and key study topics from the following "
+                        f"educational material ({filename}).\n\n"
                         f"Content excerpt:\n{preview_text}\n\n"
                         f"Return a structured list of clear, informative topic titles."
                     )
@@ -178,7 +183,11 @@ class GeminiClient:
         if not topics:
             # Fallback: create topics from first meaningful headers or file name
             base_name = os.path.splitext(filename)[0].replace("_", " ").replace("-", " ").title()
-            topics = [f"{base_name} - Introduction", f"{base_name} - Core Concepts", f"{base_name} - Summary & Review"]
+            topics = [
+                f"{base_name} - Introduction",
+                f"{base_name} - Core Concepts",
+                f"{base_name} - Summary & Review",
+            ]
 
         return topics
 

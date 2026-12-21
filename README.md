@@ -114,7 +114,7 @@ include PostgreSQL 15432, cache Redis 56379, durable Redis 56380, RabbitMQ
 .venv\Scripts\python.exe scripts\inspect_local_query_plans.py
 .venv\Scripts\python.exe scripts\secret_scan.py --strict
 .venv\Scripts\python.exe scripts\container_security_audit.py --strict
-# Optional: build all ten Linux service images using the verified wheel cache
+# Optional: build all Linux service images using the verified wheel cache
 .venv\Scripts\python.exe scripts\build_local_images.py --prepare
 # Start disposable containers and verify health, owned migrations and authenticated APIs
 .venv\Scripts\python.exe scripts\verify_local_images.py

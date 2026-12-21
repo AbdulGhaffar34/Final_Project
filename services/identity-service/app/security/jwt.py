@@ -92,7 +92,9 @@ def _create_token(
 
 
 def create_access_token(
-    user_id: uuid.UUID, roles: list[str], auth_version: int = 0,
+    user_id: uuid.UUID,
+    roles: list[str],
+    auth_version: int = 0,
     permissions: list[str] | None = None,
 ) -> tuple[str, datetime]:
     token, _, expires_at = _create_token(
@@ -106,8 +108,12 @@ def create_access_token(
     return token, expires_at
 
 
-def create_refresh_token(user_id: uuid.UUID, roles: list[str], auth_version: int = 0) -> tuple[str, str, datetime]:
-    return _create_token(user_id, roles, "refresh", timedelta(days=settings.REFRESH_TOKEN_DAYS), auth_version)
+def create_refresh_token(
+    user_id: uuid.UUID, roles: list[str], auth_version: int = 0
+) -> tuple[str, str, datetime]:
+    return _create_token(
+        user_id, roles, "refresh", timedelta(days=settings.REFRESH_TOKEN_DAYS), auth_version
+    )
 
 
 def decode_token(token: str, *, token_type: TokenType = "access") -> dict:

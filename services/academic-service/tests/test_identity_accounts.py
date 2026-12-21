@@ -1,7 +1,7 @@
 """B04: trust Identity-owned eligibility, not Academic's stale active bit."""
+
 from __future__ import annotations
 
-from types import SimpleNamespace
 from uuid import UUID, uuid4
 
 import httpx
@@ -9,41 +9,12 @@ import pytest
 
 from app.api.dependencies import get_identity_accounts
 from app.core.exceptions import ConflictError, DomainError
-from app.domain.models import Enrollment, EnrollmentStatus, StudentAcademicProfile, TeacherAssignment
-from app.services.academic import AcademicService
-from app.services.identity_accounts import IdentityAccountClient
-
-
-class SignedTestIssuer:
-    def __init__(self):
-        self.issued = []
-
-    def issue(self, **kwargs):
-        self.issued.append(kwargs)
-        return "fake-signed-service-token"
-
-
-@pytest.fixture
-def owner():
-    state = {}
-    calls = []
-    signer = SignedTestIssuer()
-
-    def serve(request: httpx.Request) -> httpx.Response:
-        calls.append(request)
-        assert request.headers["Authorization"] == "Bearer fake-signed-service-token"
-        uid = request.url.path.rsplit("/", 1)[-1]
-        data = state.get(uid)
-        if data == "down":
-            return httpx.Response(503)
-        if data is None:
-            return httpx.Response(404)
-        return httpx.Response(200, json={"id": uid, "is_active": data[0], "roles": data[1], "auth_version": data[2]})
-
-    checker = IdentityAccountClient(
-        "http://identity.internal:8000", signer=signer, transport=httpx.MockTransport(serve)
-    )
-    return SimpleNamespace(state=state, signer=signer, calls=calls, checker=checker)
+from app.domain.models import (
+    Enrollment,
+    EnrollmentStatus,
+    StudentAcademicProfile,
+    TeacherAssignment,
+)
 
 
 def test_owner_client_checks_missing_wrong_role_inactive_reactivation_and_outage(owner):
@@ -62,14 +33,22 @@ def test_owner_client_checks_missing_wrong_role_inactive_reactivation_and_outage
     with pytest.raises(DomainError) as error:
         owner.checker.require_eligible(uid, "student")
     assert error.value.status_code == 503
-    assert all(x == {"audience": "identity-service", "scopes": ("identity:academic:read",)} for x in owner.signer.issued)
+    assert all(
+        x == {"audience": "identity-service", "scopes": ("identity:academic:read",)}
+        for x in owner.signer.issued
+    )
     assert all("/api/v1/internal/users/academic-accounts/" in req.url.path for req in owner.calls)
 
 
 def test_invalid_owner_response_fails_closed(owner):
     uid = uuid4()
     owner.state[str(uid)] = (True, ["student"], 1)
-    transport = httpx.MockTransport(lambda req: httpx.Response(200, json={"id": str(uuid4()), "roles": ["student"], "is_active": True, "auth_version": 1}))
+    transport = httpx.MockTransport(
+        lambda req: httpx.Response(
+            200,
+            json={"id": str(uuid4()), "roles": ["student"], "is_active": True, "auth_version": 1},
+        )
+    )
     owner.checker.transport = transport
     with pytest.raises(DomainError) as error:
         owner.checker.require_eligible(uid, "student")
@@ -109,7 +88,9 @@ def test_public_api_checks_identity_at_profile_creation(client, academic, owner)
     assert client.post("/api/v1/teacher-profiles", json=teacher_body).status_code == 201
 
 
-def test_existing_profiles_cannot_start_new_relationships_after_identity_change(client, academic, owner, db):
+def test_existing_profiles_cannot_start_new_relationships_after_identity_change(
+    client, academic, owner, db
+):
     client.app.dependency_overrides[get_identity_accounts] = lambda: owner.checker
     student = academic.students[0]
     teacher = academic.teacher
@@ -154,7 +135,9 @@ def test_reactivation_requires_current_identity_state(client, academic, owner):
     assert client.put(url, json=body).status_code == 200
 
 
-def test_admin_reconciliation_disables_invalid_profiles_and_keeps_enrollment_history(client, academic, owner, db):
+def test_admin_reconciliation_disables_invalid_profiles_and_keeps_enrollment_history(
+    client, academic, owner, db
+):
     from app.domain.models import OutboxEvent, TeacherAcademicProfile
 
     client.app.dependency_overrides[get_identity_accounts] = lambda: owner.checker
@@ -181,14 +164,18 @@ def test_admin_reconciliation_disables_invalid_profiles_and_keeps_enrollment_his
     response = client.post(student_url)
     assert response.status_code == 200, response.text
     assert response.json() == {
-        "student_profiles_disabled": 1, "teacher_profiles_disabled": 0,
-        "enrollments_dropped": 1, "assignments_disabled": 0,
+        "student_profiles_disabled": 1,
+        "teacher_profiles_disabled": 0,
+        "enrollments_dropped": 1,
+        "assignments_disabled": 0,
     }
     response = client.post(teacher_url)
     assert response.status_code == 200, response.text
     assert response.json() == {
-        "student_profiles_disabled": 0, "teacher_profiles_disabled": 1,
-        "enrollments_dropped": 0, "assignments_disabled": 1,
+        "student_profiles_disabled": 0,
+        "teacher_profiles_disabled": 1,
+        "enrollments_dropped": 0,
+        "assignments_disabled": 1,
     }
     db.expire_all()
     assert db.get(StudentAcademicProfile, student.id).is_active is False
@@ -216,6 +203,8 @@ def test_admin_reconciliation_preserves_valid_accounts(client, academic, owner, 
 def test_reconciliation_denies_non_admin(client, academic, owner, token):
     client.app.dependency_overrides[get_identity_accounts] = lambda: owner.checker
     client.headers["Authorization"] = f"Bearer {token(roles=['student'])}"
-    response = client.post(f"/api/v1/identity-reconciliation/{academic.students[0].external_user_id}")
+    response = client.post(
+        f"/api/v1/identity-reconciliation/{academic.students[0].external_user_id}"
+    )
     assert response.status_code == 403
     assert owner.calls == []

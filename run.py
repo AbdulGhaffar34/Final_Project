@@ -20,7 +20,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager
 from pathlib import Path
 
 # Paths
@@ -63,6 +63,8 @@ ROUTE_MAP = {
 }
 
 FRONTEND_PORT = 5173
+LOCAL_FRONTEND_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173",
+                          "http://localhost:3000", "http://127.0.0.1:3000"}
 GATEWAY_PORT = int(os.environ.get("GATEWAY_PORT", os.environ.get("PORT", "18080")))
 
 
@@ -122,10 +124,10 @@ def parse_env_file(path: Path) -> dict[str, str]:
 
 
 @contextmanager
-def platform_lock():
+def platform_lock(mode: str = "runner"):
     """Serialize full-stack launches, including credential generation and migrations."""
     RUNTIME.mkdir(parents=True, exist_ok=True)
-    with (RUNTIME / "runner.lock").open("a+b") as lock:
+    with (RUNTIME / f"{mode}.lock").open("a+b") as lock:
         lock.seek(0)
         try:
             if os.name == "nt":
@@ -138,7 +140,12 @@ def platform_lock():
                 fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
             raise RuntimeError("A SmartEdu stack is already starting or running in this checkout.") from exc
-        yield
+        marker = RUNTIME / f"{mode}.stop"
+        marker.unlink(missing_ok=True)
+        try:
+            yield
+        finally:
+            marker.unlink(missing_ok=True)
 
 
 def load_secrets() -> dict[str, str]:
@@ -165,7 +172,8 @@ def prepare_python() -> str:
         *ROOT.glob("services/*/requirements*.txt"),
         *ROOT.glob("libs/python/*/pyproject.toml"),
     ]
-    signature = hashlib.sha256()
+    # Editable package metadata stores absolute checkout paths.
+    signature = hashlib.sha256(os.fsencode(ROOT.resolve()))
     for path in sorted(inputs):
         signature.update(path.relative_to(ROOT).as_posix().encode())
         signature.update(path.read_bytes())
@@ -194,6 +202,9 @@ def ensure_configuration(python: str):
     ]
     if (
         not load_secrets().get("CHECKER_PASSWORD")
+        or not parse_env_file(RUNTIME / "finance-service.env").get("PAYMENT_WEBHOOK_SECRET")
+        or parse_env_file(RUNTIME / "identity-service.env").get("JWT_PRIVATE_KEY_FILE")
+        != (RUNTIME / "identity-private.pem").as_posix()
         or any(not infra.get(f"{name.upper()}_DB_PASSWORD") for name, _ in SERVICES)
         or any(not (RUNTIME / filename).is_file() for filename in required)
     ):
@@ -248,39 +259,19 @@ def kill_process_tree(proc: subprocess.Popen):
 
 
 def stop_running_services():
-    """Stop any local processes running on SmartEdu ports."""
-    print("[*] Checking for running services to stop...")
-    ports_to_kill = [s[1] for s in SERVICES] + [FRONTEND_PORT, GATEWAY_PORT]
-
-    if os.name == "nt":
+    """Stop the supervisor and processes recorded by the local PowerShell runner."""
+    for mode in ("runner", "frontend", "gateway"):
         try:
-            res = subprocess.run(["netstat", "-ano"], capture_output=True, text=True)
-            killed_pids = set()
-            my_pid = os.getpid()
-            for line in res.stdout.splitlines():
-                line = line.strip()
-                if "LISTENING" in line:
-                    parts = line.split()
-                    if len(parts) >= 5:
-                        addr = parts[1]
-                        pid = parts[-1]
-                        try:
-                            port = int(addr.rsplit(":", 1)[-1])
-                            if port in ports_to_kill and pid.isdigit() and int(pid) != my_pid:
-                                killed_pids.add(int(pid))
-                        except Exception:
-                            continue
-            for pid in killed_pids:
-                try:
-                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True)
-                    print(f"    [+] Stopped process PID {pid}")
-                except Exception:
-                    pass
-            print(f"[+] Cleanup complete. {len(killed_pids)} process(es) terminated.")
-        except Exception as exc:
-            print(f"[!] Error stopping processes: {exc}")
-    else:
-        print("[+] Please use Ctrl+C or kill matching process IDs on Unix.")
+            with platform_lock(mode):
+                pass
+        except RuntimeError:
+            (RUNTIME / f"{mode}.stop").touch()
+            print(f"[*] Requested shutdown of this checkout's {mode}.")
+    result = subprocess.run(
+        [get_python_executable(), "scripts/local_stack.py", "stop"], cwd=ROOT,
+    )
+    if result.returncode:
+        print("[!] The local process registry could not be stopped.", file=sys.stderr)
 
 
 # ==============================================================================
@@ -295,7 +286,10 @@ class SmartEduGatewayHandler(http.server.BaseHTTPRequestHandler):
         pass
 
     def send_cors_headers(self):
-        origin = self.headers.get("Origin", "http://localhost:5173")
+        origin = self.headers.get("Origin")
+        self.send_header("Vary", "Origin")
+        if origin not in LOCAL_FRONTEND_ORIGINS:
+            return
         self.send_header("Access-Control-Allow-Origin", origin)
         self.send_header("Access-Control-Allow-Credentials", "true")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
@@ -368,7 +362,7 @@ class SmartEduGatewayHandler(http.server.BaseHTTPRequestHandler):
             with urllib.request.urlopen(req, timeout=30.0) as resp:
                 self.send_response(resp.status)
                 for k, v in resp.headers.items():
-                    if k.lower() in ("transfer-encoding", "content-encoding", "access-control-allow-origin", "set-cookie"):
+                    if k.lower() in ("transfer-encoding", "content-encoding", "access-control-allow-origin", "access-control-allow-credentials", "set-cookie"):
                         continue
                     self.send_header(k, v)
                 for cookie in resp.headers.get_all("Set-Cookie") or []:
@@ -379,7 +373,7 @@ class SmartEduGatewayHandler(http.server.BaseHTTPRequestHandler):
         except urllib.error.HTTPError as exc:
             self.send_response(exc.code)
             for k, v in exc.headers.items():
-                if k.lower() in ("transfer-encoding", "content-encoding", "access-control-allow-origin", "set-cookie"):
+                if k.lower() in ("transfer-encoding", "content-encoding", "access-control-allow-origin", "access-control-allow-credentials", "set-cookie"):
                     continue
                 self.send_header(k, v)
             for cookie in exc.headers.get_all("Set-Cookie") or []:
@@ -399,6 +393,8 @@ class SmartEduGatewayHandler(http.server.BaseHTTPRequestHandler):
     def _resolve_upstream(path: str) -> str | None:
         clean_path = path.split("?", 1)[0]
         query_string = path.split("?", 1)[1] if "?" in path else ""
+        if clean_path == "/api/v1/auth/access-status":
+            clean_path = "/api/v1/identity/auth/access-status"
         parts = clean_path.lstrip("/").split("/")
         if len(parts) >= 3 and parts[0] == "api" and parts[1] == "v1":
             svc = parts[2]
@@ -657,7 +653,8 @@ def run_platform(
         print("[+] SmartEdu is ready. Press Ctrl+C to stop the native processes.", flush=True)
         if full_stack:
             print("[*] Run python run.py --credentials to view the local admin login.", flush=True)
-        while True:
+        mode = "frontend" if frontend_only else "gateway" if gateway_only else "runner"
+        while not (RUNTIME / f"{mode}.stop").exists():
             time.sleep(2)
             for name, launch in restartable.items():
                 process = processes[name]
@@ -729,7 +726,8 @@ Examples:
         parser.error("--with-docker requires service startup.")
 
     try:
-        with nullcontext() if args.frontend_only or args.gateway_only else platform_lock():
+        mode = "frontend" if args.frontend_only else "gateway" if args.gateway_only else "runner"
+        with platform_lock(mode):
             run_platform(
                 services_only=args.services_only,
                 frontend_only=args.frontend_only,

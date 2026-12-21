@@ -71,7 +71,9 @@ def create_announcement(
             category=payload.category,
             priority=payload.priority,
             channels=payload.channels,
-            draft=payload.draft, publish_at=payload.publish_at, expires_at=payload.expires_at,
+            draft=payload.draft,
+            publish_at=payload.publish_at,
+            expires_at=payload.expires_at,
             data={
                 "section_id": str(payload.section_id),
                 "teacher_user_id": str(teacher.user_id),
@@ -115,24 +117,38 @@ def list_my_announcements(
 
 @router.put("/announcements/{campaign_id}", response_model=CampaignOut)
 def edit_announcement(
-    campaign_id: uuid.UUID, payload: TeacherAnnouncementCreate,
+    campaign_id: uuid.UUID,
+    payload: TeacherAnnouncementCreate,
     teacher: Principal = Depends(require_roles("teacher")),
     db: Session = Depends(get_db),
     resolver: TargetResolver = Depends(get_target_resolver),
 ):
-    if not resolver.academic.validate_teacher_assignment(teacher.user_id, payload.section_id, teacher.raw_token):
+    if not resolver.academic.validate_teacher_assignment(
+        teacher.user_id, payload.section_id, teacher.raw_token
+    ):
         raise HTTPException(403, detail="Teacher is not assigned to this section")
     campaign = db.get(NotificationCampaign, campaign_id)
-    if not campaign or campaign.created_by_user_id != teacher.user_id or campaign.target_kind != "SECTION":
+    if (
+        not campaign
+        or campaign.created_by_user_id != teacher.user_id
+        or campaign.target_kind != "SECTION"
+    ):
         raise HTTPException(403, detail="Not your section announcement")
     try:
         return CampaignService(db, resolver).edit_pending(
             campaign_id,
-            CampaignCreate(target=CampaignTarget(kind="SECTION", section_id=payload.section_id),
-                           title=payload.title, body=payload.body, category=payload.category,
-                           priority=payload.priority, channels=payload.channels,
-                           draft=payload.draft, publish_at=payload.publish_at,
-                           expires_at=payload.expires_at), teacher.user_id,
+            CampaignCreate(
+                target=CampaignTarget(kind="SECTION", section_id=payload.section_id),
+                title=payload.title,
+                body=payload.body,
+                category=payload.category,
+                priority=payload.priority,
+                channels=payload.channels,
+                draft=payload.draft,
+                publish_at=payload.publish_at,
+                expires_at=payload.expires_at,
+            ),
+            teacher.user_id,
         )
     except ConflictError as exc:
         raise HTTPException(409, detail=str(exc)) from exc
@@ -147,13 +163,21 @@ def publish_announcement(
     dispatcher: TaskDispatcher = Depends(get_dispatcher),
 ):
     campaign = db.get(NotificationCampaign, campaign_id)
-    if not campaign or campaign.created_by_user_id != teacher.user_id or campaign.target_kind != "SECTION":
+    if (
+        not campaign
+        or campaign.created_by_user_id != teacher.user_id
+        or campaign.target_kind != "SECTION"
+    ):
         raise HTTPException(403, detail="Not your section announcement")
     target = CampaignTarget.model_validate(campaign.target_value)
-    if not resolver.academic.validate_teacher_assignment(teacher.user_id, target.section_id, teacher.raw_token):
+    if not resolver.academic.validate_teacher_assignment(
+        teacher.user_id, target.section_id, teacher.raw_token
+    ):
         raise HTTPException(403, detail="Teacher is no longer assigned to this section")
     try:
-        campaign, pending = CampaignService(db, resolver).publish_pending(campaign_id, actor_id=teacher.user_id)
+        campaign, pending = CampaignService(db, resolver).publish_pending(
+            campaign_id, actor_id=teacher.user_id
+        )
     except ConflictError as exc:
         raise HTTPException(409, detail=str(exc)) from exc
     for attempt in pending:

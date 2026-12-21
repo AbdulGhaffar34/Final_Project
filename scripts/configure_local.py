@@ -72,6 +72,7 @@ def main():
         "TEACHER_PASSWORD",
         "STUDENT_PASSWORD",
         "CHECKER_PASSWORD",
+        "PAYMENT_WEBHOOK_SECRET",
     ):
         if key not in values:
             values[key] = "Q7!" + secrets.token_urlsafe(32) + "aZ"
@@ -113,7 +114,7 @@ def main():
             .decode()
         )
     infra = {
-        **values,
+        **{key: value for key, value in values.items() if key != "PAYMENT_WEBHOOK_SECRET"},
         "POSTGRES_HOST_PORT": "15432",
         "REDIS_CACHE_HOST_PORT": "56379",
         "REDIS_DURABLE_HOST_PORT": "56380",
@@ -181,6 +182,8 @@ def main():
             "BOOTSTRAP_ADMIN_PASSWORD": values["DEMO_PASSWORD"],
             "BOOTSTRAP_ADMIN_NAME": "Demo Administrator",
         }
+        if name == "finance":
+            common["PAYMENT_WEBHOOK_SECRET"] = values["PAYMENT_WEBHOOK_SECRET"]
         if name != "identity":
             for field in (
                 "JWT_PRIVATE_KEY_FILE",

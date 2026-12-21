@@ -10,22 +10,13 @@ Verifies strict multi-tenant boundary on student_id across:
 
 import io
 import os
-import sys
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-# Add libs and services to sys.path
-ROOT = Path(__file__).resolve().parent.parent
-libs_dir = ROOT / "libs" / "python"
-if libs_dir.exists():
-    for lib in sorted(libs_dir.iterdir()):
-        if lib.is_dir() and str(lib) not in sys.path:
-            sys.path.insert(0, str(lib))
-
 import jwt
+import pytest
 from fastapi.testclient import TestClient
-from api.index import app
 
 STUDENT_A_ID = uuid.UUID("11111111-1111-1111-1111-111111111111")
 STUDENT_B_ID = uuid.UUID("22222222-2222-2222-2222-222222222222")
@@ -49,7 +40,7 @@ def mint_token(user_id: uuid.UUID, roles: list[str] | None = None) -> str:
         payload,
         Path(os.environ["JWT_PRIVATE_KEY_FILE"]).read_bytes(),
         algorithm="RS256",
-        headers={"kid": "identity-dev-1", "typ": "at+jwt"},
+        headers={"kid": os.environ["JWT_KEY_ID"], "typ": "at+jwt"},
     )
 
 
@@ -58,26 +49,19 @@ def auth_header(user_id: uuid.UUID) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-client = TestClient(app)
+@pytest.fixture
+def client(gateway):
+    with TestClient(gateway.app) as test_client:
+        yield test_client
 
 
-def test_student_data_isolation():
+def test_student_data_isolation(client):
     print("\n========================================================")
     print("PHASE 4 SECURITY VERIFICATION: STRICT MULTI-TENANT ISOLATION")
     print("========================================================")
 
     headers_a = auth_header(STUDENT_A_ID)
     headers_b = auth_header(STUDENT_B_ID)
-
-    # Initial cleanup of any leftover test subjects
-    for headers in [headers_a, headers_b]:
-        try:
-            r = client.get("/api/v1/learning/self-learning/subjects", headers=headers)
-            if r.status_code == 200:
-                for sub in r.json():
-                    client.delete(f"/api/v1/learning/self-learning/subjects/{sub['id']}", headers=headers)
-        except Exception:
-            pass
 
     test_run_id = uuid.uuid4().hex[:6]
 
@@ -290,7 +274,3 @@ def test_student_data_isolation():
     print("\n========================================================")
     print("ALL PHASE 4 SECURITY & DATA ISOLATION TESTS PASSED 100%!")
     print("========================================================\n")
-
-
-if __name__ == "__main__":
-    test_student_data_isolation()

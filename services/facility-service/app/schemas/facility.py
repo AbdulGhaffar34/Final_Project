@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, time
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 FACILITY_KINDS = {"ROOM", "LAB", "HALL", "AUDITORIUM", "SPORTS", "OTHER"}
 

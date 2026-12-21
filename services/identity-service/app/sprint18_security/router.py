@@ -20,6 +20,7 @@ from .contracts import (
     SecurityAuditSink,
 )
 from .service import IdentitySecurityService, InvalidOrExpiredToken
+from .throttle_store import DatabaseFixedWindowLimiter
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -76,8 +77,6 @@ def build_identity_security_router(
                 window_seconds=window_seconds,
             )
         else:
-            from .throttle_store import DatabaseFixedWindowLimiter
-
             decision = DatabaseFixedWindowLimiter().hit_sync(
                 db,
                 key,
@@ -103,7 +102,9 @@ def build_identity_security_router(
     @router.get("/password/forgot")
     @router.get("/password/forgot/")
     async def forgot_password_get():
-        return {"message": "Please send a POST request with {'email': '...'} to request password reset."}
+        return {
+            "message": "Please send a POST request with {'email': '...'} to request password reset."
+        }
 
     @router.post(
         "/password/forgot",
@@ -134,7 +135,12 @@ def build_identity_security_router(
     @router.get("/password/reset")
     @router.get("/password/reset/")
     async def reset_password_get():
-        return {"message": "Please send a POST request with {'token': '...', 'new_password': '...'} to reset password."}
+        return {
+            "message": (
+                "Please send a POST request with {'token': "
+                "'...', 'new_password': '...'} to reset password."
+            )
+        }
 
     @router.post(
         "/password/reset",
@@ -180,7 +186,11 @@ def build_identity_security_router(
     @router.get("/email/verification/request")
     @router.get("/email/verification/request/")
     async def request_verification_get():
-        return {"message": "Please send a POST request with {'email': '...'} to request email verification."}
+        return {
+            "message": (
+                "Please send a POST request with {'email': '...'} to request email verification."
+            )
+        }
 
     @router.post(
         "/email/verification/request",
@@ -211,7 +221,11 @@ def build_identity_security_router(
     @router.get("/email/verification/confirm")
     @router.get("/email/verification/confirm/")
     async def confirm_verification_get():
-        return {"message": "Please send a POST request with {'token': '...'} to confirm email verification."}
+        return {
+            "message": (
+                "Please send a POST request with {'token': '...'} to confirm email verification."
+            )
+        }
 
     @router.post(
         "/email/verification/confirm",
@@ -249,6 +263,7 @@ def build_identity_security_router(
 
 def get_security_router() -> APIRouter:
     import os
+
     from app.db.session import get_db
     from app.sprint18 import security_settings
     from app.sprint18_security.adapters import (
@@ -261,6 +276,7 @@ def get_security_router() -> APIRouter:
     try:
         if os.environ.get("REDIS_URL") or os.environ.get("REDIS_CACHE_URL"):
             from app.sprint18 import identity_rate_limiter
+
             limiter = identity_rate_limiter()
     except Exception:
         limiter = None

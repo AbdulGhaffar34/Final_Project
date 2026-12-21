@@ -9,14 +9,13 @@ from sqlalchemy import select, union
 
 from app.api.dependencies import Limit, Offset, Service
 from app.domain.models import (
+    Department,
     Enrollment,
     EnrollmentStatus,
-    Course,
-    Department,
     Program,
-    TeacherAcademicProfile,
     Section,
     StudentAcademicProfile,
+    TeacherAcademicProfile,
 )
 from app.schemas.academic import RosterEntry, SectionRead, SectionRoster
 from app.security.dependencies import get_principal

@@ -43,7 +43,11 @@ class ScheduleOccurrenceReservation(BaseModel):
 
     @model_validator(mode="after")
     def valid_interval(self):
-        if self.ends_at <= self.starts_at or self.starts_at.utcoffset() is None or self.ends_at.utcoffset() is None:
+        if (
+            self.ends_at <= self.starts_at
+            or self.starts_at.utcoffset() is None
+            or self.ends_at.utcoffset() is None
+        ):
             raise ValueError("Schedule reservation must have an aware, positive interval")
         return self
 

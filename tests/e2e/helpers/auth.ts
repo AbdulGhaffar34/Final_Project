@@ -34,7 +34,7 @@ export async function login(page: Page, role: Role) {
   const { email, password } = credentials(role);
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   // Exercise the real login route within its per-IP security rate limit.
   const pacing = Number(process.env.SMARTEDU_E2E_LOGIN_PACING_MS ?? 0);
   if (pacing > 0) await new Promise(resolve => setTimeout(resolve, pacing));

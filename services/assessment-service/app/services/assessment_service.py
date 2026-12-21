@@ -30,8 +30,8 @@ from app.schemas.models import (
     QuestionBankCreate,
     QuestionCreate,
     QuizCreate,
-    QuizUpdate,
     QuizQuestionAdd,
+    QuizUpdate,
 )
 
 
@@ -124,8 +124,12 @@ class AssessmentService:
         if quiz.status == QuizStatus.ARCHIVED.value:
             return quiz  # Repeat archive is idempotent; historical grades persist.
         quiz.status = QuizStatus.ARCHIVED.value
-        self._event("assessment.quiz_archived", "quiz", quiz.id,
-                    {"quiz_id": str(quiz.id), "course_id": str(quiz.course_id)})
+        self._event(
+            "assessment.quiz_archived",
+            "quiz",
+            quiz.id,
+            {"quiz_id": str(quiz.id), "course_id": str(quiz.course_id)},
+        )
         self.db.commit()
         self.db.refresh(quiz)
         return quiz
@@ -194,7 +198,11 @@ class AssessmentService:
             raise ConflictError("Quiz must be published before assignment")
         if self.academic:
             section = self.academic.get_section(payload.section_id, bearer_token)
-            section_course = section.get("course_id") if isinstance(section, dict) else getattr(section, "course_id", None)
+            section_course = (
+                section.get("course_id")
+                if isinstance(section, dict)
+                else getattr(section, "course_id", None)
+            )
             if section_course is None:
                 raise ConflictError("Academic section response must identify its course")
             if uuid.UUID(str(section_course)) != quiz.course_id:

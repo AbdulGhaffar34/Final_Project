@@ -25,7 +25,9 @@ class S3StorageBackend:
                 aws_secret_access_key=settings.S3_SECRET_KEY,
                 use_ssl=settings.S3_USE_SSL,
                 config=Config(
-                    connect_timeout=3, read_timeout=10, retries={"mode": "standard", "max_attempts": 2}
+                    connect_timeout=3,
+                    read_timeout=10,
+                    retries={"mode": "standard", "max_attempts": 2},
                 ),
             )
         else:

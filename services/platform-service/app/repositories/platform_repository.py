@@ -7,14 +7,14 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.domain.entities.models import (
     AuditEntry,
-    FeatureFlagRevision,
-    SettingRevision,
     FeatureFlag,
+    FeatureFlagRevision,
     InternalEvent,
     JobRecord,
     PlatformSetting,
     SearchDocument,
     ServiceRegistry,
+    SettingRevision,
     SupportTicket,
 )
 
@@ -56,7 +56,11 @@ class PlatformRepository:
             stmt = stmt.where(SearchDocument.document_type == document_type)
         if source_service:
             stmt = stmt.where(SearchDocument.source_service == source_service)
-        stmt = stmt.order_by(SearchDocument.updated_at.desc(), SearchDocument.id).limit(limit).offset(offset)
+        stmt = (
+            stmt.order_by(SearchDocument.updated_at.desc(), SearchDocument.id)
+            .limit(limit)
+            .offset(offset)
+        )
         return list(self.db.scalars(stmt).all())
 
     def get_ticket(self, ticket_id: uuid.UUID):
@@ -112,17 +116,47 @@ class PlatformRepository:
 
     def list_audit(self, limit: int = 100, offset: int = 0, **filters):
         stmt = select(AuditEntry)
-        for field in ("actor_user_id", "source_service", "action", "entity_type", "entity_id", "outcome", "request_id", "correlation_id", "trace_id"):
+        for field in (
+            "actor_user_id",
+            "source_service",
+            "action",
+            "entity_type",
+            "entity_id",
+            "outcome",
+            "request_id",
+            "correlation_id",
+            "trace_id",
+        ):
             if filters.get(field) is not None:
                 stmt = stmt.where(getattr(AuditEntry, field) == filters[field])
         if filters.get("from_date") is not None:
             stmt = stmt.where(AuditEntry.occurred_at >= filters["from_date"])
         if filters.get("to_date") is not None:
             stmt = stmt.where(AuditEntry.occurred_at <= filters["to_date"])
-        return list(self.db.scalars(stmt.order_by(AuditEntry.occurred_at.desc(), AuditEntry.id.desc()).offset(offset).limit(min(limit, 500))).all())
+        return list(
+            self.db.scalars(
+                stmt.order_by(AuditEntry.occurred_at.desc(), AuditEntry.id.desc())
+                .offset(offset)
+                .limit(min(limit, 500))
+            ).all()
+        )
 
     def setting_history(self, key: str, limit=50):
-        return list(self.db.scalars(select(SettingRevision).where(SettingRevision.setting_key == key).order_by(SettingRevision.version.desc()).limit(limit)).all())
+        return list(
+            self.db.scalars(
+                select(SettingRevision)
+                .where(SettingRevision.setting_key == key)
+                .order_by(SettingRevision.version.desc())
+                .limit(limit)
+            ).all()
+        )
 
     def feature_history(self, key: str, limit=50):
-        return list(self.db.scalars(select(FeatureFlagRevision).where(FeatureFlagRevision.flag_key == key).order_by(FeatureFlagRevision.version.desc()).limit(limit)).all())
+        return list(
+            self.db.scalars(
+                select(FeatureFlagRevision)
+                .where(FeatureFlagRevision.flag_key == key)
+                .order_by(FeatureFlagRevision.version.desc())
+                .limit(limit)
+            ).all()
+        )

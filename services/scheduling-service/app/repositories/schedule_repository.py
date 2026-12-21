@@ -4,7 +4,7 @@ import hashlib
 import uuid
 from datetime import date, time
 
-from sqlalchemy import or_, select, text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.domain.models import ScheduleAudit, ScheduleEntry, ScheduleOverride
@@ -104,6 +104,7 @@ class ScheduleRepository:
         # The effective occurrence may use an overridden time or room.
         candidates = list(self.db.scalars(stmt).unique().all())
         from datetime import timedelta
+
         day_offset = (weekday - effective_from.weekday()) % 7
         current = effective_from + timedelta(days=day_offset)
         conflicts = []
@@ -111,16 +112,34 @@ class ScheduleRepository:
             for candidate in candidates:
                 if not (candidate.effective_from <= current <= candidate.effective_to):
                     continue
-                override = next((o for o in candidate.overrides if o.occurrence_date == current), None)
+                override = next(
+                    (o for o in candidate.overrides if o.occurrence_date == current), None
+                )
                 if override and override.kind == "CANCELLED":
                     continue
-                old_start = override.starts_at if override and override.kind == "RESCHEDULED" else candidate.starts_at
-                old_end = override.ends_at if override and override.kind == "RESCHEDULED" else candidate.ends_at
-                old_room = (override.room_id if override and override.kind == "RESCHEDULED" and override.room_id is not None else candidate.room_id)
-                if old_start < ends_at and old_end > starts_at and (
-                    candidate.section_id == section_id
-                    or candidate.teacher_user_id == teacher_user_id
-                    or (room_id is not None and old_room == room_id)
+                old_start = (
+                    override.starts_at
+                    if override and override.kind == "RESCHEDULED"
+                    else candidate.starts_at
+                )
+                old_end = (
+                    override.ends_at
+                    if override and override.kind == "RESCHEDULED"
+                    else candidate.ends_at
+                )
+                old_room = (
+                    override.room_id
+                    if override and override.kind == "RESCHEDULED" and override.room_id is not None
+                    else candidate.room_id
+                )
+                if (
+                    old_start < ends_at
+                    and old_end > starts_at
+                    and (
+                        candidate.section_id == section_id
+                        or candidate.teacher_user_id == teacher_user_id
+                        or (room_id is not None and old_room == room_id)
+                    )
                 ):
                     conflicts.append(candidate)
             if conflicts:

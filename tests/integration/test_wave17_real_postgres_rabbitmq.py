@@ -18,56 +18,57 @@ from pathlib import Path
 
 import aio_pika
 import pytest
-from dotenv import dotenv_values
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-RUNTIME = REPO_ROOT / ".integration/runtime"
-
-# Ensure environment variables from finance-service.env are loaded before importing app config
-env_file = RUNTIME / "finance-service.env"
-if env_file.exists():
-    for k, v in dotenv_values(env_file).items():
-        if v is not None:
-            os.environ[k] = v
-
-# Add libs and finance-service to sys.path
-sys.path.insert(0, str(REPO_ROOT / "libs/python/smartedu_contracts"))
-sys.path.insert(0, str(REPO_ROOT / "libs/python/smartedu_infra"))
-sys.path.insert(0, str(REPO_ROOT / "services/finance-service"))
-
-from smartedu_contracts import EventEnvelope, new_event
-from app.db.session import SessionLocal
-from app.domain.models import (
-    FeeComponent,
-    FeeStructure,
-    FinanceAuditEvent,
-    FinanceInboxEvent,
-    FinanceOutboxEvent,
-    Invoice,
-    JournalEntry,
-    JournalLine,
-    StudentFinancialAccount,
-)
-from app.event_worker import handle_event as finance_handle_event
-from app.services.invoice_service import InvoiceService
+pytestmark = pytest.mark.live
 
 
 @pytest.fixture(scope="module")
-def finance_db_session():
-    """Real PostgreSQL session connected to finance_db using live credentials."""
-    with SessionLocal() as session:
+def finance_runtime():
+    """Use only a dedicated test database. This suite writes records and runs maintenance."""
+    url = os.getenv("SMARTEDU_TEST_FINANCE_DATABASE_URL")
+    if not url:
+        pytest.skip("Set SMARTEDU_TEST_FINANCE_DATABASE_URL to a migrated test database")
+    from sqlalchemy.engine import make_url
+
+    db = make_url(url)
+    if db.get_backend_name() != "postgresql" or not (db.database or "").endswith("_test"):
+        pytest.fail("Finance tests require a PostgreSQL database ending in _test")
+    with pytest.MonkeyPatch.context() as env:
+        env.setenv("DATABASE_URL", url)
+        env.setenv("ENVIRONMENT", "test")
+        env.syspath_prepend(str(REPO_ROOT / "services/finance-service"))
+        for name in list(sys.modules):
+            if name == "app" or name.startswith("app."):
+                env.delitem(sys.modules, name)
+        try:
+            from app.db.session import SessionLocal, engine
+
+            try:
+                yield SessionLocal
+            finally:
+                engine.dispose()
+        finally:
+            for name in list(sys.modules):
+                if name == "app" or name.startswith("app."):
+                    sys.modules.pop(name)
+
+
+@pytest.fixture
+def finance_db_session(finance_runtime):
+    with finance_runtime() as session:
         yield session
 
 
+@pytest.mark.rabbitmq
 @pytest.mark.asyncio
 async def test_real_rabbitmq_broker_connectivity():
     """Verify live connectivity and exchange readiness with RabbitMQ container."""
-    cfg = dotenv_values(RUNTIME / "finance-service.env")
-    amqp_url = cfg.get("RABBITMQ_URL")
+    amqp_url = os.getenv("SMARTEDU_TEST_RABBITMQ_URL")
     if not amqp_url:
-        pytest.skip("RABBITMQ_URL not configured")
+        pytest.skip("SMARTEDU_TEST_RABBITMQ_URL not configured")
 
     connection = await aio_pika.connect_robust(amqp_url)
     async with connection:
@@ -79,8 +80,14 @@ async def test_real_rabbitmq_broker_connectivity():
         assert not connection.is_closed
 
 
+@pytest.mark.postgres
 def test_real_postgres_enrollment_to_invoice_and_deduplication(finance_db_session: Session):
     """Test enrollment event processing, account creation, and inbox deduplication on real PostgreSQL."""
+    from smartedu_contracts import new_event
+
+    from app.domain.models import FeeComponent, FeeStructure, FinanceInboxEvent, Invoice, StudentFinancialAccount
+    from app.event_worker import handle_event as finance_handle_event
+
     student_id = uuid.uuid4()
     program_id = uuid.uuid4()
     year_id = uuid.uuid4()
@@ -164,8 +171,15 @@ def test_real_postgres_enrollment_to_invoice_and_deduplication(finance_db_sessio
     assert len(all_accounts) == 1, "Duplicate financial account was created on repeated event dispatch"
 
 
+@pytest.mark.postgres
 def test_real_postgres_worker_restart_recovery(finance_db_session: Session):
     """Simulate worker restart and prove continuity of event processing."""
+    from smartedu_contracts import new_event
+
+    from app.db.session import SessionLocal
+    from app.domain.models import StudentFinancialAccount
+    from app.event_worker import handle_event as finance_handle_event
+
     # Worker restarts: close session and establish new session
     finance_db_session.close()
 
@@ -190,8 +204,12 @@ def test_real_postgres_worker_restart_recovery(finance_db_session: Session):
         assert acct.account_number.startswith("SFA-")
 
 
+@pytest.mark.postgres
 def test_real_postgres_durable_overdue_processing(finance_db_session: Session):
     """Verify overdue maintenance scheduler, late fee assessment, and balanced accounting in real PostgreSQL."""
+    from app.domain.models import FinanceOutboxEvent, Invoice, JournalEntry, JournalLine
+    from app.services.invoice_service import InvoiceService
+
     student_id = uuid.uuid4()
     inv_svc = InvoiceService(finance_db_session)
     acct = inv_svc.get_or_create_account(student_id)

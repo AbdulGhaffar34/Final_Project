@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Query, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 
 from app.api.dependencies import get_reporting_service
-from app.core.errors import DomainError
 from app.clients.academic import require_teacher_section
+from app.core.errors import DomainError
 from app.schemas.reports import SnapshotCreate, SnapshotOut
 from app.security.auth import Principal, require_roles, require_scoped_roles
 from app.services.reporting_service import ReportingService
@@ -62,7 +62,9 @@ def list_snapshots(
 
 def filters_from_request(request: Request):
     # Shared parsing for paginated screen and CSV: arbitrary filter keys are denied.
-    return {key: value for key, value in request.query_params.items() if key not in {"limit", "offset"}}
+    return {
+        key: value for key, value in request.query_params.items() if key not in {"limit", "offset"}
+    }
 
 
 @router.get("/{report_type}.csv")
@@ -73,7 +75,9 @@ def export_csv(
     service: ReportingService = Depends(get_reporting_service),
 ):
     try:
-        content, _count = service.export_csv(report_type, principal.user_id, filters_from_request(request))
+        content, _count = service.export_csv(
+            report_type, principal.user_id, filters_from_request(request)
+        )
     except DomainError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return Response(
@@ -84,8 +88,17 @@ def export_csv(
 
 
 @router.get("/{report_type}")
-def report_page(report_type: str, request: Request, offset: int = Query(default=0, ge=0), limit: int = Query(default=50, ge=1, le=200), _admin=Depends(require_roles("admin")), service: ReportingService = Depends(get_reporting_service)):
+def report_page(
+    report_type: str,
+    request: Request,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+    _admin=Depends(require_roles("admin")),
+    service: ReportingService = Depends(get_reporting_service),
+):
     try:
-        return service.report_page(report_type, filters_from_request(request), limit=limit, offset=offset)
+        return service.report_page(
+            report_type, filters_from_request(request), limit=limit, offset=offset
+        )
     except DomainError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

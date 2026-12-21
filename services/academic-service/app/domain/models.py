@@ -37,7 +37,9 @@ class Department(Record, Base):
     __tablename__ = "departments"
     code: Mapped[str] = mapped_column(String(32), unique=True)
     name: Mapped[str] = mapped_column(String(200))
-    campus_id: Mapped[UUID | None] = mapped_column(ForeignKey("campuses.id"), nullable=True, index=True)
+    campus_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("campuses.id"), nullable=True, index=True
+    )
 
 
 class Program(Record, Base):
@@ -109,7 +111,9 @@ class StudentAcademicProfile(Record, Base):
     admission_year_id: Mapped[UUID] = mapped_column(ForeignKey("academic_years.id"), index=True)
     current_semester: Mapped[int]
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
-    identity_suspended: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    identity_suspended: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
 
 
 class TeacherAcademicProfile(Record, Base):
@@ -119,7 +123,9 @@ class TeacherAcademicProfile(Record, Base):
     department_id: Mapped[UUID] = mapped_column(ForeignKey("departments.id"), index=True)
     designation: Mapped[str] = mapped_column(String(100))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
-    identity_suspended: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    identity_suspended: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
 
 
 class Enrollment(Record, Base):
@@ -163,4 +169,6 @@ class IdentityEligibilityInbox(Base):
     __tablename__ = "identity_eligibility_inbox"
     event_id: Mapped[UUID] = mapped_column(primary_key=True)
     user_id: Mapped[UUID] = mapped_column(index=True)
-    processed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("CURRENT_TIMESTAMP"))
+    processed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("CURRENT_TIMESTAMP")
+    )

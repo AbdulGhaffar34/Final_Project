@@ -6,7 +6,13 @@ from fastapi import APIRouter, Response
 
 from app.api.dependencies import Admin, AdminRead, Limit, Offset, Service
 from app.domain.models import Enrollment
-from app.schemas.academic import BulkEnrollmentCreate, BulkEnrollmentOut, EnrollmentCreate, EnrollmentRead, EnrollmentUpdate
+from app.schemas.academic import (
+    BulkEnrollmentCreate,
+    BulkEnrollmentOut,
+    EnrollmentCreate,
+    EnrollmentRead,
+    EnrollmentUpdate,
+)
 
 router = APIRouter(prefix="/enrollments", tags=["enrollments"])
 

@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import secrets
 import time
 import uuid
 from decimal import Decimal
@@ -17,7 +18,7 @@ from app.services.payment_service import PaymentService
 
 
 def test_callback_hmac_verification_success():
-    secret = "test-webhook-secret-key-12345"
+    secret = secrets.token_urlsafe(32)
     adapter = JazzCashAdapter(secret_key=secret)
 
     now_ts = time.time()
@@ -39,7 +40,7 @@ def test_callback_hmac_verification_success():
 
 
 def test_callback_forgery_rejection():
-    secret = "test-webhook-secret-key-12345"
+    secret = secrets.token_urlsafe(32)
     adapter = JazzCashAdapter(secret_key=secret)
 
     now_ts = time.time()
@@ -63,7 +64,7 @@ def test_callback_forgery_rejection():
 
 
 def test_callback_replay_prevention_stale_timestamp():
-    secret = "test-webhook-secret-key-12345"
+    secret = secrets.token_urlsafe(32)
     adapter = JazzCashAdapter(secret_key=secret)
 
     # Replay of a callback from 301 seconds ago
@@ -77,7 +78,7 @@ def test_callback_replay_prevention_stale_timestamp():
 
 
 def test_easypaisa_callback_verification():
-    secret = "test-ep-secret-999"
+    secret = secrets.token_urlsafe(32)
     adapter = EasypaisaAdapter(secret_key=secret)
 
     now_ts = time.time()
@@ -103,7 +104,9 @@ def test_easypaisa_callback_verification():
 
 def test_payment_idempotency_duplicate_provider_tx():
     mock_db = MagicMock()
+    intent_id = uuid.uuid4()
     existing_payment = Payment(
+        payment_intent_id=intent_id,
         id=uuid.uuid4(),
         provider_transaction_id="TXN-DUP-001",
         amount=Decimal("1500.00"),
@@ -114,7 +117,7 @@ def test_payment_idempotency_duplicate_provider_tx():
 
     svc = PaymentService(mock_db)
     result = svc.confirm_payment(
-        payment_intent_id=uuid.uuid4(),
+        payment_intent_id=intent_id,
         provider_transaction_id="TXN-DUP-001",
         method="JAZZ_CASH",
     )

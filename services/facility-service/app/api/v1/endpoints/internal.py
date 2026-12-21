@@ -6,7 +6,9 @@ from fastapi import APIRouter, Depends, status
 
 from app.api.deps import internal_reservation_service
 from app.schemas.internal import (
-    ExternalReservationCreate, ExternalReservationOut, ScheduleReservationsReplace,
+    ExternalReservationCreate,
+    ExternalReservationOut,
+    ScheduleReservationsReplace,
     ScheduleReservationsResult,
 )
 from app.security.internal import verify_internal_service_token

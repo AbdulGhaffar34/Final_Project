@@ -61,8 +61,9 @@ def current_principal(
             scope.startswith("reporting.") for scope in raw
         ):
             raise HTTPException(status_code=403, detail="No Reporting role or permission")
-        return Principal(user_id=uuid.UUID(payload["sub"]), roles=roles,
-                         token=token, permissions=frozenset(raw))
+        return Principal(
+            user_id=uuid.UUID(payload["sub"]), roles=roles, token=token, permissions=frozenset(raw)
+        )
     except HTTPException:
         raise
     except Exception as exc:
@@ -71,10 +72,14 @@ def current_principal(
 
 def require_scoped_roles(scope: str, *roles: str):
     wanted = {r.lower() for r in roles}
+
     def dependency(principal: Principal = Depends(current_principal)):
-        if wanted.isdisjoint(principal.roles) and not live_permission(principal, scope, settings.JWT_JWKS_URL):
+        if wanted.isdisjoint(principal.roles) and not live_permission(
+            principal, scope, settings.JWT_JWKS_URL
+        ):
             raise HTTPException(403, "Insufficient permissions")
         return principal
+
     return dependency
 
 

@@ -24,11 +24,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base_class import Base
 
-try:
-    from pgvector.sqlalchemy import Vector
-except ImportError:
-    Vector = None
-
 
 def utcnow() -> datetime:
     return datetime.now(UTC)
@@ -178,6 +173,7 @@ class OutboxEvent(RelayState, Base):
 
 class FileDeletionTask(Base):
     """Durable request to erase an unreferenced file object after DB commit."""
+
     __tablename__ = "file_deletion_tasks"
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     storage_key: Mapped[str] = mapped_column(String(500), nullable=False, unique=True)
@@ -192,6 +188,7 @@ class FileDeletionTask(Base):
 
 class FileOperationAudit(Base):
     """Security audit contains object hash, but never file bytes or signed URLs."""
+
     __tablename__ = "file_operation_audits"
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     resource_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False, index=True)
@@ -204,6 +201,7 @@ class FileOperationAudit(Base):
 
 class SelfLearningSubject(Base):
     """Student-curated subjects across departments for personalized learning."""
+
     __tablename__ = "self_learning_subjects"
     __table_args__ = (
         UniqueConstraint("student_id", "name", name="uq_self_learning_student_subject"),
@@ -241,6 +239,7 @@ class SelfLearningSubject(Base):
 
 class SelfLearningMaterial(Base):
     """Ingested multi-format documents (PDF, DOCX, PPTX, TXT) associated with a student subject."""
+
     __tablename__ = "self_learning_materials"
     __table_args__ = (
         Index("ix_self_learning_materials_student", "student_id"),
@@ -251,7 +250,9 @@ class SelfLearningMaterial(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     student_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     subject_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("self_learning_subjects.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True),
+        ForeignKey("self_learning_subjects.id", ondelete="CASCADE"),
+        nullable=False,
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     file_name: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -270,7 +271,9 @@ class SelfLearningMaterial(Base):
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
 
-    subject: Mapped[SelfLearningSubject] = relationship("SelfLearningSubject", back_populates="materials")
+    subject: Mapped[SelfLearningSubject] = relationship(
+        "SelfLearningSubject", back_populates="materials"
+    )
     chunks: Mapped[list[SelfLearningChunk]] = relationship(
         "SelfLearningChunk",
         back_populates="material",
@@ -281,6 +284,7 @@ class SelfLearningMaterial(Base):
 
 class SelfLearningChunk(Base):
     """Vectorized semantic chunks with text-embedding-004 (768 dimensions) for RAG."""
+
     __tablename__ = "self_learning_chunks"
     __table_args__ = (
         Index("ix_self_learning_chunks_lookup", "student_id", "subject_id"),
@@ -289,24 +293,32 @@ class SelfLearningChunk(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     material_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("self_learning_materials.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True),
+        ForeignKey("self_learning_materials.id", ondelete="CASCADE"),
+        nullable=False,
     )
     subject_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("self_learning_subjects.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True),
+        ForeignKey("self_learning_subjects.id", ondelete="CASCADE"),
+        nullable=False,
     )
     student_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
     topic_tag: Mapped[str | None] = mapped_column(String(255), nullable=True)
     content: Mapped[str] = mapped_column(Text, nullable=False)
-    embedding = mapped_column(Vector(768) if Vector is not None else JSON, nullable=True)
+    # Standard PostgreSQL and SQLite installations can both persist these lists.
+    embedding: Mapped[list[float] | None] = mapped_column(JSON, nullable=True)
     metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
-    material: Mapped[SelfLearningMaterial] = relationship("SelfLearningMaterial", back_populates="chunks")
+    material: Mapped[SelfLearningMaterial] = relationship(
+        "SelfLearningMaterial", back_populates="chunks"
+    )
 
 
 class SelfLearningTest(Base):
     """Generated self-learning assessment tests with Bloom's taxonomy calibration."""
+
     __tablename__ = "self_learning_tests"
     __table_args__ = (
         Index("ix_self_learning_tests_student", "student_id"),
@@ -316,7 +328,9 @@ class SelfLearningTest(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     student_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     subject_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("self_learning_subjects.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True),
+        ForeignKey("self_learning_subjects.id", ondelete="CASCADE"),
+        nullable=False,
     )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     difficulty: Mapped[str] = mapped_column(String(30), default="mixed")
@@ -330,7 +344,9 @@ class SelfLearningTest(Base):
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
 
-    subject: Mapped[SelfLearningSubject] = relationship("SelfLearningSubject", back_populates="tests")
+    subject: Mapped[SelfLearningSubject] = relationship(
+        "SelfLearningSubject", back_populates="tests"
+    )
     questions: Mapped[list[SelfLearningQuestion]] = relationship(
         "SelfLearningQuestion",
         back_populates="test",
@@ -349,10 +365,9 @@ class SelfLearningTest(Base):
 
 class SelfLearningQuestion(Base):
     """MCQ question item with options, Bloom's level, LaTeX formula, and step-by-step solver."""
+
     __tablename__ = "self_learning_questions"
-    __table_args__ = (
-        Index("ix_self_learning_questions_test", "test_id"),
-    )
+    __table_args__ = (Index("ix_self_learning_questions_test", "test_id"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     test_id: Mapped[uuid.UUID] = mapped_column(
@@ -360,7 +375,9 @@ class SelfLearningQuestion(Base):
     )
     question_number: Mapped[int] = mapped_column(Integer, nullable=False)
     question_text: Mapped[str] = mapped_column(Text, nullable=False)
-    options: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False)  # {"A": ..., "B": ..., "C": ..., "D": ...}
+    options: Mapped[dict[str, str]] = mapped_column(
+        JSON, nullable=False
+    )  # {"A": ..., "B": ..., "C": ..., "D": ...}
     correct_option: Mapped[str] = mapped_column(String(10), nullable=False)
     explanation: Mapped[str] = mapped_column(Text, nullable=False)
     bloom_level: Mapped[str] = mapped_column(String(50), default="UNDERSTAND")
@@ -376,6 +393,7 @@ class SelfLearningQuestion(Base):
 
 class SelfLearningTestSubmission(Base):
     """Graded submission for a self-learning test attempt with real-time feedback & diffs."""
+
     __tablename__ = "self_learning_test_submissions"
     __table_args__ = (
         Index("ix_self_learning_submissions_test", "test_id"),
@@ -389,7 +407,9 @@ class SelfLearningTestSubmission(Base):
     )
     student_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
     subject_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("self_learning_subjects.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=True),
+        ForeignKey("self_learning_subjects.id", ondelete="CASCADE"),
+        nullable=False,
     )
     score: Mapped[int] = mapped_column(Integer, nullable=False)
     total_questions: Mapped[int] = mapped_column(Integer, nullable=False)

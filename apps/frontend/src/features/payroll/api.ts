@@ -1,13 +1,13 @@
-import { apiRequest } from "../../lib/api-client";
+import { apiDownload, apiRequest } from "../../lib/api-client";
 
 export interface EmployeePayrollProfile {
   id: string;
-  employee_id: string;
+  full_name: string;
+  employee_number: string;
   bank_name?: string;
   bank_account_number?: string;
-  bank_iban?: string;
   designation?: string;
-  department?: string;
+  department_id?: string;
   is_active: boolean;
 }
 
@@ -16,23 +16,32 @@ export interface SalaryComponent {
   name: string;
   component_type: "ALLOWANCE" | "DEDUCTION";
   amount: number;
-  is_taxable: boolean;
+  is_percentage: boolean;
+  percentage_value?: string;
 }
 
 export interface SalaryStructure {
   id: string;
   name: string;
   base_salary: number;
-  currency: string;
+  employee_profile_id: string;
+  effective_from: string;
+  effective_to?: string;
   components: SalaryComponent[];
 }
 
 export interface PayrollPeriod {
   id: string;
-  name: string;
+  month: number;
+  year: number;
   start_date: string;
   end_date: string;
-  is_closed: boolean;
+  status: string;
+}
+
+export function formatPayrollPeriod(period: PayrollPeriod) {
+  return new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" })
+    .format(new Date(Date.UTC(period.year, period.month - 1, 1)));
 }
 
 export interface PayrollRunItem {
@@ -49,12 +58,12 @@ export interface PayrollRunItem {
 export interface PayrollRun {
   id: string;
   period_id: string;
-  period_name?: string;
+  run_number: string;
   status: "DRAFT" | "CALCULATED" | "APPROVED" | "DISBURSED" | "CANCELLED";
   total_gross: number;
   total_deductions: number;
   total_net: number;
-  created_by: string;
+  created_by_user_id: string;
   approved_by?: string;
   created_at: string;
   items?: PayrollRunItem[];
@@ -62,19 +71,14 @@ export interface PayrollRun {
 
 export interface Payslip {
   id: string;
-  run_item_id: string;
-  employee_id: string;
-  period_name: string;
-  gross_salary: number;
-  total_allowances: number;
-  total_deductions: number;
-  net_salary: number;
-  disbursement_status: string;
-  generated_at: string;
-  breakdown?: {
-    base_salary: number;
-    allowances: Record<string, number>;
-    deductions: Record<string, number>;
+  payslip_number: string;
+  issue_date: string;
+  gross_salary: string;
+  net_salary: string;
+  is_published: boolean;
+  breakdown: {
+    allowances?: Array<{ amount: string }>;
+    deductions?: Array<{ amount: string }>;
   };
 }
 
@@ -131,12 +135,14 @@ export const payrollApi = {
   // Employee Profiles
   getProfiles: () => apiRequest<EmployeePayrollProfile[]>("/api/v1/payroll/profiles"),
   createProfile: (payload: {
-    employee_id: string;
+    user_id: string;
+    employee_number: string;
+    full_name: string;
+    email: string;
     bank_name?: string;
-    bank_account_number?: string;
-    bank_iban?: string;
+    bank_account_number: string;
     designation?: string;
-    department?: string;
+    department_id?: string;
   }) =>
     apiRequest<EmployeePayrollProfile>("/api/v1/payroll/profiles", {
       method: "POST",
@@ -146,7 +152,9 @@ export const payrollApi = {
   // Salary Structures
   getStructures: () => apiRequest<SalaryStructure[]>("/api/v1/payroll/structures"),
   createStructure: (payload: {
-    name: string;
+    employee_profile_id: string;
+    effective_from: string;
+    effective_to?: string;
     base_salary: number;
     components: SalaryComponent[];
   }) =>
@@ -154,15 +162,10 @@ export const payrollApi = {
       method: "POST",
       body: JSON.stringify(payload)
     }),
-  assignStructure: (payload: { employee_id: string; structure_id: string; effective_from: string }) =>
-    apiRequest("/api/v1/payroll/structures/assign", {
-      method: "POST",
-      body: JSON.stringify(payload)
-    }),
 
   // Periods
   getPeriods: () => apiRequest<PayrollPeriod[]>("/api/v1/payroll/periods"),
-  createPeriod: (payload: { name: string; start_date: string; end_date: string }) =>
+  createPeriod: (payload: Pick<PayrollPeriod, "month" | "year" | "start_date" | "end_date">) =>
     apiRequest<PayrollPeriod>("/api/v1/payroll/periods", {
       method: "POST",
       body: JSON.stringify(payload)
@@ -204,5 +207,6 @@ export const payrollApi = {
   // Self-service Payslips
   getMyPayslips: () => apiRequest<Payslip[]>("/api/v1/payroll/payslips/my-payslips"),
   getPayslipDetails: (payslipId: string) =>
-    apiRequest<Payslip>(`/api/v1/payroll/payslips/${payslipId}`)
+    apiRequest<Payslip>(`/api/v1/payroll/payslips/${payslipId}`),
+  downloadPayslip: (id: string) => apiDownload("/api/v1/payroll/payslips/" + id + "/download")
 };

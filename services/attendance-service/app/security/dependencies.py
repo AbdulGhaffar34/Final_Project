@@ -5,10 +5,10 @@ from typing import Annotated
 import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-
-from app.security.jwt import KeyDiscoveryUnavailable, Principal, verify_access_token
 from smartedu_security.live_permissions import live_permission
+
 from app.core.config import get_settings
+from app.security.jwt import KeyDiscoveryUnavailable, Principal, verify_access_token
 
 bearer = HTTPBearer(auto_error=False)
 

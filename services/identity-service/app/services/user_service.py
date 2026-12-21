@@ -4,10 +4,10 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, NotFoundError
 from app.db.transaction import transaction
+from app.domain.entities.outbox import OutboxEvent
 from app.repositories.role_repository import RoleRepository
 from app.repositories.token_repository import TokenRepository
 from app.repositories.user_repository import UserRepository
-from app.domain.entities.outbox import OutboxEvent
 from app.schemas.user import AdminUserCreate, AdminUserUpdate, UserSelfUpdate
 from app.security.password import hash_password
 from app.sprint18 import security_settings
@@ -51,13 +51,18 @@ class UserService:
 
     def _eligibility_event(self, user):
         # No personally identifying information in the outbox payload.
-        self.db.add(OutboxEvent(
-            event_type="identity.account_eligibility_changed",
-            aggregate_id=user.id,
-            payload={"user_id": str(user.id), "is_active": bool(user.is_active),
-                     "roles": sorted(role.name.lower() for role in user.roles),
-                     "auth_version": user.auth_version},
-        ))
+        self.db.add(
+            OutboxEvent(
+                event_type="identity.account_eligibility_changed",
+                aggregate_id=user.id,
+                payload={
+                    "user_id": str(user.id),
+                    "is_active": bool(user.is_active),
+                    "roles": sorted(role.name.lower() for role in user.roles),
+                    "auth_version": user.auth_version,
+                },
+            )
+        )
 
     def update_by_admin(self, user_id: uuid.UUID, payload: AdminUserUpdate):
         with transaction(self.db):
@@ -83,7 +88,10 @@ class UserService:
                     raise NotFoundError(f"Role '{role_name}' does not exist.")
                 roles.append(role)
             user.roles = roles
-        if user.is_active != before_active or {role.name.lower() for role in user.roles} != before_roles:
+        if (
+            user.is_active != before_active
+            or {role.name.lower() for role in user.roles} != before_roles
+        ):
             user.auth_version += 1
             self.tokens.revoke_user(user.id)
             self._eligibility_event(user)

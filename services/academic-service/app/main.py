@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from smartedu_security.live_access import LiveAccessMiddleware
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from smartedu_security.live_access import LiveAccessMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.health import router as health_router

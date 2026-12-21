@@ -72,12 +72,34 @@ class RollbackRevision(BaseModel):
 
 
 @router.get("/admin/settings/{key}/history")
-def setting_history(key: str, limit: int = Query(default=50, ge=1, le=100), _admin=Depends(require_roles("admin")), service: PlatformService = Depends(get_platform_service)):
-    return [{"version": r.version, "value": r.value, "is_public": r.is_public, "description": r.description, "changed_by_user_id": str(r.changed_by_user_id), "reason": r.reason, "created_at": r.created_at} for r in service.repo.setting_history(key, limit)]
+def setting_history(
+    key: str,
+    limit: int = Query(default=50, ge=1, le=100),
+    _admin=Depends(require_roles("admin")),
+    service: PlatformService = Depends(get_platform_service),
+):
+    return [
+        {
+            "version": r.version,
+            "value": r.value,
+            "is_public": r.is_public,
+            "description": r.description,
+            "changed_by_user_id": str(r.changed_by_user_id),
+            "reason": r.reason,
+            "created_at": r.created_at,
+        }
+        for r in service.repo.setting_history(key, limit)
+    ]
 
 
 @router.post("/admin/settings/{key}/restore/{version}", response_model=SettingOut)
-def restore_setting(key: str, version: int, payload: RollbackRevision, principal: Principal = Depends(require_roles("admin")), service: PlatformService = Depends(get_platform_service)):
+def restore_setting(
+    key: str,
+    version: int,
+    payload: RollbackRevision,
+    principal: Principal = Depends(require_roles("admin")),
+    service: PlatformService = Depends(get_platform_service),
+):
     try:
         return service.rollback_setting(key, version, principal.user_id, payload.expected_version)
     except DomainError as exc:
@@ -85,12 +107,34 @@ def restore_setting(key: str, version: int, payload: RollbackRevision, principal
 
 
 @router.get("/admin/features/{key}/history")
-def feature_history(key: str, limit: int = Query(default=50, ge=1, le=100), _admin=Depends(require_roles("admin")), service: PlatformService = Depends(get_platform_service)):
-    return [{"version": r.version, "enabled": r.enabled, "config": r.config, "description": r.description, "changed_by_user_id": str(r.changed_by_user_id), "reason": r.reason, "created_at": r.created_at} for r in service.repo.feature_history(key, limit)]
+def feature_history(
+    key: str,
+    limit: int = Query(default=50, ge=1, le=100),
+    _admin=Depends(require_roles("admin")),
+    service: PlatformService = Depends(get_platform_service),
+):
+    return [
+        {
+            "version": r.version,
+            "enabled": r.enabled,
+            "config": r.config,
+            "description": r.description,
+            "changed_by_user_id": str(r.changed_by_user_id),
+            "reason": r.reason,
+            "created_at": r.created_at,
+        }
+        for r in service.repo.feature_history(key, limit)
+    ]
 
 
 @router.post("/admin/features/{key}/restore/{version}", response_model=FeatureFlagOut)
-def restore_feature(key: str, version: int, payload: RollbackRevision, principal: Principal = Depends(require_roles("admin")), service: PlatformService = Depends(get_platform_service)):
+def restore_feature(
+    key: str,
+    version: int,
+    payload: RollbackRevision,
+    principal: Principal = Depends(require_roles("admin")),
+    service: PlatformService = Depends(get_platform_service),
+):
     try:
         return service.rollback_feature(key, version, principal.user_id, payload.expected_version)
     except DomainError as exc:
@@ -98,5 +142,9 @@ def restore_feature(key: str, version: int, payload: RollbackRevision, principal
 
 
 @router.get("/features/{key}/enabled")
-def evaluated_feature(key: str, principal: Principal = Depends(current_principal), service: PlatformService = Depends(get_platform_service)):
+def evaluated_feature(
+    key: str,
+    principal: Principal = Depends(current_principal),
+    service: PlatformService = Depends(get_platform_service),
+):
     return {"key": key, "enabled": service.flag_enabled(key, principal.user_id)}

@@ -1,7 +1,7 @@
 from __future__ import annotations
-from datetime import UTC, datetime
 
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
@@ -46,9 +46,14 @@ class CampaignService:
                 created_by_user_id=actor_user_id,
                 target_kind=payload.target.kind,
                 target_value=payload.target.model_dump(mode="json", exclude_none=True),
-                template_code=payload.template_code, title=title, body=body,
-                category=category, channels=channels, priority=payload.priority,
-                data=payload.data, scheduled_for=payload.publish_at,
+                template_code=payload.template_code,
+                title=title,
+                body=body,
+                category=category,
+                channels=channels,
+                priority=payload.priority,
+                data=payload.data,
+                scheduled_for=payload.publish_at,
                 expires_at=payload.expires_at,
                 status="DRAFT" if payload.draft else "SCHEDULED",
                 recipient_count=0,
@@ -69,8 +74,10 @@ class CampaignService:
             channels=channels,
             recipient_count=len(recipients),
             status="COMPLETED",
-            priority=payload.priority, data=payload.data,
-            scheduled_for=payload.publish_at, expires_at=payload.expires_at,
+            priority=payload.priority,
+            data=payload.data,
+            scheduled_for=payload.publish_at,
+            expires_at=payload.expires_at,
         )
         self.campaigns.add_campaign(campaign)
         self.db.flush()
@@ -96,8 +103,14 @@ class CampaignService:
         self.db.refresh(campaign)
         return campaign, pending
 
-    def edit_pending(self, campaign_id: uuid.UUID, payload: CampaignCreate,
-                     actor_id: uuid.UUID, *, is_admin: bool = False):
+    def edit_pending(
+        self,
+        campaign_id: uuid.UUID,
+        payload: CampaignCreate,
+        actor_id: uuid.UUID,
+        *,
+        is_admin: bool = False,
+    ):
         campaign = self.db.get(NotificationCampaign, campaign_id, with_for_update=True)
         if campaign is None:
             raise NotFoundError("Campaign not found")
@@ -110,7 +123,11 @@ class CampaignService:
         campaign.target_value = payload.target.model_dump(mode="json", exclude_none=True)
         campaign.template_code = payload.template_code
         campaign.title, campaign.body, campaign.category = title, body, category
-        campaign.channels, campaign.priority, campaign.data = channels, payload.priority, payload.data
+        campaign.channels, campaign.priority, campaign.data = (
+            channels,
+            payload.priority,
+            payload.data,
+        )
         campaign.scheduled_for, campaign.expires_at = payload.publish_at, payload.expires_at
         campaign.status = "DRAFT" if payload.draft else "SCHEDULED"
         if campaign.status == "SCHEDULED" and not payload.publish_at:
@@ -119,11 +136,21 @@ class CampaignService:
         self.db.refresh(campaign)
         return campaign
 
-    def publish_pending(self, campaign_id: uuid.UUID, *, actor_id: uuid.UUID | None = None,
-                        is_admin: bool = False, only_due: bool = False):
+    def publish_pending(
+        self,
+        campaign_id: uuid.UUID,
+        *,
+        actor_id: uuid.UUID | None = None,
+        is_admin: bool = False,
+        only_due: bool = False,
+    ):
         from sqlalchemy import select
-        campaign = self.db.scalar(select(NotificationCampaign).where(
-            NotificationCampaign.id == campaign_id).with_for_update())
+
+        campaign = self.db.scalar(
+            select(NotificationCampaign)
+            .where(NotificationCampaign.id == campaign_id)
+            .with_for_update()
+        )
         if campaign is None:
             raise NotFoundError("Campaign not found")
         if actor_id is not None and not is_admin and campaign.created_by_user_id != actor_id:
@@ -133,36 +160,58 @@ class CampaignService:
         if campaign.status not in {"DRAFT", "SCHEDULED"}:
             raise ConflictError("Campaign cannot be published from this state")
         now = datetime.now(UTC)
-        if only_due and (campaign.status != "SCHEDULED" or
-                         not campaign.scheduled_for or
-                         (campaign.scheduled_for if campaign.scheduled_for.tzinfo else
-                          campaign.scheduled_for.replace(tzinfo=UTC)) > now):
+        if only_due and (
+            campaign.status != "SCHEDULED"
+            or not campaign.scheduled_for
+            or (
+                campaign.scheduled_for
+                if campaign.scheduled_for.tzinfo
+                else campaign.scheduled_for.replace(tzinfo=UTC)
+            )
+            > now
+        ):
             return campaign, []
-        if campaign.expires_at and (campaign.expires_at if campaign.expires_at.tzinfo else
-                                    campaign.expires_at.replace(tzinfo=UTC)) <= now:
+        if (
+            campaign.expires_at
+            and (
+                campaign.expires_at
+                if campaign.expires_at.tzinfo
+                else campaign.expires_at.replace(tzinfo=UTC)
+            )
+            <= now
+        ):
             campaign.status = "EXPIRED"
             self.db.commit()
             return campaign, []
         target = CampaignTarget.model_validate(campaign.target_value)
         recipients = self.resolver.resolve(target, None)  # signed internal service tokens
         pending = self._create_notifications(
-            recipients=recipients, campaign=campaign,
-            title=campaign.title, body=campaign.body, category=campaign.category,
-            priority=campaign.priority, channels=campaign.channels, data=campaign.data,
+            recipients=recipients,
+            campaign=campaign,
+            title=campaign.title,
+            body=campaign.body,
+            category=campaign.category,
+            priority=campaign.priority,
+            channels=campaign.channels,
+            data=campaign.data,
         )
         campaign.recipient_count = len(recipients)
         campaign.status = "COMPLETED"
-        self.outbox.add_event(OutboxEvent(
-            event_type="notification.campaign_created", aggregate_type="campaign",
-            aggregate_id=campaign.id, payload={"recipient_count": len(recipients),
-                                               "category": campaign.category},
-        ))
+        self.outbox.add_event(
+            OutboxEvent(
+                event_type="notification.campaign_created",
+                aggregate_type="campaign",
+                aggregate_id=campaign.id,
+                payload={"recipient_count": len(recipients), "category": campaign.category},
+            )
+        )
         self.db.commit()
         self.db.refresh(campaign)
         return campaign, pending
 
-    def archive_campaign(self, campaign_id: uuid.UUID, *, actor_id: uuid.UUID,
-                         is_admin: bool = False):
+    def archive_campaign(
+        self, campaign_id: uuid.UUID, *, actor_id: uuid.UUID, is_admin: bool = False
+    ):
         campaign = self.db.get(NotificationCampaign, campaign_id, with_for_update=True)
         if campaign is None:
             raise NotFoundError("Campaign not found")

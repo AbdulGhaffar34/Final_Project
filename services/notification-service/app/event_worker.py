@@ -9,11 +9,11 @@ from smartedu_infra.runtime import SECURITY_EVENTS, run_owned_worker
 from sqlalchemy import or_, select
 
 from app.db.session import SessionLocal
-from app.domain.models import DeliveryAttempt, InboxEvent, OutboxEvent, NotificationCampaign
+from app.domain.models import DeliveryAttempt, InboxEvent, NotificationCampaign, OutboxEvent
 from app.providers.email import get_email_provider
 from app.schemas.notification import InternalEventIn
-from app.services.delivery_service import DeliveryService
 from app.services.campaign_service import CampaignService
+from app.services.delivery_service import DeliveryService
 from app.services.event_service import EventService
 from app.sprint18_security_events import security_email_from_event
 

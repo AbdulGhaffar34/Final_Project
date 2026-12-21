@@ -14,7 +14,9 @@ class TicketCreate(BaseModel):
 
 
 class TicketUpdateAdmin(BaseModel):
-    status: str | None = Field(default=None, pattern="^(OPEN|IN_PROGRESS|WAITING_REQUESTER|RESOLVED|CLOSED)$")
+    status: str | None = Field(
+        default=None, pattern="^(OPEN|IN_PROGRESS|WAITING_REQUESTER|RESOLVED|CLOSED)$"
+    )
     priority: str | None = None
     assigned_to_user_id: uuid.UUID | None = None
 

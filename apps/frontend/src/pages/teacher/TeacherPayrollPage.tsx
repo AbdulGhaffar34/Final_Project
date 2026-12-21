@@ -12,6 +12,15 @@ import { useToast } from "../../components/ui/useToast";
 import { payrollApi, Payslip } from "../../features/payroll/api";
 import { Download, Calendar, ShieldCheck } from "lucide-react";
 
+function totalAllowances(payslip: Payslip) {
+  return payslip.breakdown?.allowances?.reduce((total, item) => total + Number(item.amount), 0) ?? 0;
+}
+
+function totalDeductions(payslip: Payslip) {
+  return payslip.breakdown?.deductions?.reduce((total, item) => total + Number(item.amount), 0)
+    ?? Number(payslip.gross_salary) - Number(payslip.net_salary);
+}
+
 export function TeacherPayrollPage() {
   const toast = useToast();
   const [selectedPayslip, setSelectedPayslip] = useState<Payslip | null>(null);
@@ -44,8 +53,18 @@ export function TeacherPayrollPage() {
 
   const latestPayslip = payslips[0];
 
-  const handleDownload = (payslip: Payslip) => {
-    toast.push(`Payslip for ${payslip.period_name} downloaded successfully (simulated PDF).`, "success");
+  const handleDownload = async (payslip: Payslip) => {
+    try {
+      const { blob, filename } = await payrollApi.downloadPayslip(payslip.id);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename ?? "payslip.txt";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      toast.push(error instanceof Error ? error.message : "Could not download the payslip.", "error");
+    }
   };
 
   return (
@@ -68,11 +87,11 @@ export function TeacherPayrollPage() {
         />
         <StatCard
           label="Total Deductions"
-          value={latestPayslip ? `PKR ${Number(latestPayslip.total_deductions).toLocaleString()}` : "N/A"}
+          value={latestPayslip ? `PKR ${totalDeductions(latestPayslip).toLocaleString()}` : "N/A"}
         />
         <StatCard
           label="Disbursement Status"
-          value={latestPayslip ? latestPayslip.disbursement_status : "N/A"}
+          value={latestPayslip ? (latestPayslip.is_published ? "Published" : "Pending") : "N/A"}
         />
       </div>
 
@@ -102,13 +121,13 @@ export function TeacherPayrollPage() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <Calendar className="w-4 h-4 text-primary" />
-                        <span className="font-bold text-sm">{p.period_name}</span>
+                        <span className="font-bold text-sm">{p.payslip_number}</span>
                         <Badge>
-                          {p.disbursement_status}
+                          {(p.is_published ? "Published" : "Pending")}
                         </Badge>
                       </div>
                       <div className="text-xs text-muted">
-                        Generated on {new Date(p.generated_at).toLocaleDateString()}
+                        Generated on {new Date(p.issue_date).toLocaleDateString()}
                       </div>
                     </div>
                     <div className="text-right">
@@ -116,7 +135,7 @@ export function TeacherPayrollPage() {
                         PKR {Number(p.net_salary).toLocaleString()}
                       </div>
                       <div className="text-[11px] text-muted">
-                        Gross: PKR {Number(p.gross_salary).toLocaleString()} · Ded: PKR {Number(p.total_deductions).toLocaleString()}
+                        Gross: PKR {Number(p.gross_salary).toLocaleString()} · Ded: PKR {totalDeductions(p).toLocaleString()}
                       </div>
                     </div>
                   </div>
@@ -131,7 +150,7 @@ export function TeacherPayrollPage() {
                   <div className="flex justify-between items-start border-b pb-3 mb-3">
                     <div>
                       <h4 className="font-bold text-sm">Payslip Breakdown</h4>
-                      <p className="text-xs text-muted">{selectedPayslip.period_name}</p>
+                      <p className="text-xs text-muted">{selectedPayslip.payslip_number}</p>
                     </div>
                     <Button
                       variant="secondary"
@@ -148,7 +167,7 @@ export function TeacherPayrollPage() {
                       <div className="flex justify-between">
                         <span className="text-muted">Status:</span>
                         <Badge>
-                          {selectedPayslip.disbursement_status}
+                          {selectedPayslip.is_published ? "Published" : "Pending"}
                         </Badge>
                       </div>
                       <div className="flex justify-between">
@@ -161,11 +180,11 @@ export function TeacherPayrollPage() {
                       <div className="font-semibold text-muted uppercase text-[10px] tracking-wider">Earnings</div>
                       <div className="flex justify-between">
                         <span>Base Salary</span>
-                        <span className="font-mono">PKR {Number(selectedPayslip.gross_salary - selectedPayslip.total_allowances).toLocaleString()}</span>
+                        <span className="font-mono">PKR {Number(Number(selectedPayslip.gross_salary) - totalAllowances(selectedPayslip)).toLocaleString()}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Allowances (House, Med)</span>
-                        <span className="font-mono text-success-ink">+PKR {Number(selectedPayslip.total_allowances).toLocaleString()}</span>
+                        <span className="font-mono text-success-ink">+PKR {Number(totalAllowances(selectedPayslip)).toLocaleString()}</span>
                       </div>
                       <div className="flex justify-between font-bold pt-1 border-t">
                         <span>Total Gross</span>
@@ -177,7 +196,7 @@ export function TeacherPayrollPage() {
                       <div className="font-semibold text-muted uppercase text-[10px] tracking-wider">Deductions</div>
                       <div className="flex justify-between">
                         <span>Statutory & Tax Withholdings</span>
-                        <span className="font-mono text-danger-ink">-PKR {Number(selectedPayslip.total_deductions).toLocaleString()}</span>
+                        <span className="font-mono text-danger-ink">-PKR {totalDeductions(selectedPayslip).toLocaleString()}</span>
                       </div>
                     </div>
 

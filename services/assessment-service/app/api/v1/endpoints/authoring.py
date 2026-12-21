@@ -11,8 +11,8 @@ from app.schemas.models import (
     QuestionBankCreate,
     QuestionCreate,
     QuizCreate,
-    QuizUpdate,
     QuizQuestionAdd,
+    QuizUpdate,
 )
 from app.security.auth import Principal, require_roles
 from app.services.assessment_service import AssessmentService
@@ -77,7 +77,8 @@ def create_quiz(
 
 @router.patch("/quizzes/{quiz_id}")
 def edit_quiz(
-    quiz_id: uuid.UUID, payload: QuizUpdate,
+    quiz_id: uuid.UUID,
+    payload: QuizUpdate,
     p: Principal = Depends(require_roles("admin", "teacher")),
     service: AssessmentService = Depends(get_service),
 ):
@@ -101,7 +102,9 @@ def archive_quiz(
         quiz = service.repo.get_quiz(quiz_id)
         if not quiz:
             raise NotFoundError("Quiz not found")
-        _teacher_only_owner(p, quiz.created_by_user_id, "Teachers may only archive their own quizzes")
+        _teacher_only_owner(
+            p, quiz.created_by_user_id, "Teachers may only archive their own quizzes"
+        )
         return service.archive_quiz(quiz_id)
     except DomainError as exc:
         fail(exc)

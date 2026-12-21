@@ -2,6 +2,7 @@
 
 This is intentionally NOT the general bootstrap/demo seeder.
 """
+
 from __future__ import annotations
 
 from sqlalchemy import select
@@ -28,7 +29,10 @@ def main() -> None:
                 current.update(permission_map)
                 admin.permissions = list(current.values())
             db.commit()
-            print(f"PASS: {len(permission_map)} known permission codes present; existing role grants preserved.")
+            print(
+                f"PASS: {len(permission_map)} known permission "
+                "codes present; existing role grants preserved."
+            )
         except Exception:
             db.rollback()
             raise

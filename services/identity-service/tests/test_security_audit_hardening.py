@@ -12,11 +12,17 @@ from app.db.session import get_db
 from app.domain.entities.user import User
 from app.main import app
 from app.sprint18 import security_settings
-from app.sprint18_security.adapters import AccountAdapter, SecurityAuditAdapter, SecurityNotificationAdapter
+from app.sprint18_security.adapters import (
+    AccountAdapter,
+    SecurityAuditAdapter,
+    SecurityNotificationAdapter,
+)
 from app.sprint18_security.service import IdentitySecurityService
 
 
-def _register_and_login(client: TestClient, email: str, full_name: str, password: str = "StrongPass123!") -> dict:
+def _register_and_login(
+    client: TestClient, email: str, full_name: str, password: str = "StrongPass123!"
+) -> dict:
     reg = client.post(
         "/api/v1/auth/register",
         json={"email": email, "full_name": full_name, "password": password},
@@ -47,17 +53,23 @@ def test_unauthenticated_and_non_admin_access_rejected(client: TestClient):
     student = _register_and_login(client, "stud-sec@example.edu", "Student Sec")
     headers = {"Authorization": f"Bearer {student['access_token']}"}
     assert client.get("/api/v1/users", headers=headers).status_code == 403
-    assert client.post(
-        "/api/v1/users",
-        headers=headers,
-        json={"email": "x@example.edu", "full_name": "X Y", "password": "StrongPass123!"},
-    ).status_code == 403
+    assert (
+        client.post(
+            "/api/v1/users",
+            headers=headers,
+            json={"email": "x@example.edu", "full_name": "X Y", "password": "StrongPass123!"},
+        ).status_code
+        == 403
+    )
     assert client.get("/api/v1/roles", headers=headers).status_code == 403
-    assert client.post(
-        "/api/v1/roles",
-        headers=headers,
-        json={"name": "rogue-role", "permissions": []},
-    ).status_code == 403
+    assert (
+        client.post(
+            "/api/v1/roles",
+            headers=headers,
+            json={"name": "rogue-role", "permissions": []},
+        ).status_code
+        == 403
+    )
     assert client.get("/api/v1/users/security-history", headers=headers).status_code == 403
     assert client.get(f"/api/v1/users/{uuid.uuid4()}", headers=headers).status_code == 403
 
@@ -135,22 +147,33 @@ def test_argon2_hash_and_identifier_lookup_safety(client: TestClient, db):
     assert user.password_hash.startswith("$argon2id$")
 
     # Substring '@' or 'Alice' must NOT match user
-    assert client.post(
-        "/api/v1/auth/login", json={"identifier": "alice", "password": "StrongPass123!"}
-    ).status_code == 401
-    assert client.post(
-        "/api/v1/auth/login", json={"identifier": "@", "password": "StrongPass123!"}
-    ).status_code == 401
+    assert (
+        client.post(
+            "/api/v1/auth/login", json={"identifier": "alice", "password": "StrongPass123!"}
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/api/v1/auth/login", json={"identifier": "@", "password": "StrongPass123!"}
+        ).status_code
+        == 401
+    )
     # Full email succeeds
-    assert client.post(
-        "/api/v1/auth/login",
-        json={"email": "alice.unique@example.edu", "password": "StrongPass123!"},
-    ).status_code == 200
+    assert (
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": "alice.unique@example.edu", "password": "StrongPass123!"},
+        ).status_code
+        == 200
+    )
 
 
 def test_db_backed_lockout_and_account_flow_throttling_without_redis(db):
-    # AUTH-5: Persistent DB-backed login lockout + alias rotation defense + forgot throttling (no Redis)
+    # AUTH-5: Persistent DB-backed login lockout + alias rotation defense + forgot throttling (no
+    # Redis)
     from sqlalchemy.orm import sessionmaker
+
     from tests.conftest import engine
 
     TestSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
@@ -162,8 +185,9 @@ def test_db_backed_lockout_and_account_flow_throttling_without_redis(db):
     # Ensure login_guard uses DB fallback (not MemoryLockoutStore)
     app.dependency_overrides.pop(login_guard, None)
 
-    from app.sprint18_security.throttle_store import DatabaseLockoutStore
     from smartedu_security import LoginSecurityGuard
+
+    from app.sprint18_security.throttle_store import DatabaseLockoutStore
 
     db_guard = LoginSecurityGuard(DatabaseLockoutStore(TestSession, max_failures=5))
     app.dependency_overrides[login_guard] = lambda: db_guard
@@ -181,18 +205,27 @@ def test_db_backed_lockout_and_account_flow_throttling_without_redis(db):
         )
         assert user_res.status_code == 201
 
-        # 3 failed attempts via BCS-155 alias, 2 via full email -> locked on 6th regardless of alias!
-        for i in range(3):
+        # 3 failed attempts via BCS-155 alias, 2 via full email -> locked on 6th regardless of
+        # alias!
+        for _ in range(3):
             assert (
-                tc.post("/api/v1/auth/login", json={"identifier": "BCS-155", "password": "WrongPassword123!"}).status_code
+                tc.post(
+                    "/api/v1/auth/login",
+                    json={"identifier": "BCS-155", "password": "WrongPassword123!"},
+                ).status_code
                 == 401
             )
-        for i in range(2):
+        for _ in range(2):
             assert (
-                tc.post("/api/v1/auth/login", json={"email": "student@smartedu.local", "password": "WrongPassword123!"}).status_code
+                tc.post(
+                    "/api/v1/auth/login",
+                    json={"email": "student@smartedu.local", "password": "WrongPassword123!"},
+                ).status_code
                 == 401
             )
-        locked = tc.post("/api/v1/auth/login", json={"identifier": "student", "password": "StrongPass123!"})
+        locked = tc.post(
+            "/api/v1/auth/login", json={"identifier": "student", "password": "StrongPass123!"}
+        )
         assert locked.status_code == 429
 
         # Forgot-password throttling (limit=5 per 900s) active even without Redis
@@ -200,7 +233,9 @@ def test_db_backed_lockout_and_account_flow_throttling_without_redis(db):
             r = tc.post("/api/v1/auth/password/forgot", json={"email": "nonexistent@example.edu"})
             assert r.status_code == 202
             assert r.json() == {"message": "If the account is eligible, instructions will be sent."}
-        throttled = tc.post("/api/v1/auth/password/forgot", json={"email": "nonexistent@example.edu"})
+        throttled = tc.post(
+            "/api/v1/auth/password/forgot", json={"email": "nonexistent@example.edu"}
+        )
         assert throttled.status_code == 429
     app.dependency_overrides.clear()
 

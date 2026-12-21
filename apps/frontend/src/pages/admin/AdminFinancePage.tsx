@@ -8,13 +8,7 @@ import { Button } from "../../components/ui/Button";
 import { SectionLoader } from "../../components/ui/SectionLoader";
 import { InlineError } from "../../components/ui/InlineError";
 import { useToast } from "../../components/ui/useToast";
-import {
-  financeApi,
-  FeeStructure,
-  Scholarship,
-  RefundRequest,
-  TrialBalance
-} from "../../features/finance/api";
+import { financeApi, type BillingPreview } from "../../features/finance/api";
 import {
   DollarSign,
   Receipt,
@@ -74,13 +68,36 @@ export function AdminFinancePage() {
   const [selectedStructureId, setSelectedStructureId] = useState<string>("");
   const [studentIdsInput, setStudentIdsInput] = useState<string>("");
   const [numInstallments, setNumInstallments] = useState<number>(3);
-  const [previewResult, setPreviewResult] = useState<any>(null);
+  const [previewResult, setPreviewResult] = useState<BillingPreview | null>(null);
+
+  const billingSelection = () => {
+    const structure = structures.find((item) => item.id === selectedStructureId);
+    if (!structure) throw new Error("Select an active fee structure.");
+    return {
+      program_id: structure.program_id,
+      academic_year_id: structure.academic_year_id,
+      semester_number: structure.semester_number,
+      fee_structure_id: structure.id,
+      student_ids: [...new Set(studentIdsInput.split(/\r?\n/).map((s) => s.trim()).filter(Boolean))],
+      installments_count: numInstallments
+    };
+  };
+
+  const upload = useMutation({
+    mutationFn: ({ provider, file }: { provider: string; file: File }) =>
+      financeApi.uploadSettlement(provider, file),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["admin", "finance", "batches"] });
+      toast.push("Settlement statement processed.", "success");
+    },
+    onError: (error: Error) => toast.push(error.message, "error")
+  });
 
   // Mutations
   const approveRefundMutation = useMutation({
     mutationFn: (refundId: string) => financeApi.approveRefund(refundId),
     onSuccess: (data) => {
-      toast.push(`Refund ${data.refund_number} approved successfully!`, "success");
+      toast.push(`Refund ${data.id.slice(0, 8)} approved successfully!`, "success");
       queryClient.invalidateQueries({ queryKey: ["admin", "finance"] });
     },
     onError: (err: any) => {
@@ -101,20 +118,10 @@ export function AdminFinancePage() {
   });
 
   const previewBulkMutation = useMutation({
-    mutationFn: () => {
-      const studentIds = studentIdsInput
-        .split("\n")
-        .map((s) => s.trim())
-        .filter(Boolean);
-      return financeApi.previewBulkInvoices({
-        fee_structure_id: selectedStructureId,
-        student_ids: studentIds,
-        num_installments: numInstallments
-      });
-    },
+    mutationFn: () => financeApi.previewBulkInvoices(billingSelection()),
     onSuccess: (res) => {
       setPreviewResult(res);
-      toast.push(`Calculated billing preview for ${res.total_previewed} students.`, "success");
+      toast.push(`Calculated billing preview for ${res.eligible_students_count} students.`, "success");
     },
     onError: (err: any) => {
       toast.push(err.message || "Preview failed.", "error");
@@ -122,19 +129,9 @@ export function AdminFinancePage() {
   });
 
   const generateBulkMutation = useMutation({
-    mutationFn: () => {
-      const studentIds = studentIdsInput
-        .split("\n")
-        .map((s) => s.trim())
-        .filter(Boolean);
-      return financeApi.generateBulkInvoices({
-        fee_structure_id: selectedStructureId,
-        student_ids: studentIds,
-        num_installments: numInstallments
-      });
-    },
+    mutationFn: () => financeApi.generateBulkInvoices(billingSelection()),
     onSuccess: (res) => {
-      toast.push(`Successfully issued ${res.total_created} invoices with ${numInstallments} installments!`, "success");
+      toast.push(`Successfully issued ${res.created_count} invoices with ${numInstallments} installments!`, "success");
       setPreviewResult(null);
       setStudentIdsInput("");
       queryClient.invalidateQueries({ queryKey: ["admin", "finance"] });
@@ -223,9 +220,9 @@ export function AdminFinancePage() {
             >
               <Icon className="w-4 h-4" />
               {tab.label}
-              {tab.id === "refunds" && refunds.filter((r) => r.status === "PENDING_APPROVAL").length > 0 && (
+              {tab.id === "refunds" && refunds.filter((r) => r.status === "REQUESTED").length > 0 && (
                 <span className="ml-1 bg-danger text-danger-fg rounded-full px-1.5 py-0.2 text-[10px]">
-                  {refunds.filter((r) => r.status === "PENDING_APPROVAL").length}
+                  {refunds.filter((r) => r.status === "REQUESTED").length}
                 </span>
               )}
             </button>
@@ -279,15 +276,15 @@ export function AdminFinancePage() {
                     <div key={s.id} className="p-3 border rounded-lg bg-card space-y-2">
                       <div className="flex justify-between items-center">
                         <span className="font-semibold text-xs">{s.name}</span>
-                        <Badge>PKR {Number(s.total_fee).toLocaleString()}</Badge>
+                        <Badge>PKR {s.components.reduce((total, c) => total + Number(c.amount), 0).toLocaleString()}</Badge>
                       </div>
                       <div className="text-[11px] text-muted">
-                        Program: {s.program} · Year: {s.academic_year} · Term: {s.term}
+                        Program: {s.program_id} · Year: {s.academic_year_id} · Term: {s.semester_number}
                       </div>
                       <div className="pt-2 border-t grid grid-cols-2 gap-2 text-[11px]">
                         {s.components?.map((c) => (
-                          <div key={c.id || c.component_name} className="flex justify-between">
-                            <span className="text-muted">{c.component_name}:</span>
+                          <div key={c.id || c.name} className="flex justify-between">
+                            <span className="text-muted">{c.name}:</span>
                             <span className="font-mono">PKR {Number(c.amount).toLocaleString()}</span>
                           </div>
                         ))}
@@ -311,10 +308,10 @@ export function AdminFinancePage() {
                     <div key={sch.id} className="p-3 border rounded-lg bg-card space-y-1">
                       <div className="flex justify-between items-center">
                         <span className="font-semibold text-xs">{sch.name} ({sch.code})</span>
-                        <Badge>{sch.discount_percentage}% OFF</Badge>
+                        <Badge>{sch.percentage}% OFF</Badge>
                       </div>
                       <div className="text-[11px] text-muted">
-                        Type: {sch.scholarship_type} · Tuition Only: {sch.applies_to_tuition_only ? "Yes" : "No"}
+                        Type: {sch.scholarship_type} · Applies to {sch.applies_to_components.join(", ")}
                       </div>
                     </div>
                   ))
@@ -339,12 +336,12 @@ export function AdminFinancePage() {
               <select
                 className="w-full text-xs p-2.5 border rounded bg-background"
                 value={selectedStructureId}
-                onChange={(e) => setSelectedStructureId(e.target.value)}
+                onChange={(e) => { setPreviewResult(null); setSelectedStructureId(e.target.value); }} disabled={previewBulkMutation.isPending || generateBulkMutation.isPending}
               >
                 <option value="">-- Select Fee Structure --</option>
                 {structures.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} - PKR {Number(s.total_fee).toLocaleString()} ({s.program})
+                    {s.name} - PKR {s.components.reduce((total, c) => total + Number(c.amount), 0).toLocaleString()} ({s.program_id})
                   </option>
                 ))}
               </select>
@@ -355,7 +352,7 @@ export function AdminFinancePage() {
               <select
                 className="w-full text-xs p-2.5 border rounded bg-background"
                 value={numInstallments}
-                onChange={(e) => setNumInstallments(Number(e.target.value))}
+                onChange={(e) => { setPreviewResult(null); setNumInstallments(Number(e.target.value)); }} disabled={previewBulkMutation.isPending || generateBulkMutation.isPending}
               >
                 <option value={1}>1 (Full payment upfront)</option>
                 <option value={2}>2 Installments</option>
@@ -372,7 +369,7 @@ export function AdminFinancePage() {
                 rows={4}
                 placeholder="e.g. 11111111-1111-1111-1111-111111111111"
                 value={studentIdsInput}
-                onChange={(e) => setStudentIdsInput(e.target.value)}
+                onChange={(e) => { setPreviewResult(null); setStudentIdsInput(e.target.value); }} disabled={previewBulkMutation.isPending || generateBulkMutation.isPending}
               />
             </div>
 
@@ -381,14 +378,14 @@ export function AdminFinancePage() {
                 variant="secondary"
                 className="text-xs px-3 py-1.5 min-h-8"
                 onClick={() => previewBulkMutation.mutate()}
-                disabled={!selectedStructureId || !studentIdsInput.trim() || previewBulkMutation.isPending}
+                disabled={!selectedStructureId || !studentIdsInput.trim() || previewBulkMutation.isPending || generateBulkMutation.isPending}
               >
                 {previewBulkMutation.isPending ? "Calculating…" : "Preview Bulk Calculations"}
               </Button>
               <Button
                 className="text-xs px-3 py-1.5 min-h-8"
                 onClick={() => generateBulkMutation.mutate()}
-                disabled={!selectedStructureId || !studentIdsInput.trim() || generateBulkMutation.isPending}
+                disabled={!previewResult?.eligible_students_count || previewBulkMutation.isPending || generateBulkMutation.isPending}
               >
                 {generateBulkMutation.isPending ? "Generating Invoices…" : "Generate & Post Invoices"}
               </Button>
@@ -397,9 +394,9 @@ export function AdminFinancePage() {
             {previewResult && (
               <div className="mt-4 p-4 bg-subtle/70 rounded border border-line text-xs space-y-2">
                 <div className="font-bold">Preview Calculation Summary:</div>
-                <div>Total Students Processed: {previewResult.total_previewed}</div>
+                <div>Eligible students: {previewResult.eligible_students_count} · Estimated billing before discounts: PKR {Number(previewResult.estimated_total_billing).toLocaleString()}</div>
                 <div className="font-mono text-muted text-[11px]">
-                  Sample calculation ready. Click "Generate & Post Invoices" to create journal entries and issue invoices.
+                  Students who already have an invoice for this semester are excluded.
                 </div>
               </div>
             )}
@@ -441,18 +438,18 @@ export function AdminFinancePage() {
                 <tbody className="divide-y">
                   {refunds.map((r) => (
                     <tr key={r.id}>
-                      <td className="py-2.5 px-3 font-mono font-medium">{r.refund_number}</td>
-                      <td className="py-2.5 px-3 font-mono text-[11px]">{r.student_id.slice(0, 8)}…</td>
+                      <td className="py-2.5 px-3 font-mono font-medium">{r.id.slice(0, 8)}</td>
+                      <td className="py-2.5 px-3 font-mono text-[11px]">{r.student_user_id.slice(0, 8)}…</td>
                       <td className="py-2.5 px-3 font-bold text-danger-ink">PKR {Number(r.amount).toLocaleString()}</td>
                       <td className="py-2.5 px-3">{r.reason}</td>
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-muted">{r.maker_id.slice(0, 8)}…</td>
+                      <td className="py-2.5 px-3 font-mono text-[11px] text-muted">{r.requested_by_user_id.slice(0, 8)}…</td>
                       <td className="py-2.5 px-3">
                         <Badge>
                           {r.status}
                         </Badge>
                       </td>
                       <td className="py-2.5 px-3 text-right">
-                        {r.status === "PENDING_APPROVAL" && (
+                        {r.status === "REQUESTED" && (
                           <div className="flex justify-end gap-1.5">
                             <Button
                               variant="secondary"
@@ -490,49 +487,53 @@ export function AdminFinancePage() {
             Upload CSV statements from 1Bill, JazzCash, or Bank Alfalah to reconcile external transaction references against internal payment intents and identify discrepancies.
           </p>
 
+          <form className="flex flex-wrap gap-3 py-4" onSubmit={(event) => {
+            event.preventDefault();
+            const data = new FormData(event.currentTarget);
+            const file = data.get("statement");
+            if (file instanceof File && file.size) {
+              upload.mutate({ provider: String(data.get("provider")), file });
+            }
+          }}>
+            <select name="provider" aria-label="Settlement provider" className="rounded border p-2">
+              <option value="JAZZ_CASH">JazzCash</option>
+              <option value="EASYPAISA">Easypaisa</option>
+              <option value="BANK_TRANSFER">Bank transfer</option>
+            </select>
+            <input aria-label="Settlement CSV" type="file" name="statement" required accept=".csv,text/csv" />
+            <Button type="submit" disabled={upload.isPending}>Upload and reconcile</Button>
+          </form>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead className="bg-subtle/75 border-b border-line">
                 <tr>
-                  <th className="py-2.5 px-3">Batch #</th>
+                  <th className="py-2.5 px-3">Statement</th>
                   <th className="py-2.5 px-3">Gateway</th>
                   <th className="py-2.5 px-3">Total Amount</th>
                   <th className="py-2.5 px-3">Records (Matched / Total)</th>
                   <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 px-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {batches.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="text-center py-6 text-muted">
+                    <td colSpan={5} className="text-center py-6 text-muted">
                       No reconciliation batches found.
                     </td>
                   </tr>
                 ) : (
                   batches.map((b) => (
                     <tr key={b.id}>
-                      <td className="py-2.5 px-3 font-mono font-medium">{b.batch_number}</td>
-                      <td className="py-2.5 px-3 uppercase">{b.gateway}</td>
-                      <td className="py-2.5 px-3 font-bold">PKR {Number(b.total_amount).toLocaleString()}</td>
+                      <td className="py-2.5 px-3 font-mono font-medium">{b.filename}</td>
+                      <td className="py-2.5 px-3 uppercase">{b.provider}</td>
+                      <td className="py-2.5 px-3 font-bold">PKR {b.items.reduce((total, item) => total + Number(item.amount), 0).toLocaleString()}</td>
                       <td className="py-2.5 px-3">
-                        {b.matched_records} / {b.total_records} ({b.unmatched_records} unmatched)
+                        {b.matched_rows} / {b.total_rows} ({b.exception_rows} unmatched)
                       </td>
                       <td className="py-2.5 px-3">
                         <Badge>
                           {b.status}
                         </Badge>
-                      </td>
-                      <td className="py-2.5 px-3 text-right">
-                        {b.status === "PENDING" && (
-                          <Button
-                            variant="secondary"
-                            className="text-xs px-2.5 py-1 min-h-8"
-                            onClick={() => financeApi.runReconciliation(b.id)}
-                          >
-                            Reconcile Batch
-                          </Button>
-                        )}
                       </td>
                     </tr>
                   ))
@@ -553,7 +554,7 @@ export function AdminFinancePage() {
                 Double-Entry Accounting Trial Balance
               </h3>
               <p className="text-xs text-muted">
-                As of {trialBalance?.as_of_date ? new Date(trialBalance.as_of_date).toLocaleDateString() : "Today"}
+                As of {trialBalance?.as_of ? new Date(trialBalance.as_of).toLocaleDateString() : "Today"}
               </p>
             </div>
             <div>
@@ -587,16 +588,16 @@ export function AdminFinancePage() {
                 </tr>
               </thead>
               <tbody className="divide-y font-mono">
-                {trialBalance?.accounts?.map((acc) => (
+                {trialBalance?.items?.map((acc) => (
                   <tr key={acc.account_code} className="hover:bg-subtle/45">
                     <td className="py-2.5 px-3 font-bold">{acc.account_code}</td>
                     <td className="py-2.5 px-3 font-sans">{acc.account_name}</td>
                     <td className="py-2.5 px-3 font-sans text-muted">{acc.account_type}</td>
                     <td className="py-2.5 px-3 text-right">
-                      {Number(acc.debit_balance) > 0 ? Number(acc.debit_balance).toLocaleString() : "—"}
+                      {Number(acc.total_debit) > 0 ? Number(acc.total_debit).toLocaleString() : "—"}
                     </td>
                     <td className="py-2.5 px-3 text-right">
-                      {Number(acc.credit_balance) > 0 ? Number(acc.credit_balance).toLocaleString() : "—"}
+                      {Number(acc.total_credit) > 0 ? Number(acc.total_credit).toLocaleString() : "—"}
                     </td>
                   </tr>
                 ))}

@@ -121,7 +121,9 @@ class OutboxEvent(RelayState, Base):
     __tablename__ = outbox_table_name("scheduling")
     __table_args__ = (
         Index(
-            "ix_outbox_unpublished" if __tablename__ == "outbox_events" else f"ix_{__tablename__}_unpublished",
+            "ix_outbox_unpublished"
+            if __tablename__ == "outbox_events"
+            else f"ix_{__tablename__}_unpublished",
             "published_at",
             "occurred_at",
         ),

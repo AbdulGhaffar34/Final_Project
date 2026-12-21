@@ -8,7 +8,6 @@ import {
   ChevronUp,
   RotateCcw,
   BookOpen,
-  ArrowRight,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
@@ -42,7 +41,6 @@ export const TestReviewScreen: React.FC<TestReviewScreenProps> = ({
 
   // Identify weak topics to highlight in remediation
   const weakTopics = result.topic_breakdown.filter((t) => t.status === "Weak");
-  const moderateTopics = result.topic_breakdown.filter((t) => t.status === "Moderate");
 
   return (
     <div className="space-y-6">

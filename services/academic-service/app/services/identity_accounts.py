@@ -31,7 +31,7 @@ class IdentityAccountClient:
         self.transport = transport
 
     @classmethod
-    def from_environment(cls) -> "IdentityAccountClient":
+    def from_environment(cls) -> IdentityAccountClient:
         return cls(
             os.getenv("IDENTITY_SERVICE_BASE_URL", "http://identity-service:8000"),
             signer=internal_token_signer(),

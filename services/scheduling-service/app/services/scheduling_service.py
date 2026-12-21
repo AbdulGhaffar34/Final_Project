@@ -38,7 +38,9 @@ def _schedule_dict(schedule: ScheduleEntry) -> dict:
 
 
 class SchedulingService:
-    def __init__(self, db: Session, academic: AcademicClient, facility: FacilityClient | None = None):
+    def __init__(
+        self, db: Session, academic: AcademicClient, facility: FacilityClient | None = None
+    ):
         self.db = db
         self.repo = ScheduleRepository(db)
         self.outbox = OutboxRepository(db)
@@ -57,16 +59,34 @@ class SchedulingService:
         while current <= schedule.effective_to:
             override = overrides.get(current)
             if not override or override.kind != "CANCELLED":
-                room = (override.room_id if override and override.kind == "RESCHEDULED"
-                        and override.room_id is not None else schedule.room_id)
-                start = override.starts_at if override and override.kind == "RESCHEDULED" else schedule.starts_at
-                end = override.ends_at if override and override.kind == "RESCHEDULED" else schedule.ends_at
+                room = (
+                    override.room_id
+                    if override and override.kind == "RESCHEDULED" and override.room_id is not None
+                    else schedule.room_id
+                )
+                start = (
+                    override.starts_at
+                    if override and override.kind == "RESCHEDULED"
+                    else schedule.starts_at
+                )
+                end = (
+                    override.ends_at
+                    if override and override.kind == "RESCHEDULED"
+                    else schedule.ends_at
+                )
                 if room is not None:
-                    slots.append({
-                        "occurrence_date": current.isoformat(), "facility_id": str(room),
-                        "starts_at": datetime.combine(current, start, tzinfo=timezone).astimezone(UTC).isoformat(),
-                        "ends_at": datetime.combine(current, end, tzinfo=timezone).astimezone(UTC).isoformat(),
-                    })
+                    slots.append(
+                        {
+                            "occurrence_date": current.isoformat(),
+                            "facility_id": str(room),
+                            "starts_at": datetime.combine(current, start, tzinfo=timezone)
+                            .astimezone(UTC)
+                            .isoformat(),
+                            "ends_at": datetime.combine(current, end, tzinfo=timezone)
+                            .astimezone(UTC)
+                            .isoformat(),
+                        }
+                    )
             current += timedelta(days=7)
             if len(slots) > settings.MAX_SCHEDULE_RESERVATION_OCCURRENCES:
                 raise ConflictError("Schedule has too many classroom occurrences")
@@ -75,7 +95,9 @@ class SchedulingService:
     def _sync_reservations(self, schedule: ScheduleEntry) -> None:
         self.facility.replace_schedule(schedule.id, self._desired_reservations(schedule))
 
-    def _commit_with_reservations(self, schedule: ScheduleEntry, previous: list[dict] | None = None) -> None:
+    def _commit_with_reservations(
+        self, schedule: ScheduleEntry, previous: list[dict] | None = None
+    ) -> None:
         # The Facility authoritative conflict check must precede the schedule commit.
         # All failures must roll back the uncommitted local schedule transaction.
         synced = False
@@ -151,15 +173,15 @@ class SchedulingService:
         self._require_teacher_assignment(principal, teacher_user_id, payload.section_id)
         if payload.publish:
             self._validate_conflicts(
-            section_id=payload.section_id,
-            teacher_user_id=teacher_user_id,
-            room_id=payload.room_id,
-            weekday=payload.weekday,
-            starts_at=payload.starts_at,
-            ends_at=payload.ends_at,
-            effective_from=payload.effective_from,
-            effective_to=payload.effective_to,
-        )
+                section_id=payload.section_id,
+                teacher_user_id=teacher_user_id,
+                room_id=payload.room_id,
+                weekday=payload.weekday,
+                starts_at=payload.starts_at,
+                ends_at=payload.ends_at,
+                effective_from=payload.effective_from,
+                effective_to=payload.effective_to,
+            )
         schedule = ScheduleEntry(
             section_id=payload.section_id,
             course_id=section.course_id,
@@ -219,7 +241,9 @@ class SchedulingService:
             raise ForbiddenError("Teacher does not own this schedule")
 
         before = _schedule_dict(schedule)
-        previous_reservations = self._desired_reservations(schedule) if schedule.status == "ACTIVE" else []
+        previous_reservations = (
+            self._desired_reservations(schedule) if schedule.status == "ACTIVE" else []
+        )
         teacher_user_id = payload.teacher_user_id or schedule.teacher_user_id
         weekday = payload.weekday if payload.weekday is not None else schedule.weekday
         starts_at = payload.starts_at or schedule.starts_at
@@ -306,14 +330,23 @@ class SchedulingService:
         schedule.status = "ACTIVE"
         schedule.version += 1
         after = _schedule_dict(schedule)
-        self.repo.add_audit(ScheduleAudit(
-            schedule_id=schedule.id, action="schedule.published",
-            actor_user_id=principal.user_id, before_data=before, after_data=after,
-        ))
-        self.outbox.add_event(OutboxEvent(
-            aggregate_type="schedule", aggregate_id=schedule.id,
-            event_type="schedule.published", payload=after,
-        ))
+        self.repo.add_audit(
+            ScheduleAudit(
+                schedule_id=schedule.id,
+                action="schedule.published",
+                actor_user_id=principal.user_id,
+                before_data=before,
+                after_data=after,
+            )
+        )
+        self.outbox.add_event(
+            OutboxEvent(
+                aggregate_type="schedule",
+                aggregate_id=schedule.id,
+                event_type="schedule.published",
+                payload=after,
+            )
+        )
         self._commit_with_reservations(schedule, [])
         self.db.refresh(schedule)
         return schedule

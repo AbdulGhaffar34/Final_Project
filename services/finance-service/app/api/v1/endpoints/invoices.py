@@ -90,30 +90,41 @@ def create_bulk_invoices(
     structure = svc.fee_svc.find_fee_structure(
         data.program_id, data.academic_year_id, data.semester_number
     )
-    if not structure:
+    if not structure or (data.fee_structure_id and structure.id != data.fee_structure_id):
         raise HTTPException(
             status_code=400, detail="No active fee structure found for specified parameters"
         )
 
     subtotal = sum(c.amount for c in structure.components)
 
-    # In a full run, we find enrolled students via Academic integration or existing accounts
-    accounts = db.scalars(select(StudentFinancialAccount)).all()
-    target_students = [acct.student_user_id for acct in accounts]
+    accounts = select(StudentFinancialAccount.student_user_id).where(
+        StudentFinancialAccount.student_user_id.in_(data.student_ids)
+    )
+    target_students = list(db.scalars(accounts))
+    if set(target_students) != set(data.student_ids):
+        raise HTTPException(status_code=400, detail="Some student IDs have no financial account")
+    already_billed = select(Invoice.student_user_id).where(
+        Invoice.program_id == data.program_id,
+        Invoice.academic_year_id == data.academic_year_id,
+        Invoice.semester_number == data.semester_number,
+        Invoice.status != "CANCELLED",
+    )
+    billed = set(db.scalars(already_billed))
+    eligible = [student for student in target_students if student not in billed]
 
     if data.preview:
         return {
             "preview": True,
             "program_id": str(data.program_id),
             "semester_number": data.semester_number,
-            "eligible_students_count": len(target_students),
+            "eligible_students_count": len(eligible),
             "base_fee_per_student": str(subtotal),
-            "estimated_total_billing": str(subtotal * len(target_students)),
+            "estimated_total_billing": str(subtotal * len(eligible)),
         }
 
     created_invoices = []
-    skipped = 0
-    for student_id in target_students:
+    skipped = len(target_students) - len(eligible)
+    for student_id in eligible:
         try:
             inv = svc.create_invoice(
                 student_user_id=student_id,
@@ -126,6 +137,7 @@ def create_bulk_invoices(
             )
             created_invoices.append(str(inv.id))
         except FinanceDomainError:
+            db.rollback()
             skipped += 1
 
     return {

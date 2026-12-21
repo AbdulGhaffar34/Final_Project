@@ -109,7 +109,9 @@ def get_principal(
         live_permission(principal, "learning.resources.manage", settings.JWT_JWKS_URL)
     elif "learning.categories.manage" in principal.permissions:
         live_permission(principal, "learning.categories.manage", settings.JWT_JWKS_URL)
-    if not principal.roles.intersection({"admin", "teacher", "student"}) and not principal.permissions.intersection(
+    if not principal.roles.intersection(
+        {"admin", "teacher", "student"}
+    ) and not principal.permissions.intersection(
         {"learning.resources.manage", "learning.categories.manage"}
     ):
         raise HTTPException(403, "No Learning role or permission")
@@ -121,8 +123,13 @@ def require_roles(*required: str):
 
     def dependency(principal: Principal = Depends(get_principal)) -> Principal:
         if principal.roles.isdisjoint(required_set):
-            scope = ("learning.categories.manage" if required_set == {"admin"}
-                     else "learning.resources.manage" if "teacher" in required_set else None)
+            scope = (
+                "learning.categories.manage"
+                if required_set == {"admin"}
+                else "learning.resources.manage"
+                if "teacher" in required_set
+                else None
+            )
             if not scope or not live_permission(principal, scope, settings.JWT_JWKS_URL):
                 raise HTTPException(403, "Insufficient permissions")
         return principal
